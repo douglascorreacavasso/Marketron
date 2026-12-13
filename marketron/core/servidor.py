@@ -1,29 +1,64 @@
 """Servidor local: API JSON + interface, servida só em 127.0.0.1."""
 from __future__ import annotations
 
+import base64
+import io
 import json
 import mimetypes
 import re
+import shutil
+import sqlite3
 import threading
 import urllib.parse
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 
 from .. import config
 from ..core import db, regras
 from ..core.guarda import Guarda
-from ..motores import fichas, obter, todos
+from ..integracoes import va
+from ..motores import fichas, obter
 
 
 def _numero(valor, padrao=0):
     try:
-        return int(valor)
+        return int(float(valor))
+    except (TypeError, ValueError):
+        return padrao
+
+
+def _decimal(valor, padrao=0.0):
+    try:
+        return float(valor)
     except (TypeError, ValueError):
         return padrao
 
 
 def _texto(valor, padrao=""):
-    return str(valor) if valor not in (None, "") else padrao
+    return str(valor).strip() if valor not in (None, "") else padrao
+
+
+def _lista(valor: Any) -> list[str]:
+    if valor in (None, "", []):
+        return []
+    if isinstance(valor, list):
+        return [str(item).strip() for item in valor if str(item).strip()]
+    texto = str(valor).strip()
+    if texto.startswith("["):
+        try:
+            dados = json.loads(texto)
+            if isinstance(dados, list):
+                return [str(item).strip() for item in dados if str(item).strip()]
+        except json.JSONDecodeError:
+            pass
+    separador = ";" if ";" in texto else ","
+    return [parte.strip() for parte in texto.split(separador) if parte.strip()]
+
+
+def _fotos_do_produto(linha: dict) -> list[str]:
+    return _lista(linha.get("fotos"))
 
 
 class Aplicacao:
@@ -72,38 +107,206 @@ class Aplicacao:
             "orcamento_mensal": Guarda.orcamento_mensal(),
             "nivel_automacao": db.config_obter("nivel_automacao", 1),
             "eventos": db.consultar("SELECT * FROM eventos ORDER BY id DESC LIMIT 10"),
+            "va": va.resumo(),
         }
 
     # -------------------------------------------------------------- produtos
     def listar_produtos(self) -> dict:
-        return {"produtos": db.consultar("SELECT * FROM produtos ORDER BY nome")}
+        produtos = db.consultar("SELECT * FROM produtos ORDER BY nome")
+        for produto in produtos:
+            produto["fotos"] = _fotos_do_produto(produto)
+            produto["preco_exibir"] = (
+                float(produto.get("preco_promocional") or 0)
+                or float(produto.get("preco") or 0)
+            )
+            produto["capa"] = produto["fotos"][0] if produto["fotos"] else None
+        return {"produtos": produtos, "va": va.resumo()}
 
     def salvar_produto(self, dados: dict) -> dict:
         identificador = _numero(dados.get("id"))
-        campos = (
-            _texto(dados.get("nome")), _texto(dados.get("categoria")),
-            _texto(dados.get("descricao")), _texto(dados.get("publico")),
-            float(dados.get("preco") or 0), _texto(dados.get("url")),
-            _texto(dados.get("repositorio")), _texto(dados.get("tags")),
-        )
-        if not campos[0]:
+        nome = _texto(dados.get("nome"))
+        if not nome:
             return {"erro": "Informe o nome do produto."}
+        fotos = _lista(dados.get("fotos"))
+        valores = (
+            nome,
+            _texto(dados.get("sku")),
+            _texto(dados.get("tipo"), "produto"),
+            _texto(dados.get("categoria")),
+            _texto(dados.get("marca")),
+            _texto(dados.get("descricao")),
+            _texto(dados.get("publico")),
+            _decimal(dados.get("preco")),
+            _decimal(dados.get("preco_promocional")),
+            _numero(dados.get("estoque")),
+            _texto(dados.get("link_compra")),
+            ",".join(_lista(dados.get("sites"))),
+            _texto(dados.get("tags")),
+        )
         if identificador:
             db.atualizar(
-                "UPDATE produtos SET nome=?, categoria=?, descricao=?, publico=?, preco=?, url=?, repositorio=?, tags=? WHERE id=?",
-                campos + (identificador,),
+                "UPDATE produtos SET nome=?, sku=?, tipo=?, categoria=?, marca=?, descricao=?,"
+                " publico=?, preco=?, preco_promocional=?, estoque=?, link_compra=?, sites=?,"
+                " tags=?, fotos=?, atualizado_em=? WHERE id=?",
+                valores + (json.dumps(fotos, ensure_ascii=False), db.agora(), identificador),
             )
+            self._fixar_fotos(identificador, fotos)
             return {"ok": True, "id": identificador}
         novo = db.inserir(
-            "INSERT INTO produtos (nome, categoria, descricao, publico, preco, url, repositorio, tags, criado_em)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            campos + (db.agora(),),
+            "INSERT INTO produtos (nome, sku, tipo, categoria, marca, descricao, publico, preco,"
+            " preco_promocional, estoque, link_compra, sites, tags, fotos, origem, criado_em, atualizado_em)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'local', ?, ?)",
+            valores + (json.dumps(fotos, ensure_ascii=False), db.agora(), db.agora()),
         )
+        self._fixar_fotos(novo, fotos)
         return {"ok": True, "id": novo}
 
+    def _fixar_fotos(self, produto_id: int, fotos: list[str]) -> None:
+        """Move as fotos enviadas antes do cadastro para a pasta do produto."""
+        destino = config.DIR_FOTOS / str(produto_id)
+        destino.mkdir(parents=True, exist_ok=True)
+        finais: list[str] = []
+        for foto in fotos:
+            relativo = Path(foto)
+            partes = relativo.parts
+            if len(partes) == 2 and partes[0].startswith("r"):
+                origem = config.DIR_FOTOS / partes[0] / partes[1]
+                if origem.exists():
+                    shutil.move(str(origem), str(destino / partes[1]))
+                    finais.append(f"{produto_id}/{partes[1]}")
+                    continue
+            if len(partes) == 2 and partes[0] == str(produto_id):
+                finais.append(foto)
+        rascunho = config.DIR_FOTOS / "rascunho"
+        if rascunho.exists():
+            for pasta in rascunho.iterdir():
+                if pasta.is_dir() and not any(pasta.iterdir()):
+                    pasta.rmdir()
+        if finais:
+            db.atualizar("UPDATE produtos SET fotos = ? WHERE id = ?",
+                         (json.dumps(finais, ensure_ascii=False), produto_id))
+
+    def salvar_foto(self, dados: dict) -> dict:
+        """Recebe a foto em base64 (arrastada ou escolhida na ficha) e guarda em disco."""
+        bruto = dados.get("dados") or ""
+        if "," in bruto and bruto.strip().lower().startswith("data:"):
+            bruto = bruto.split(",", 1)[1]
+        try:
+            conteudo = base64.b64decode(bruto, validate=False)
+        except (ValueError, TypeError):
+            return {"erro": "Arquivo de imagem inválido."}
+        if len(conteudo) > 24 * 1024 * 1024:
+            return {"erro": "Imagem muito grande (limite de 24 MB)."}
+        produto_id = _numero(dados.get("produto_id"))
+        token = str(produto_id) if produto_id else _texto(dados.get("rascunho")) or f"r{uuid.uuid4().hex[:10]}"
+        pasta = config.DIR_FOTOS / token
+        pasta.mkdir(parents=True, exist_ok=True)
+        nome = f"{uuid.uuid4().hex[:10]}.jpg"
+        destino = pasta / nome
+        try:
+            from PIL import Image
+
+            imagem = Image.open(io.BytesIO(conteudo)).convert("RGB")
+            imagem.thumbnail((1600, 1600))
+            imagem.save(destino, "JPEG", quality=88, optimize=True)
+        except Exception:  # noqa: BLE001 - se o Pillow não abrir, guarda o original
+            extensao = (Path(_texto(dados.get("nome"), "foto.png")).suffix or ".png").lower()
+            if extensao not in (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"):
+                extensao = ".png"
+            destino = pasta / f"{uuid.uuid4().hex[:10]}{extensao}"
+            destino.write_bytes(conteudo)
+        return {"ok": True, "foto": f"{token}/{destino.name}", "token": token}
+
     def excluir_produto(self, identificador: int) -> dict:
+        produto = db.um("SELECT nome FROM produtos WHERE id = ?", (identificador,))
         db.atualizar("DELETE FROM produtos WHERE id = ?", (identificador,))
+        pasta = config.DIR_FOTOS / str(identificador)
+        if pasta.exists():
+            shutil.rmtree(pasta, ignore_errors=True)
+        if produto:
+            db.registrar_evento("info", "catálogo", f"Produto removido: {produto['nome']}")
         return {"ok": True}
+
+    def importar_va(self, dados: dict) -> dict:
+        """Traz o catálogo do Assistente de Vendas sem tocar no banco dele."""
+        caminho = _texto(dados.get("caminho"))
+        if caminho:
+            db.config_definir("va_banco", caminho)
+        itens = va.produtos(caminho or None)
+        if not itens:
+            return {"ok": False, "erro": va.mensagem_indisponivel(),
+                    "caminho": str(va.caminho_banco() or caminho or "")}
+        criados = atualizados = fotos_copiadas = 0
+        for item in itens:
+            existente = db.um("SELECT id, fotos FROM produtos WHERE va_id = ?", (item["va_id"],))
+            fotos = self._copiar_fotos_va(item, existente["id"] if existente else None)
+            fotos_copiadas += len(fotos)
+            publico = "quem compra online"
+            if existente:
+                atuais = _lista(existente.get("fotos"))
+                finais = fotos or atuais
+                db.atualizar(
+                    "UPDATE produtos SET nome=?, sku=?, tipo=?, categoria=?, marca=?, descricao=?,"
+                    " publico=?, preco=?, preco_promocional=?, estoque=?, link_compra=?, sites=?,"
+                    " fotos=?, origem='va', atualizado_em=? WHERE id=?",
+                    (item["nome"], item["sku"], item["tipo"] or "produto", item["categoria"],
+                     item["marca"], item["descricao"], publico, item["preco"],
+                     item["preco_promo"], item["estoque"], item["link_compra"],
+                     ",".join(item["sites"]), json.dumps(finais, ensure_ascii=False),
+                     db.agora(), existente["id"]),
+                )
+                atualizados += 1
+                continue
+            novo = db.inserir(
+                "INSERT INTO produtos (nome, sku, tipo, categoria, marca, descricao, publico, preco,"
+                " preco_promocional, estoque, link_compra, sites, tags, fotos, va_id, origem,"
+                " criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, 'va', ?, ?)",
+                (item["nome"], item["sku"], item["tipo"] or "produto", item["categoria"],
+                 item["marca"], item["descricao"], publico, item["preco"], item["preco_promo"],
+                 item["estoque"], item["link_compra"], ",".join(item["sites"]),
+                 json.dumps(fotos, ensure_ascii=False), item["va_id"], db.agora(), db.agora()),
+            )
+            self._fixar_fotos(novo, fotos)
+            criados += 1
+
+        db.registrar_evento(
+            "info", "assistente de vendas",
+            f"Catálogo sincronizado: {criados} novos, {atualizados} atualizados, {fotos_copiadas} fotos.",
+        )
+        return {"ok": True, "criados": criados, "atualizados": atualizados,
+                "fotos": fotos_copiadas, "total": len(itens),
+                "caminho": str(va.caminho_banco() or caminho or "")}
+
+    def _copiar_fotos_va(self, item: dict, produto_id: int | None) -> list[str]:
+        if not item.get("fotos"):
+            return []
+        origem = Path(item.get("pasta_va") or ".")
+        token = str(produto_id) if produto_id else f"r{uuid.uuid4().hex[:10]}"
+        pasta = config.DIR_FOTOS / token
+        pasta.mkdir(parents=True, exist_ok=True)
+        copiadas: list[str] = []
+        for foto in item["fotos"]:
+            candidato = Path(foto)
+            if not candidato.is_absolute():
+                candidato = origem / foto
+            if not candidato.is_file():
+                continue
+            nome = f"{uuid.uuid4().hex[:10]}{candidato.suffix.lower() or '.jpg'}"
+            try:
+                shutil.copy2(candidato, pasta / nome)
+            except OSError:
+                continue
+            copiadas.append(f"{token}/{nome}")
+        return copiadas
+
+    # -------------------------------------------------------------- fotos
+    def foto(self, relativo: str) -> Path | None:
+        destino = (config.DIR_FOTOS / relativo).resolve()
+        try:
+            destino.relative_to(config.DIR_FOTOS.resolve())
+        except ValueError:
+            return None
+        return destino if destino.is_file() else None
 
     # ------------------------------------------------------------- campanhas
     def listar_campanhas(self) -> dict:
@@ -117,7 +320,7 @@ class Aplicacao:
         valores = (
             _texto(dados.get("nome"), "Nova campanha"), _numero(dados.get("produto_id")) or None,
             _texto(dados.get("objetivo"), "alcance"), _texto(dados.get("status"), "planejada"),
-            _numero(dados.get("nivel_automacao"), 1), float(dados.get("orcamento") or 0),
+            _numero(dados.get("nivel_automacao"), 1), _decimal(dados.get("orcamento")),
             _texto(dados.get("inicio")), _texto(dados.get("fim")),
         )
         if identificador:
@@ -149,21 +352,26 @@ class Aplicacao:
         return {"ok": True}
 
     def estudio(self, dados: dict) -> dict:
-        """Gera texto, arte e vídeo para um produto, em sequência."""
+        """Monta o anúncio do produto: texto, imagem em cada formato e vídeo."""
         produto_id = _numero(dados.get("produto_id")) or None
-        tipos = dados.get("tipos") or ["post", "carrossel", "email"]
-        contexto = {"produto_id": produto_id, "tipos": tipos, "quantidade": 1}
+        if not produto_id:
+            return {"erro": "Escolha o produto do anúncio."}
+        formatos = [chave for chave in _lista(dados.get("formatos"))
+                    if chave in config.FORMATOS_ANUNCIO] or ["feed"]
+        canais = _lista(dados.get("canais")) or None
+        contexto = {"produto_id": produto_id, "formatos": formatos,
+                    "tipos": ["post"], "canais": canais, "quantidade": 1}
         resultados = {}
         redator = obter("M04")
         designer = obter("M05")
         videomaker = obter("M06")
         if redator:
-            resultados["redator"] = redator.rodar(contexto)
-        if designer and dados.get("com_arte", True):
-            resultados["designer"] = designer.rodar(contexto)
+            resultados["texto"] = redator.rodar(contexto)
+        if designer and dados.get("com_imagem", True):
+            resultados["imagens"] = designer.rodar(contexto)
         if videomaker and dados.get("com_video"):
-            resultados["videomaker"] = videomaker.rodar(contexto)
-        return {"ok": True, "resultados": resultados}
+            resultados["video"] = videomaker.rodar(contexto)
+        return {"ok": True, "resultados": resultados, "formatos": formatos}
 
     # ------------------------------------------------------------- motores
     def listar_motores(self) -> dict:
@@ -180,6 +388,23 @@ class Aplicacao:
         if motor is None:
             return {"erro": f"Motor {identificador} não existe."}
         return motor.rodar(dados)
+
+    # ---------------------------------------------------------- integrações
+    def integracoes(self) -> dict:
+        pecas = []
+        for peca in config.PECAS:
+            caminhos = [caminho for caminho in peca["candidatos"] if Path(caminho).exists()]
+            item = dict(peca)
+            item.pop("candidatos", None)
+            item["instalado"] = bool(caminhos)
+            item["caminho"] = caminhos[0] if caminhos else ""
+            if peca["chave"] == "VA":
+                resumo = va.resumo()
+                item["banco"] = resumo["caminho"]
+                item["produtos"] = resumo["total"]
+                item["instalado"] = bool(resumo["disponivel"] or caminhos)
+            pecas.append(item)
+        return {"pecas": pecas, "va": va.resumo()}
 
     # -------------------------------------------------------------- agenda
     def listar_estrategias(self) -> dict:
@@ -254,17 +479,23 @@ class Aplicacao:
             "pausado": Guarda.pausado(),
             "versao": config.VERSAO,
             "canais": config.CANAIS,
+            "formatos": config.FORMATOS_ANUNCIO,
+            "sites": config.SITES_PRODUTO,
+            "va_banco": db.config_obter("va_banco", ""),
+            "va": va.resumo(),
         }
 
     def salvar_config(self, dados: dict) -> dict:
         if "modo_gratuito" in dados:
             db.config_definir("modo_gratuito", bool(dados["modo_gratuito"]))
         if "orcamento_mensal" in dados:
-            db.config_definir("orcamento_mensal", float(dados["orcamento_mensal"] or 0))
+            db.config_definir("orcamento_mensal", _decimal(dados["orcamento_mensal"]))
         if "nivel_automacao" in dados:
             db.config_definir("nivel_automacao", _numero(dados["nivel_automacao"], 1))
         if "modo_automatico" in dados:
             db.config_definir("modo_automatico", bool(dados["modo_automatico"]))
+        if "va_banco" in dados:
+            db.config_definir("va_banco", _texto(dados["va_banco"]))
         return self.obter_config()
 
     # ------------------------------------------------------------- despacho
@@ -275,6 +506,9 @@ class Aplicacao:
             ("GET", r"/api/produtos$", lambda m: self.listar_produtos()),
             ("POST", r"/api/produtos$", lambda m: self.salvar_produto(dados)),
             ("DELETE", rf"/api/produtos/{ident}$", lambda m: self.excluir_produto(int(m["id"]))),
+            ("POST", r"/api/produtos/foto$", lambda m: self.salvar_foto(dados)),
+            ("POST", r"/api/produtos/importar-va$", lambda m: self.importar_va(dados)),
+            ("GET", r"/api/integracoes$", lambda m: self.integracoes()),
             ("GET", r"/api/campanhas$", lambda m: self.listar_campanhas()),
             ("POST", r"/api/campanhas$", lambda m: self.salvar_campanha(dados)),
             ("GET", r"/api/conteudos$", lambda m: self.listar_conteudos()),
@@ -309,7 +543,7 @@ class Aplicacao:
 
 class Manipulador(BaseHTTPRequestHandler):
     servidor_aplicacao: Aplicacao
-    server_version = "Marketron/1.0"
+    server_version = "Marketron/1.2"
 
     def log_message(self, formato, *args):  # silencia o log do http.server
         return
@@ -332,7 +566,22 @@ class Manipulador(BaseHTTPRequestHandler):
             status, dados = self.servidor_aplicacao.despachar("GET", caminho, {})
             return self._json(status, dados)
         if caminho.startswith("/saida/"):
-            return self._arquivo(config.DIR_SAIDAS, caminho[len("/saida/"):])
+            return self._arquivo(config.DIR_SAIDAS, urllib.parse.unquote(caminho[len("/saida/"):]))
+        if caminho.startswith("/foto/"):
+            alvo = self.servidor_aplicacao.foto(urllib.parse.unquote(caminho[len("/foto/"):]))
+            if alvo is None:
+                return self._json(404, {"erro": "Foto não encontrada."})
+            tipo = mimetypes.guess_type(str(alvo))[0] or "image/jpeg"
+            return self._enviar(200, alvo.read_bytes(), tipo)
+        if caminho.startswith("/identidade/"):
+            nome = urllib.parse.unquote(caminho[len("/identidade/"):])
+            if "/" in nome or "\\" in nome or nome.startswith("."):
+                return self._json(403, {"erro": "Caminho inválido."})
+            alvo = config.caminho_arte(nome)
+            if alvo is None:
+                return self._json(404, {"erro": "Arte não encontrada."})
+            tipo = mimetypes.guess_type(str(alvo))[0] or "application/octet-stream"
+            return self._enviar(200, alvo.read_bytes(), tipo)
         if caminho in ("/", ""):
             caminho = "/index.html"
         return self._arquivo(config.DIR_INTERFACE, caminho.lstrip("/"))

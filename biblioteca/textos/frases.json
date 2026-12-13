@@ -1,59 +1,44 @@
 {
   "aberturas": [
-    "Você já perdeu tempo com {tarefa}?",
-    "Existe um jeito mais simples de {tarefa}.",
-    "Se {publico} pudesse economizar uma hora por dia, o que faria com ela?",
-    "Nem todo programa precisa de internet para resolver o problema.",
-    "O {produto} nasceu de uma pergunta simples: por que isso ainda é difícil?",
-    "Tem tarefa que não precisa ser feita à mão.",
-    "Quem trabalha com {tarefa} conhece esse problema de cor.",
-    "A diferença entre dez minutos e dez segundos está no ferramenta certa.",
-    "Software bom é o que some da frente e deixa o trabalho aparecer.",
-    "Antes de assinar mais um serviço, vale testar o que roda na sua máquina."
+    "Procurando {tarefa} com preço que cabe no bolso?",
+    "Esse é o tipo de {tarefa} que some do estoque rápido.",
+    "Se você já perdeu tempo escolhendo {tarefa}, presta atenção.",
+    "Chegou o {produto}, e ele resolve o que você precisa.",
+    "Tem coisas que a gente só entende quando usa. O {produto} é uma delas.",
+    "Separei uma novidade para quem gosta de {tarefa}.",
+    "Quem compra {tarefa} sabe: o detalhe faz a diferença.",
+    "Olha o que chegou para quem curte {tarefa}."
   ],
   "beneficios": [
-    "funciona offline",
-    "roda no seu computador, sem assinatura",
-    "guarda seus dados só com você",
-    "faz o trabalho repetitivo em segundos",
-    "não depende de inteligência artificial nem de nuvem",
-    "abre em qualquer máquina sem instalar servidor",
-    "exporta o resultado em formato aberto",
-    "é documentado em português"
+    "chega rápido",
+    "tem garantia de troca",
+    "vem com nota",
+    "é testado antes de sair",
+    "tem avaliação de quem já comprou",
+    "acompanha o rastreio",
+    "sai mais barato que na loja física",
+    "tem estoque pronto para envio"
   ],
   "provas": [
-    "feito para {publico}",
-    "testado em uso real",
-    "documentação em português",
-    "atualizações publicadas no GitHub",
-    "sem coleta de dados",
-    "código aberto para conferir"
+    "mais de uma centena de clientes atendidos",
+    "avaliações reais na loja",
+    "embalagem reforçada para o transporte",
+    "troca garantida se vier com defeito",
+    "envio no mesmo dia útil",
+    "nota fiscal em todos os pedidos"
   ],
   "chamadas": [
-    "Conheça o {produto} e comece hoje.",
-    "Baixe o {produto} e teste na sua máquina.",
-    "Veja o passo a passo completo no site.",
-    "Comente o que você faria diferente.",
-    "Salve este conteúdo para não perder.",
-    "Mande para quem vive dizendo que não tem tempo.",
-    "Experimente por uma semana e compare o antes e o depois."
+    "Compre o {produto} pelo link da loja.",
+    "Aproveite enquanto tem estoque.",
+    "Clique no link e garanta o seu.",
+    "Chama no WhatsApp que eu te ajudo a escolher.",
+    "Salve este post para não perder a oferta."
   ],
   "hashtags": [
-    "#softwarelivre",
-    "#produtividade",
-    "#feitoNoBrasil",
-    "#opensource",
-    "#semIA",
-    "#trabalhoLocal",
-    "#ferramentas",
-    "#marketingdigital"
-  ],
-  "assuntos": [
-    "o jeito simples",
-    "menos cliques",
-    "sem nuvem",
-    "direto ao ponto",
-    "por dentro da ferramenta",
-    "o que ninguém te contou"
+    "#oferta",
+    "#achadinhos",
+    "#compreaqui",
+    "#novidade",
+    "#promocao"
   ]
 }

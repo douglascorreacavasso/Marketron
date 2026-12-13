@@ -1,7 +1,12 @@
 """Configuração central do MARKETRON.
 
-Tudo que é caminho, paleta, canal ou limite do programa nasce aqui, para que
-os 22 motores e a interface trabalhem com a mesma fonte de verdade.
+Tudo que é caminho, paleta, canal, formato ou limite do programa nasce aqui,
+para que os motores e a interface trabalhem com a mesma fonte de verdade.
+
+O Marketron é o auxiliar de marketing do Assistente de Vendas: ele não é dono
+do catálogo (quem cadastra produto é o Assistente de Vendas), ele pega o
+produto, monta o anúncio nos formatos de cada plataforma, deixa o material
+pronto e acompanha o que foi publicado.
 """
 from __future__ import annotations
 
@@ -11,8 +16,9 @@ from pathlib import Path
 
 APP_NOME = "Marketron"
 APP_SLOGAN = "Sua marca em movimento"
-APP_DESCRICAO = "Estúdio de marketing automatizado por múltiplos motores"
-VERSAO = "1.1.0"
+APP_DESCRICAO = "Marketing automatizado por múltiplos motores"
+APP_PAPEL = "Auxiliar de marketing do Assistente de Vendas"
+VERSAO = "1.2.0"
 APP_ID_WINDOWS = "DouglasCorrea.Marketron.1"
 
 # Quando empacotado (PyInstaller), os recursos ficam na pasta temporária do
@@ -30,36 +36,141 @@ DIR_SAIDAS = Path(os.environ.get("MARKETRON_SAIDAS") or (BASE_EXECUTAVEL / "said
 DIR_BIBLIOTECA = RAIZ / "biblioteca"
 DIR_IDENTIDADE = RAIZ / "identidade_visual"
 DIR_INTERFACE = RAIZ / "marketron" / "interface"
+DIR_FOTOS = DIR_DADOS / "fotos"
 BANCO = DIR_DADOS / "marketron.db"
 
 PALETA = {
-    "fundo": "#070B1E",
-    "fundo_2": "#0C1330",
-    "cartao": "#111A3D",
-    "borda": "#22306A",
-    "azul": "#2D6BFF",
-    "ciano": "#00E5FF",
+    "fundo": "#05060F",
+    "fundo_2": "#0A1030",
+    "cartao": "#0E1738",
+    "borda": "#1F2A5C",
+    "azul": "#1F6BFF",
+    "ciano": "#22E5FF",
     "violeta": "#8B5CF6",
-    "texto": "#E8EEFF",
-    "texto_fraco": "#9AA8D0",
+    "magenta": "#FF2FD0",
+    "texto": "#E9F2FF",
+    "texto_fraco": "#93A3CC",
     "sucesso": "#2BD68B",
     "alerta": "#FFC44D",
     "erro": "#FF5C7A",
 }
 
+# Canais em que um anúncio de produto realmente é publicado.
 CANAIS = [
     "Instagram",
     "Facebook",
     "TikTok",
     "YouTube",
-    "LinkedIn",
+    "Shopee",
+    "Mercado Livre",
     "Pinterest",
     "Telegram",
     "WhatsApp Business",
     "Google",
-    "GitHub",
     "E-mail",
     "Site próprio",
+]
+
+# Formatos de anúncio: o mesmo produto sai em cada tamanho que a plataforma pede.
+FORMATOS_ANUNCIO = {
+    "feed": {"nome": "Feed quadrado", "largura": 1080, "altura": 1080,
+             "plataformas": "Instagram, Facebook", "uso": "Post no feed e no catálogo."},
+    "carrossel": {"nome": "Carrossel", "largura": 1080, "altura": 1350,
+                  "plataformas": "Instagram", "uso": "Cartões de carrossel com foto e oferta."},
+    "story": {"nome": "Story e Reels", "largura": 1080, "altura": 1920,
+              "plataformas": "Instagram, TikTok, YouTube Shorts", "uso": "Tela cheia na vertical."},
+    "horizontal": {"nome": "Vídeo horizontal", "largura": 1920, "altura": 1080,
+                   "plataformas": "YouTube", "uso": "Capa e quadro de vídeo."},
+    "banner": {"nome": "Banner web", "largura": 1200, "altura": 628,
+               "plataformas": "Google, site próprio", "uso": "Faixa de site e anúncio de busca."},
+    "loja": {"nome": "Foto de loja", "largura": 1200, "altura": 1200,
+             "plataformas": "Shopee, Mercado Livre", "uso": "Primeira foto do anúncio na loja."},
+}
+
+# Cada programa da família tem o seu papel. O Marketron só cuida do marketing.
+PECAS = [
+    {
+        "chave": "VA",
+        "nome": "Assistente de Vendas",
+        "papel": "Cadastra os produtos, mantém a base, estoque, clientes e liga aos sites.",
+        "candidatos": [
+            r"C:/Users/Douglas/Documents/GitHub/VA -  Vendedor Assistente",
+            r"E:/PROJETOS/VA -  Vendedor Assistente",
+        ],
+        "banco": "va.sqlite",
+    },
+    {
+        "chave": "CMP",
+        "nome": "Conexões Multiplataformas",
+        "papel": "Publica e lê nas plataformas: YouTube, Instagram, TikTok e as demais.",
+        "candidatos": [
+            r"C:/Users/Douglas/Documents/GitHub/CMP---Conexao-multi-plataformas",
+            r"E:/PROJETOS/CMP  - Conexao multi plataformas",
+        ],
+    },
+    {
+        "chave": "CCS",
+        "nome": "Cria Chat Studio",
+        "papel": "Monta os chats de autoatendimento que respondem os clientes das plataformas.",
+        "candidatos": [
+            r"C:/Users/Douglas/Documents/GitHub/CCS - CRIA CHAT STUDIO · V12.3",
+        ],
+    },
+    {
+        "chave": "MRC",
+        "nome": "Padrões de busca",
+        "papel": "Procura padrões nas buscas das pessoas dentro das plataformas.",
+        "candidatos": [
+            r"C:/Users/Douglas/Documents/GitHub/MRC",
+            r"C:/Users/Douglas/Downloads/ARCH-NEURAL 3D-MNLS v3/MRC-publicacao",
+        ],
+    },
+    {
+        "chave": "OCROTA",
+        "nome": "Ocrota",
+        "papel": "Mostra como as publicações ficaram e compara com as dos concorrentes.",
+        "candidatos": [
+            r"C:/Users/Douglas/Documents/GitHub/OCROTA",
+            r"E:/PROJETOS/OCROTA",
+        ],
+    },
+    {
+        "chave": "IMAGINE",
+        "nome": "Imagine",
+        "papel": "Cria as imagens dos anúncios.",
+        "candidatos": [
+            r"E:/PROJETOS/IMAGINE – criar imagens",
+            r"C:/Users/Douglas/Documents/GitHub/IMAGINE",
+        ],
+    },
+    {
+        "chave": "VIDA",
+        "nome": "VID&A",
+        "papel": "Cria os vídeos dos anúncios.",
+        "candidatos": [
+            r"E:/PROJETOS/VID&A – criar  vídeos",
+            r"C:/Users/Douglas/Documents/GitHub/VID&A – criar  vídeos",
+        ],
+    },
+    {
+        "chave": "WARFLOW",
+        "nome": "Warflow",
+        "papel": "Cria o áudio dos vídeos, para o anúncio ser visto e ouvido.",
+        "candidatos": [
+            r"E:/PROJETOS/WARFLOW",
+            r"C:/Users/Douglas/Documents/GitHub/WARFLOW",
+            r"E:/PROJETOS/WAR FLOW",
+        ],
+    },
+    {
+        "chave": "PESQUISADOR",
+        "nome": "Pesquisador",
+        "papel": "Faz as buscas de anúncios parecidos e de concorrentes.",
+        "candidatos": [
+            r"C:/Users/Douglas/Documents/GitHub/Pesquisador",
+            r"E:/PROJETOS/Pesquisador",
+        ],
+    },
 ]
 
 # Limites usados pelos motores e pela proteção de custos.
@@ -78,7 +189,7 @@ NIVEIS_AUTOMACAO = {
     4: "Autônomo avançado",
 }
 
-REPOS_GITHUB = ["douglascorreacavasso"]
+SITES_PRODUTO = ["Shopee", "Mercado Livre", "Site próprio", "Instagram", "WhatsApp"]
 
 FONTES_CANDIDATAS_NEGRITO = [
     ("C:/Windows/Fonts/segoeuib.ttf", None),
@@ -113,10 +224,17 @@ def caminho_icone() -> str | None:
     return None
 
 
+def caminho_arte(nome: str) -> Path | None:
+    """Arte da identidade visual usada pela interface (splash, marca, favicon)."""
+    candidato = DIR_IDENTIDADE / nome
+    return candidato if candidato.exists() else None
+
+
 def garantir_pastas() -> None:
-    for pasta in (DIR_DADOS, DIR_SAIDAS, DIR_SAIDAS / "conteudos",
-                  DIR_SAIDAS / "publicacoes", DIR_SAIDAS / "relatorios",
-                  DIR_SAIDAS / "vitrine"):
+    for pasta in (DIR_DADOS, DIR_FOTOS, DIR_SAIDAS, DIR_SAIDAS / "anuncios",
+                  DIR_SAIDAS / "conteudos", DIR_SAIDAS / "publicacoes",
+                  DIR_SAIDAS / "relatorios", DIR_SAIDAS / "vitrine",
+                  DIR_SAIDAS / "vitrine" / "fotos"):
         pasta.mkdir(parents=True, exist_ok=True)
 
 

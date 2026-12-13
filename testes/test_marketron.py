@@ -16,6 +16,7 @@ os.environ["MARKETRON_SAIDAS"] = str(Path(_TEMPORARIO) / "saidas")
 
 from marketron import config  # noqa: E402
 from marketron.core import db, regras  # noqa: E402
+import json  # noqa: E402
 from marketron.core.guarda import Guarda  # noqa: E402
 from marketron.core.util import similaridade, teste_ab, tf_idf  # noqa: E402
 from marketron.motores import obter, todos  # noqa: E402
@@ -25,24 +26,32 @@ class TesteBase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         db.inicializar()
+        if db.escalar("SELECT COUNT(*) FROM produtos") == 0:
+            db.inserir(
+                "INSERT INTO produtos (nome, categoria, descricao, publico, preco, url, imagens, tags, "
+                "status, origem, criado_em) VALUES (?, ?, ?, ?, 0, '', '[]', 'teste', 'ativo', 'local', ?)",
+                ("Produto de teste", "Teste", "Produto usado pela suíte automatizada.",
+                 "quem testa o programa", db.agora()),
+            )
 
 
 class TesteBanco(TesteBase):
-    def test_produtos_de_exemplo(self):
-        self.assertGreaterEqual(db.escalar("SELECT COUNT(*) FROM produtos"), 4)
+    def test_produtos_disponiveis(self):
+        self.assertGreaterEqual(db.escalar("SELECT COUNT(*) FROM produtos"), 1)
 
     def test_configuracao_persistente(self):
         db.config_definir("teste_chave", {"a": 1})
         self.assertEqual(db.config_obter("teste_chave"), {"a": 1})
 
-    def test_existem_22_motores(self):
-        self.assertEqual(len(todos()), 22)
+    def test_existem_21_motores(self):
+        self.assertEqual(len(todos()), 21)
 
     def test_motores_tem_identificadores_unicos(self):
         identificadores = [motor.identificador for motor in todos()]
         self.assertEqual(len(identificadores), len(set(identificadores)))
         self.assertIn("M01", identificadores)
-        self.assertIn("M22", identificadores)
+        self.assertIn("M21", identificadores)
+        self.assertNotIn("M22", identificadores)
 
 
 class TesteUtilidades(unittest.TestCase):
@@ -130,9 +139,76 @@ class TesteMotores(TesteBase):
         Guarda.retomar()
 
     def test_orquestrador_roda_pipeline(self):
-        resultado = obter("M22").rodar({"motores": ["M01", "M16"]})
+        resultado = obter("M21").rodar({"motores": ["M01", "M16"]})
         self.assertEqual(resultado["status"], "ok")
         self.assertEqual(len(resultado["saida"]["resultados"]), 2)
+
+
+class TesteProdutos(TesteBase):
+    def test_produto_nao_tem_repositorio(self):
+        colunas = {linha["name"] for linha in db.consultar("PRAGMA table_info(produtos)")}
+        self.assertNotIn("repositorio", colunas)
+        self.assertIn("link_compra", colunas)
+        self.assertIn("fotos", colunas)
+        self.assertIn("preco_promocional", colunas)
+
+    def test_salvar_produto_com_foto(self):
+        import base64
+        import io
+
+        from PIL import Image
+
+        from marketron.core.servidor import Aplicacao
+
+        buffer = io.BytesIO()
+        Image.new("RGB", (600, 600), (20, 90, 200)).save(buffer, "PNG")
+        dados = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+        app = Aplicacao()
+        foto = app.salvar_foto({"dados": dados, "nome": "teste.png"})
+        self.assertTrue(foto.get("ok"), foto)
+        salvo = app.salvar_produto({"nome": "Produto de teste", "preco": 10, "fotos": [foto["foto"]]})
+        self.assertTrue(salvo.get("ok"), salvo)
+        produto = db.um("SELECT * FROM produtos WHERE id = ?", (salvo["id"],))
+        self.assertTrue(produto["fotos"])
+        caminho = config.DIR_FOTOS / json.loads(produto["fotos"])[0]
+        self.assertTrue(caminho.is_file())
+        self.assertGreater(caminho.stat().st_size, 1000)
+
+    def test_importar_do_assistente_de_vendas(self):
+        import sqlite3
+
+        from marketron.core.servidor import Aplicacao
+
+        banco = Path(config.DIR_DADOS) / "va_teste.sqlite"
+        conexao = sqlite3.connect(banco)
+        conexao.execute(
+            "CREATE TABLE produtos (id INTEGER PRIMARY KEY, sku TEXT, titulo TEXT, tipo TEXT, "
+            "categoria TEXT, marca TEXT, descricao TEXT, preco REAL, preco_promo REAL, estoque INTEGER, "
+            "fotos TEXT, video TEXT, gif TEXT, link_compra TEXT, sites TEXT, status TEXT)"
+        )
+        conexao.execute(
+            "INSERT INTO produtos VALUES (7, 'SKU-7', 'Fone do VA', 'produto', 'Áudio', 'Marca X', "
+            "'Fone com estojo.', 79.9, 59.9, 5, '[]', '', '', 'https://loja/7', "
+            "'[\"Shopee\"]', 'ativo')"
+        )
+        conexao.commit()
+        conexao.close()
+        resultado = Aplicacao().importar_va({"caminho": str(banco)})
+        self.assertTrue(resultado.get("ok"), resultado)
+        produto = db.um("SELECT * FROM produtos WHERE va_id = 7")
+        self.assertIsNotNone(produto)
+        self.assertEqual(produto["nome"], "Fone do VA")
+        self.assertEqual(produto["origem"], "va")
+
+    def test_anuncio_em_varios_formatos(self):
+        produto = db.um("SELECT * FROM produtos ORDER BY id LIMIT 1")
+        resultado = obter("M05").rodar({"produto_id": produto["id"],
+                                        "formatos": ["feed", "story", "loja"]})
+        self.assertEqual(resultado["status"], "ok")
+        formatos = {peca["formato"] for peca in resultado["saida"]["pecas"]}
+        self.assertEqual(formatos, {"feed", "story", "loja"})
+        for peca in resultado["saida"]["pecas"]:
+            self.assertTrue(Path(peca["arquivo"]).is_file())
 
 
 class TesteServidor(TesteBase):
@@ -141,6 +217,7 @@ class TesteServidor(TesteBase):
 
         aplicacao = Aplicacao()
         for rota in ["/api/inicio", "/api/produtos", "/api/campanhas", "/api/motores",
+                     "/api/integracoes",
                      "/api/agenda", "/api/regras", "/api/config", "/api/relatorios",
                      "/api/estrategias"]:
             status, corpo = aplicacao.despachar("GET", rota, {})

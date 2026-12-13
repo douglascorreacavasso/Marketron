@@ -1,12 +1,12 @@
-"""M05 — Designer: banners, carrosséis e peças procedurais (Pillow + SVG).
+"""M05 — Designer: os anúncios do produto em cada formato de plataforma.
 
-Nada de banco de imagens: as peças são compostas por código, com paleta e
-grade próprias. A mesma semente sempre gera a mesma arte, o que permite
-reproduzir e versionar materiais.
+A peça é montada em cima da foto real do produto (a capa que veio do
+Assistente de Vendas ou o que o Douglas arrastou para a ficha): fundo
+desfocado, foto nítida, nome, preço, selo de oferta e a chamada para comprar.
+Sem banco de imagens e sem IA: tudo é composição com Pillow.
 """
 from __future__ import annotations
 
-import math
 import random
 from pathlib import Path
 
@@ -15,10 +15,14 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from .. import config
 
 from ..core import db
-from ..core.util import quebrar_texto, slug
+from ..core.util import slug
 from .base import Motor
 
-LARGURAS = {"banner": (1080, 1080), "carrossel": (1080, 1350), "story": (1080, 1920)}
+LARGURAS = {chave: (dado["largura"], dado["altura"]) for chave, dado in config.FORMATOS_ANUNCIO.items()}
+LARGURAS.setdefault("banner", (1200, 628))
+LARGURAS.setdefault("story", (1080, 1920))
+
+CHAMADAS = ["Compre aqui", "Aproveite a oferta", "Peça o seu", "Link na bio"]
 
 
 def _fonte(tamanho: int, negrito: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -63,14 +67,25 @@ def _brilhos(imagem: Image.Image, semente: int) -> Image.Image:
     return Image.alpha_composite(imagem.convert("RGBA"), camada).convert("RGB")
 
 
-def _marca(desenho: ImageDraw.ImageDraw, x: int, y: int, tamanho: int) -> None:
-    """Símbolo M geométrico com seta ascendente."""
-    largura = tamanho
-    desenho.line([(x, y + largura), (x, y + largura * 0.25), (x + largura * 0.5, y + largura * 0.7),
-                  (x + largura, y + largura * 0.25), (x + largura, y + largura)],
-                 fill=config.PALETA["ciano"], width=max(4, tamanho // 14), joint="curve")
-    desenho.polygon([(x + largura * 0.78, y), (x + largura * 1.12, y + largura * 0.12),
-                     (x + largura * 0.92, y + largura * 0.34)], fill=config.PALETA["violeta"])
+def _recortar_preencher(imagem: Image.Image, tamanho: tuple[int, int]) -> Image.Image:
+    """Corta a foto para preencher o espaço sem deformar."""
+    largura, altura = tamanho
+    proporcao = max(largura / imagem.width, altura / imagem.height)
+    nova = (max(1, int(imagem.width * proporcao)), max(1, int(imagem.height * proporcao)))
+    redimensionada = imagem.resize(nova, Image.LANCZOS)
+    esquerda = (redimensionada.width - largura) // 2
+    topo = (redimensionada.height - altura) // 2
+    return redimensionada.crop((esquerda, topo, esquerda + largura, topo + altura))
+
+
+def _caber(imagem: Image.Image, tamanho: tuple[int, int]) -> Image.Image:
+    """Encaixa a foto inteira dentro do espaço, sem cortar o produto."""
+    copia = imagem.copy()
+    copia.thumbnail(tamanho, Image.LANCZOS)
+    fundo = Image.new("RGBA", tamanho, (0, 0, 0, 0))
+    fundo.paste(copia, ((tamanho[0] - copia.width) // 2, (tamanho[1] - copia.height) // 2),
+                copia if copia.mode == "RGBA" else None)
+    return fundo
 
 
 def _quebrar_por_pixels(desenho: ImageDraw.ImageDraw, texto: str,
@@ -92,10 +107,8 @@ def _escrever(desenho: ImageDraw.ImageDraw, posicao: tuple[int, int], texto: str
               fonte: ImageFont.ImageFont, cor: str, entrelinha: int = 12,
               largura_max: int | None = None, max_linhas: int = 4) -> int:
     x, y = posicao
-    if largura_max:
-        linhas = _quebrar_por_pixels(desenho, texto, fonte, largura_max)
-    else:
-        linhas = quebrar_texto(texto, 26)
+    linhas = _quebrar_por_pixels(desenho, texto, fonte, largura_max) if largura_max \
+        else [texto]
     if len(linhas) > max_linhas:
         linhas = linhas[:max_linhas]
         linhas[-1] = linhas[-1].rstrip(" .,:;") + "..."
@@ -106,83 +119,152 @@ def _escrever(desenho: ImageDraw.ImageDraw, posicao: tuple[int, int], texto: str
     return y
 
 
-def _compor(produto: dict, titulo: str, subtitulo: str, chamada: str,
-            largura: int, altura: int, semente: int) -> Image.Image:
-    imagem = _brilhos(_gradiente((largura, altura), config.PALETA["fundo"], config.PALETA["fundo_2"]), semente)
+def _reais(valor: float) -> str:
+    return "R$ " + f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _preco_do_produto(produto: dict) -> tuple[float, float]:
+    preco = float(produto.get("preco") or 0)
+    promo = float(produto.get("preco_promocional") or 0)
+    return (promo or preco), preco
+
+
+def _foto_do_produto(produto: dict) -> Image.Image | None:
+    for foto in produto.get("fotos_lista") or []:
+        arquivo = config.DIR_FOTOS / str(foto)
+        if arquivo.is_file():
+            try:
+                return Image.open(arquivo).convert("RGB")
+            except OSError:
+                continue
+    return None
+
+
+def _marca_loja(produto: dict) -> str:
+    return (produto.get("marca") or (produto.get("sites") or "").split(",")[0] or "Loja").strip()
+
+
+def _selo(desenho: ImageDraw.ImageDraw, x: int, y: int, texto: str, cor: str,
+          tamanho_fonte: int) -> tuple[int, int]:
+    fonte = _fonte(tamanho_fonte, True)
+    largura = int(desenho.textlength(texto, font=fonte)) + tamanho_fonte * 2
+    altura = int(tamanho_fonte * 2.1)
+    desenho.rounded_rectangle([x, y, x + largura, y + altura], radius=altura // 2, fill=cor)
+    desenho.text((x + tamanho_fonte, y + tamanho_fonte * 0.42), texto, font=fonte, fill="#FFFFFF")
+    return largura, altura
+
+
+def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0) -> Image.Image:
+    """Monta uma peça de anúncio no formato pedido."""
+    largura, altura = LARGURAS.get(formato, (1080, 1080))
+    formato_info = config.FORMATOS_ANUNCIO.get(formato, {"nome": formato})
+    foto = _foto_do_produto(produto)
+    if foto is not None:
+        fundo = _recortar_preencher(foto, (largura, altura)).filter(ImageFilter.GaussianBlur(38))
+        fundo = Image.blend(fundo, Image.new("RGB", (largura, altura), config.PALETA["fundo"]), 0.55)
+        imagem = _brilhos(fundo, semente + variante)
+    else:
+        imagem = _brilhos(_gradiente((largura, altura), config.PALETA["fundo"],
+                                     config.PALETA["fundo_2"]), semente + variante)
+
     desenho = ImageDraw.Draw(imagem)
-    margem = int(largura * 0.08)
-    _marca(desenho, margem, margem, 72)
-    desenho.text((margem + 96, margem + 8), "MARKETRON", font=_fonte(34, True), fill=config.PALETA["texto"])
-    desenho.text((margem + 96, margem + 48), config.APP_SLOGAN, font=_fonte(20), fill=config.PALETA["texto_fraco"])
+    margem = int(min(largura, altura) * 0.07)
+    largura_util = largura - margem * 2
+    preco, preco_antigo = _preco_do_produto(produto)
+    tem_promo = preco_antigo > preco > 0
+    horizontal = largura / altura > 1.3
 
-    y = int(altura * 0.24)
-    largura_texto = largura - margem * 2
-    y = _escrever(desenho, (margem, y), titulo, _fonte(72, True), config.PALETA["texto"], 16,
-                  largura_max=largura_texto, max_linhas=3)
-    y += 22
-    y = _escrever(desenho, (margem, y), subtitulo, _fonte(32), config.PALETA["texto_fraco"], 10,
-                  largura_max=largura_texto, max_linhas=3)
-    y += 34
+    # área da foto: à direita no formato largo, no alto nos demais
+    if horizontal:
+        area_foto = (int(largura * 0.52), margem, largura - margem, altura - margem)
+    else:
+        altura_foto = int(altura * (0.46 if formato == "story" else 0.5))
+        area_foto = (margem, int(altura * 0.14), largura - margem, int(altura * 0.14) + altura_foto)
 
-    largura_pilula = min(largura - margem * 2, 620)
-    desenho.rounded_rectangle([margem, y, margem + largura_pilula, y + 96], radius=48,
-                             fill=config.PALETA["azul"])
-    desenho.text((margem + 36, y + 28), chamada[:34], font=_fonte(30, True), fill="#FFFFFF")
-    y += 130
+    if foto is not None:
+        encaixada = _caber(foto, (area_foto[2] - area_foto[0], area_foto[3] - area_foto[1]))
+        mascara = Image.new("L", encaixada.size, 0)
+        ImageDraw.Draw(mascara).rounded_rectangle(
+            [0, 0, encaixada.width - 1, encaixada.height - 1],
+            radius=int(min(encaixada.size) * 0.05), fill=255,
+        )
+        imagem.paste(encaixada, (area_foto[0], area_foto[1]), mascara)
+        desenho = ImageDraw.Draw(imagem)
 
-    desenho.line([(margem, altura - margem - 40), (largura - margem, altura - margem - 40)],
-                 fill=config.PALETA["borda"], width=2)
-    desenho.text((margem, altura - margem - 24), produto.get("nome", "Produto"),
-                 font=_fonte(24), fill=config.PALETA["texto_fraco"])
+    # nome da loja no topo
+    loja = _marca_loja(produto)
+    fonte_loja = _fonte(max(20, int(min(largura, altura) * 0.032)), True)
+    desenho.text((margem, margem - int(fonte_loja.size * 0.6)), loja.upper(),
+                 font=fonte_loja, fill=config.PALETA["ciano"])
+
+    if tem_promo and preco_antigo > 0:
+        desconto = round((1 - preco / preco_antigo) * 100)
+        if desconto >= 5:
+            _selo(desenho, largura - margem - int(largura * 0.24), margem - int(fonte_loja.size * 0.9),
+                  f"-{desconto}%", config.PALETA["magenta"], max(18, int(min(largura, altura) * 0.03)))
+
+    # textos abaixo da foto (ou à esquerda no formato largo)
+    if horizontal:
+        x_texto = margem
+        y_texto = int(altura * 0.3)
+        largura_texto = int(largura * 0.44)
+    else:
+        x_texto = margem
+        y_texto = area_foto[3] + int(altura * 0.04)
+        largura_texto = largura_util
+
+    fonte_nome = _fonte(max(28, int(min(largura, altura) * 0.055)), True)
+    nome = (produto.get("nome") or "Produto").strip()
+    y_texto = _escrever(desenho, (x_texto, y_texto), nome, fonte_nome,
+                        config.PALETA["texto"], 10, largura_max=largura_texto, max_linhas=2)
+
+    fonte_preco = _fonte(max(34, int(min(largura, altura) * 0.085)), True)
+    if tem_promo:
+        fonte_antigo = _fonte(max(20, int(fonte_preco.size * 0.5)))
+        largura_antigo = desenho.textlength(_reais(preco_antigo), font=fonte_antigo)
+        desenho.text((x_texto, y_texto + 8), _reais(preco_antigo), font=fonte_antigo,
+                     fill=config.PALETA["texto_fraco"])
+        meio = y_texto + 8 + fonte_antigo.size // 2
+        desenho.line([(x_texto, meio), (x_texto + largura_antigo, meio)],
+                     fill=config.PALETA["erro"], width=3)
+        y_texto += int(fonte_antigo.size * 1.5)
+    desenho.text((x_texto, y_texto), _reais(preco) if preco > 0 else "Sob consulta",
+                 font=fonte_preco, fill=config.PALETA["ciano"])
+    y_texto += int(fonte_preco.size * 1.25)
+
+    # chamada para comprar
+    chamada = CHAMADAS[variante % len(CHAMADAS)] if formato != "carrossel" else \
+        ["Compre aqui", "Veja os detalhes", "Aproveite hoje"][variante % 3]
+    fonte_cta = _fonte(max(20, int(min(largura, altura) * 0.036)), True)
+    largura_cta = int(desenho.textlength(chamada, font=fonte_cta)) + int(fonte_cta.size * 2.4)
+    altura_cta = int(fonte_cta.size * 2.3)
+    if y_texto + altura_cta > altura - margem:
+        y_texto = altura - margem - altura_cta
+    desenho.rounded_rectangle([x_texto, y_texto, x_texto + largura_cta, y_texto + altura_cta],
+                              radius=altura_cta // 2, fill=config.PALETA["azul"])
+    desenho.text((x_texto + int(fonte_cta.size * 1.2), y_texto + int(fonte_cta.size * 0.58)),
+                 chamada, font=fonte_cta, fill="#FFFFFF")
+
+    # rodapé: site de compra (o link completo vai no texto do anúncio)
+    if produto.get("sites"):
+        rodape = "Compre em " + str(produto["sites"]).split(",")[0]
+        fonte_rodape = _fonte(max(16, int(min(largura, altura) * 0.024)))
+        desenho.text((x_texto, altura - margem + int(fonte_rodape.size * 0.2)), rodape,
+                     font=fonte_rodape, fill=config.PALETA["texto_fraco"])
     return imagem
-
-
-def _para_svg(titulo: str, subtitulo: str, chamada: str, largura: int, altura: int) -> str:
-    linhas = quebrar_texto(titulo, 26)
-    texto = "".join(
-        f'<text x="86" y="{300 + i * 92}" font-family="Segoe UI, Arial" font-size="72" '
-        f'font-weight="700" fill="{config.PALETA["texto"]}">{linha}</text>'
-        for i, linha in enumerate(linhas)
-    )
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{largura}" height="{altura}" viewBox="0 0 {largura} {altura}">
-  <defs>
-    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="{config.PALETA['fundo']}"/>
-      <stop offset="1" stop-color="{config.PALETA['fundo_2']}"/>
-    </linearGradient>
-    <radialGradient id="brilho" cx="0.8" cy="0.2" r="0.7">
-      <stop offset="0" stop-color="{config.PALETA['violeta']}" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="{config.PALETA['violeta']}" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="100%" height="100%" fill="url(#fundo)"/>
-  <rect width="100%" height="100%" fill="url(#brilho)"/>
-  <text x="86" y="120" font-family="Segoe UI, Arial" font-size="34" font-weight="700" fill="{config.PALETA['ciano']}">MARKETRON</text>
-  {texto}
-  <text x="86" y="{300 + len(linhas) * 92 + 40}" font-family="Segoe UI, Arial" font-size="32" fill="{config.PALETA['texto_fraco']}">{subtitulo[:60]}</text>
-  <rect x="86" y="{altura - 260}" width="620" height="96" rx="48" fill="{config.PALETA['azul']}"/>
-  <text x="122" y="{altura - 200}" font-family="Segoe UI, Arial" font-size="30" font-weight="700" fill="#fff">{chamada[:34]}</text>
-</svg>"""
 
 
 class Designer(Motor):
     identificador = "M05"
     nome = "Designer"
-    responsabilidade = "Criação automática de banners, anúncios e carrosséis."
+    responsabilidade = "Monta o anúncio do produto em cada formato de plataforma."
     categoria = "conteudo"
 
-    def _gerar_peca(self, produto: dict, formato: str, titulo: str, subtitulo: str,
-                    chamada: str, semente: int, indice: int = 1) -> dict:
-        largura, altura = LARGURAS.get(formato, LARGURAS["banner"])
-        imagem = _compor(produto, titulo, subtitulo, chamada, largura, altura, semente + indice)
-        pasta = db.config.DIR_SAIDAS / "conteudos" / f"arte_{produto['id']}_{semente}"
-        pasta.mkdir(parents=True, exist_ok=True)
-        png = pasta / f"{formato}_{indice:02d}.png"
-        imagem.save(png, "PNG")
-        if indice == 1:
-            (pasta / f"{formato}.svg").write_text(
-                _para_svg(titulo, subtitulo, chamada, largura, altura), encoding="utf-8")
-        return {"arquivo": str(png), "formato": formato, "largura": largura, "altura": altura}
+    def _salvar(self, imagem: Image.Image, produto: dict, formato: str, pasta: Path,
+                indice: int) -> str:
+        arquivo = pasta / f"{formato}_{indice:02d}.jpg"
+        imagem.convert("RGB").save(arquivo, "JPEG", quality=92, optimize=True)
+        return str(arquivo)
 
     def executar(self, contexto: dict | None = None) -> dict:
         produto_id = contexto.get("produto_id")
@@ -190,30 +272,37 @@ class Designer(Motor):
             "SELECT * FROM produtos ORDER BY id LIMIT 1"
         )
         if produto is None:
-            return {"resumo": "Cadastre um produto antes de gerar arte."}
+            return {"resumo": "Escolha um produto no catálogo antes de montar o anúncio."}
 
-        conteudo = db.um(
-            "SELECT * FROM conteudos WHERE produto_id = ? ORDER BY id DESC LIMIT 1", (produto["id"],)
-        )
-        titulo = (conteudo["titulo"] if conteudo else produto["nome"])[:60]
-        subtitulo = (produto.get("descricao") or "Software local, sem assinatura.")[:110]
-        chamada = "Baixe e teste"
+        from ..core.servidor import _lista
+
+        produto["fotos_lista"] = _lista(produto.get("fotos"))
+        formatos = [chave for chave in (contexto.get("formatos") or ["feed", "story"])
+                    if chave in config.FORMATOS_ANUNCIO]
         semente = int(produto["id"] or 1) * 13 + 7
+        pasta = config.DIR_SAIDAS / "anuncios" / f"{slug(produto['nome'])}_{produto['id']}"
+        pasta.mkdir(parents=True, exist_ok=True)
 
-        pecas = [
-            self._gerar_peca(produto, "banner", titulo, subtitulo, chamada, semente),
-            self._gerar_peca(produto, "carrossel", titulo, subtitulo, chamada, semente, 1),
-            self._gerar_peca(produto, "carrossel", "Como funciona", subtitulo, "Deslize para ver", semente, 2),
-            self._gerar_peca(produto, "carrossel", "Por que usar", subtitulo, "Sem nuvem, sem IA", semente, 3),
-            self._gerar_peca(produto, "story", "Novidade no ar", subtitulo, "Arraste para cima", semente),
-        ]
-        if conteudo:
-            db.atualizar(
-                "UPDATE conteudos SET arquivo = ? WHERE id = ?",
-                (pecas[0]["arquivo"], conteudo["id"]),
-            )
+        pecas: list[dict] = []
+        for formato in formatos:
+            cartoes = 3 if formato == "carrossel" else 1
+            for indice in range(1, cartoes + 1):
+                imagem = montar_anuncio(produto, formato, semente, indice - 1)
+                arquivo = self._salvar(imagem, produto, formato, pasta, indice)
+                largura, altura = LARGURAS[formato]
+                pecas.append({"arquivo": arquivo, "formato": formato,
+                              "nome_formato": config.FORMATOS_ANUNCIO[formato]["nome"],
+                              "largura": largura, "altura": altura})
+
+        if pecas:
+            conteudo = db.um("SELECT id FROM conteudos WHERE produto_id = ? ORDER BY id DESC LIMIT 1",
+                             (produto["id"],))
+            if conteudo:
+                db.atualizar("UPDATE conteudos SET arquivo = ? WHERE id = ?",
+                             (pecas[0]["arquivo"], conteudo["id"]))
         return {
-            "resumo": f"{len(pecas)} peças geradas para {produto['nome']}.",
+            "resumo": f"{len(pecas)} peças de anúncio de {produto['nome']} em {len(formatos)} formato(s).",
             "pecas": pecas,
-            "pasta": str(Path(pecas[0]["arquivo"]).parent),
+            "formatos": formatos,
+            "pasta": str(pasta),
         }

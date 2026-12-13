@@ -10,6 +10,8 @@ from typing import Any, Iterable
 
 from .. import config
 
+ESQUEMA_VERSAO = 2
+
 
 def agora() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
@@ -92,15 +94,23 @@ CREATE TABLE IF NOT EXISTS configuracao (
 CREATE TABLE IF NOT EXISTS produtos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nome TEXT NOT NULL,
+    sku TEXT,
+    tipo TEXT DEFAULT 'produto',
     categoria TEXT,
+    marca TEXT,
     descricao TEXT,
     publico TEXT,
     preco REAL DEFAULT 0,
-    url TEXT,
-    repositorio TEXT,
+    preco_promocional REAL DEFAULT 0,
+    estoque INTEGER DEFAULT 0,
+    link_compra TEXT,
+    sites TEXT,
     tags TEXT,
-    imagens TEXT,
-    criado_em TEXT
+    fotos TEXT,
+    va_id INTEGER,
+    origem TEXT DEFAULT 'local',
+    criado_em TEXT,
+    atualizado_em TEXT
 );
 
 CREATE TABLE IF NOT EXISTS concorrentes (
@@ -130,6 +140,7 @@ CREATE TABLE IF NOT EXISTS conteudos (
     campanha_id INTEGER REFERENCES campanhas(id) ON DELETE SET NULL,
     produto_id INTEGER REFERENCES produtos(id) ON DELETE SET NULL,
     tipo TEXT,
+    formato TEXT,
     titulo TEXT,
     corpo TEXT,
     canal TEXT,
@@ -286,6 +297,96 @@ CREATE TABLE IF NOT EXISTS eventos (
 );
 """
 
+# Colunas que a ficha do produto ganhou na versão 1.2 (baseada na ficha do
+# Assistente de Vendas).
+COLUNAS_PRODUTO = {
+    "sku": "TEXT",
+    "tipo": "TEXT DEFAULT 'produto'",
+    "marca": "TEXT",
+    "preco_promocional": "REAL DEFAULT 0",
+    "estoque": "INTEGER DEFAULT 0",
+    "link_compra": "TEXT",
+    "sites": "TEXT",
+    "fotos": "TEXT",
+    "va_id": "INTEGER",
+    "origem": "TEXT DEFAULT 'local'",
+    "atualizado_em": "TEXT",
+}
+
+# Produtos de exemplo da versão 1.0: saem de cena quando o banco é atualizado.
+EXEMPLOS_V1 = ("Artezão", "Origami", "NexSQL", "CIS")
+
+
+def _colunas(tabela: str) -> set[str]:
+    with conectar() as conexao:
+        return {linha["name"] for linha in conexao.execute(f"PRAGMA table_info({tabela})")}
+
+
+def _migrar() -> None:
+    """Atualiza um banco da versão 1.0 sem perder o que o Douglas cadastrou."""
+    existentes = _colunas("produtos")
+    with conectar() as conexao:
+        for nome, tipo in COLUNAS_PRODUTO.items():
+            if nome not in existentes:
+                conexao.execute(f"ALTER TABLE produtos ADD COLUMN {nome} {tipo}")
+        if "conteudos" in {linha["name"] for linha in conexao.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}:
+            if "formato" not in _colunas("conteudos"):
+                conexao.execute("ALTER TABLE conteudos ADD COLUMN formato TEXT")
+        # `url` da versão 1.0 vira o link de compra do produto.
+        if "url" in existentes:
+            conexao.execute("UPDATE produtos SET link_compra = url "
+                            "WHERE (link_compra IS NULL OR link_compra = '') AND url IS NOT NULL AND url <> ''")
+            try:
+                conexao.execute("ALTER TABLE produtos DROP COLUMN url")
+            except sqlite3.OperationalError:
+                pass
+        # Produto não tem repositório: o GitHub nunca fez parte da ficha.
+        if "repositorio" in existentes:
+            try:
+                conexao.execute("ALTER TABLE produtos DROP COLUMN repositorio")
+            except sqlite3.OperationalError:
+                pass
+        conexao.commit()
+
+    if config_obter("esquema_versao", 1) < ESQUEMA_VERSAO:
+        _limpar_exemplos_v1()
+        _limpar_github()
+        config_definir("esquema_versao", ESQUEMA_VERSAO)
+
+
+def _limpar_exemplos_v1() -> None:
+    """Remove só os quatro exemplos que eu mesmo semeei na versão 1.0."""
+    marcas = ",".join("?" * len(EXEMPLOS_V1))
+    linhas = consultar(
+        f"SELECT id FROM produtos WHERE nome IN ({marcas}) AND (origem IS NULL OR origem = 'local')",
+        EXEMPLOS_V1,
+    )
+    for linha in linhas:
+        identificador = linha["id"]
+        atualizar("DELETE FROM agenda WHERE conteudo_id IN "
+                  "(SELECT id FROM conteudos WHERE produto_id = ?)", (identificador,))
+        atualizar("DELETE FROM publicacoes WHERE conteudo_id IN "
+                  "(SELECT id FROM conteudos WHERE produto_id = ?)", (identificador,))
+        atualizar("DELETE FROM conteudos WHERE produto_id = ?", (identificador,))
+        atualizar("DELETE FROM campanhas WHERE produto_id = ?", (identificador,))
+        atualizar("DELETE FROM leads WHERE produto_id = ?", (identificador,))
+        atualizar("DELETE FROM produtos WHERE id = ?", (identificador,))
+
+
+def _limpar_github() -> None:
+    """Tira o GitHub dos canais: ele não é plataforma de anúncio de produto."""
+    atualizar("DELETE FROM metricas WHERE canal = 'GitHub'")
+    atualizar("DELETE FROM desempenho_horario WHERE canal = 'GitHub'")
+    for nome in ("Lançamento no GitHub", "Divulgação em comunidades"):
+        atualizar("DELETE FROM estrategias WHERE nome = ?", (nome,))
+    for titulo in ("Publicar em tópicos de ferramentas offline",
+                   "Cadastrar como alternativa gratuita ao Canva",
+                   "Artigo técnico sobre geração sem IA"):
+        atualizar("DELETE FROM oportunidades WHERE titulo = ?", (titulo,))
+    atualizar("DELETE FROM mencoes WHERE fonte = 'GitHub'")
+    atualizar("DELETE FROM conteudos WHERE canal = 'GitHub'")
+
 
 def _data(deslocamento: int) -> str:
     return (date.today() - timedelta(days=deslocamento)).isoformat()
@@ -297,32 +398,44 @@ def _semear_exemplo() -> None:
     aleatorio = random.Random(42)
     agora_txt = agora()
 
+    # Produtos de vitrine (fictícios, como no modo aula): o catálogo de verdade
+    # vem do Assistente de Vendas.
     produtos = [
-        ("Artezão", "Artesanato digital", "Editor de peças artesanais com biblioteca de moldes e cálculo de materiais.", "Artesãos e pequenos ateliês", 0.0, "", "", "artesanato,editor,offline"),
-        ("Origami", "Design de papel", "Gerador de padrões e instruções de origami a partir de uma foto.", "Educadores e criativos", 0.0, "", "", "origami,educação,design"),
-        ("NexSQL", "Dados", "Cliente SQL local com análise visual e exportação de relatórios.", "Analistas e desenvolvedores", 0.0, "", "", "sql,dados,relatórios"),
-        ("CIS", "Web", "Clonador de sites para estudo e reconstrução de páginas.", "Desenvolvedores e estudantes", 0.0, "", "", "web,clonagem,estudo"),
+        ("Capa de celular transparente", "CAPA-TRANS-01", "Acessório", "Genérico", 39.9, 29.9, 120,
+         "https://shopee.com.br/", "Shopee", "capa,celular,proteção",
+         "Capa anti-impacto com borda reforçada e película inclusa."),
+        ("Fone bluetooth esportivo", "FONE-BT-02", "Áudio", "SoundFit", 129.9, 99.9, 45,
+         "https://shopee.com.br/", "Shopee,Mercado Livre", "fone,bluetooth,esporte",
+         "Fone sem fio com gancho de orelha, 6 horas de bateria e microfone."),
+        ("Organizador de gaveta", "ORG-GAV-03", "Casa", "Lar Fácil", 49.9, 0, 80,
+         "https://shopee.com.br/", "Shopee", "organizador,casa,gaveta",
+         "Divisórias ajustáveis que cabem em gaveta padrão."),
+        ("Relógio smart fitness", "SMART-04", "Tecnologia", "Pulse", 199.9, 159.9, 18,
+         "https://mercadolivre.com.br/", "Mercado Livre,Shopee", "relógio,smart,saúde",
+         "Conta passos, mede batimentos e avisa as notificações do celular."),
     ]
-    for nome, categoria, descricao, publico, preco, url, repositorio, tags in produtos:
+    for nome, sku, categoria, marca, preco, promo, estoque, link, sites, tags, descricao in produtos:
         inserir(
-            "INSERT INTO produtos (nome, categoria, descricao, publico, preco, url, repositorio, tags, criado_em)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (nome, categoria, descricao, publico, preco, url, repositorio, tags, agora_txt),
+            "INSERT INTO produtos (nome, sku, tipo, categoria, marca, descricao, publico, preco,"
+            " preco_promocional, estoque, link_compra, sites, tags, fotos, origem, criado_em, atualizado_em)"
+            " VALUES (?, ?, 'produto', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'exemplo', ?, ?)",
+            (nome, sku, categoria, marca, descricao, "quem compra online",
+             preco, promo, estoque, link, sites, tags, agora_txt, agora_txt),
         )
 
     for nome, url, preco in [
-        ("Canva", "https://www.canva.com", 0.0),
-        ("Buffer", "https://buffer.com", 6.0),
-        ("Mailchimp", "https://mailchimp.com", 13.0),
+        ("Loja de acessórios do centro", "https://shopee.com.br/", 0.0),
+        ("Importadora vizinha", "https://mercadolivre.com.br/", 0.0),
+        ("Perfil de ofertas", "https://instagram.com/", 0.0),
     ]:
         inserir(
             "INSERT INTO concorrentes (nome, url, preco_ref, notas, atualizado_em) VALUES (?, ?, ?, ?, ?)",
-            (nome, url, preco, "Referência de mercado (mensal, em dólar).", agora_txt),
+            (nome, url, preco, "Referência de preço e de formato de anúncio.", agora_txt),
         )
 
     campanhas = [
-        ("Lançamento do Artezão", 1, "downloads", "ativa", 2, 0.0, _data(10), _data(-20)),
-        ("Série Origami para professores", 2, "alcance", "planejada", 1, 0.0, _data(2), _data(-30)),
+        ("Ofertas da semana", 1, "vendas", "ativa", 2, 0.0, _data(5), _data(-9)),
+        ("Kit casa organizada", 3, "vendas", "planejada", 1, 0.0, _data(1), _data(-15)),
     ]
     for nome, produto_id, objetivo, status, nivel, orcamento, inicio, fim in campanhas:
         inserir(
@@ -338,7 +451,7 @@ def _semear_exemplo() -> None:
         email = nome.lower().replace(" ", ".").replace("á", "a").replace("ã", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u") + "@exemplo.com.br"
         inserir(
             "INSERT INTO contatos (nome, email, consentimento, origem, tags, criado_em) VALUES (?, ?, ?, ?, ?, ?)",
-            (nome, email, 1 if indice % 3 else 0, "site" if indice % 2 else "github", "newsletter", agora_txt),
+            (nome, email, 1 if indice % 3 else 0, "site" if indice % 2 else "shopee", "cliente", agora_txt),
         )
 
     for indice in range(6):
@@ -349,11 +462,11 @@ def _semear_exemplo() -> None:
              35 + indice * 9, agora_txt, agora_txt),
         )
 
-    canais = ["Instagram", "LinkedIn", "YouTube", "Telegram", "GitHub"]
+    canais = ["Instagram", "Facebook", "TikTok", "Shopee", "WhatsApp Business"]
+    bases = {"Instagram": 900, "Facebook": 420, "TikTok": 1300, "Shopee": 700, "WhatsApp Business": 240}
     for dias in range(60):
         for canal in canais:
-            base = {"Instagram": 900, "LinkedIn": 420, "YouTube": 300, "Telegram": 240, "GitHub": 180}[canal]
-            alcance = int(base * aleatorio.uniform(0.6, 1.6) * (1 + (60 - dias) / 400))
+            alcance = int(bases[canal] * aleatorio.uniform(0.6, 1.6) * (1 + (60 - dias) / 400))
             ctr = aleatorio.uniform(0.015, 0.06)
             cliques = int(alcance * ctr)
             conversoes = int(cliques * aleatorio.uniform(0.01, 0.05))
@@ -374,14 +487,14 @@ def _semear_exemplo() -> None:
                 )
 
     regras = [
-        ("Novo lançamento disponível", '{"campo": "evento", "op": "==", "valor": "novo_lancamento"}', "preparar_campanha", 1),
-        ("Link de download quebrado", '{"campo": "link_quebrado", "op": "==", "valor": true}', "suspender_divulgacao", 1),
-        ("Conteúdo repetido", '{"campo": "similaridade", "op": ">=", "valor": 0.8}', "bloquear_publicacao", 1),
-        ("Estratégia com poucos resultados", '{"campo": "ctr", "op": "<", "valor": 0.01}', "testar_alternativa", 3),
-        ("Estratégia com bons resultados", '{"campo": "ctr", "op": ">=", "valor": 0.04}', "priorizar_formato", 3),
+        ("Novo produto sincronizado", '{"campo": "evento", "op": "==", "valor": "produto_novo"}', "preparar_campanha", 1),
+        ("Link de compra quebrado", '{"campo": "link_quebrado", "op": "==", "valor": true}', "suspender_divulgacao", 1),
+        ("Anúncio repetido", '{"campo": "similaridade", "op": ">=", "valor": 0.8}', "bloquear_publicacao", 1),
+        ("Formato com poucos resultados", '{"campo": "ctr", "op": "<", "valor": 0.01}', "testar_alternativa", 3),
+        ("Formato com bons resultados", '{"campo": "ctr", "op": ">=", "valor": 0.04}', "priorizar_formato", 3),
         ("Cota gratuita esgotada", '{"campo": "cota", "op": ">=", "valor": 1}', "adiar_tarefa", 2),
         ("API começou a cobrar", '{"campo": "custo_api", "op": ">", "valor": 0}', "bloquear_integracao", 1),
-        ("Produto sem imagens", '{"campo": "imagens", "op": "<=", "valor": 0}', "solicitar_material", 4),
+        ("Produto sem foto", '{"campo": "imagens", "op": "<=", "valor": 0}', "solicitar_material", 4),
         ("Contato retirou autorização", '{"campo": "consentimento", "op": "==", "valor": false}', "remover_email", 1),
         ("Plataforma alterou regras", '{"campo": "regras_plataforma", "op": "==", "valor": "mudou"}', "suspender_automacao", 1),
     ]
@@ -392,11 +505,11 @@ def _semear_exemplo() -> None:
         )
 
     estrategias = [
-        ("Conteúdo educativo semanal", "Artigo + carrossel apontando para o produto.", "Site próprio,LinkedIn,Instagram", 90, 75, 68, 85, 100),
-        ("Demonstração em vídeo curto", "Vídeo de 30s mostrando o uso real.", "YouTube,TikTok,Instagram", 88, 80, 55, 60, 100),
-        ("Divulgação em comunidades", "Participação útil em fóruns e diretórios.", "GitHub,Reddit,DEV Community", 82, 65, 70, 55, 100),
-        ("Newsletter de novidades", "Resumo mensal para contatos autorizados.", "E-mail", 70, 45, 80, 90, 100),
-        ("Lançamento no GitHub", "Campanha a partir das notas da versão.", "GitHub,Telegram,LinkedIn", 86, 60, 72, 80, 100),
+        ("Vídeo curto mostrando o produto em uso", "Antes e depois em 15 segundos, com a chamada e o link.", "TikTok,Instagram,YouTube", 90, 85, 68, 70, 100),
+        ("Carrossel com prova e oferta", "Cinco cartões: problema, produto, prova, preço e chamada.", "Instagram,Facebook", 88, 75, 62, 85, 100),
+        ("Oferta relâmpago no status", "Aviso curto para quem já comprou ou perguntou.", "WhatsApp Business,Telegram", 82, 45, 74, 90, 100),
+        ("Foto de loja padronizada", "Fundo limpo, medida e selo, igual em todos os anúncios.", "Shopee,Mercado Livre", 86, 70, 80, 75, 100),
+        ("Resposta a perguntas frequentes", "Transformar dúvidas reais em vídeos curtos.", "Instagram,TikTok", 78, 60, 55, 65, 100),
     ]
     for nome, descricao, canais_txt, relevancia, alcance_v, historico, facilidade, seguranca in estrategias:
         pontuacao = round(relevancia * 0.35 + alcance_v * 0.25 + historico * 0.2 + facilidade * 0.1 + seguranca * 0.1, 1)
@@ -409,15 +522,15 @@ def _semear_exemplo() -> None:
     inserir(
         "INSERT INTO experimentos (nome, campanha_id, metrica, variantes, status, criado_em) VALUES (?, ?, ?, ?, ?, ?)",
         (
-            "Formato do anúncio — Artezão",
+            "Formato do anúncio — capa de celular",
             1,
             "ctr",
             json.dumps([
-                {"nome": "Banner", "exposicao": 1500, "cliques": 52, "conversoes": 3},
-                {"nome": "Vídeo", "exposicao": 1500, "cliques": 96, "conversoes": 7},
-                {"nome": "Tutorial", "exposicao": 1500, "cliques": 88, "conversoes": 6},
-                {"nome": "Artigo", "exposicao": 1500, "cliques": 40, "conversoes": 2},
-                {"nome": "Carrossel", "exposicao": 1500, "cliques": 61, "conversoes": 4},
+                {"nome": "Feed quadrado", "exposicao": 1500, "cliques": 52, "conversoes": 3},
+                {"nome": "Story e Reels", "exposicao": 1500, "cliques": 96, "conversoes": 7},
+                {"nome": "Carrossel", "exposicao": 1500, "cliques": 88, "conversoes": 6},
+                {"nome": "Foto de loja", "exposicao": 1500, "cliques": 40, "conversoes": 2},
+                {"nome": "Vídeo horizontal", "exposicao": 1500, "cliques": 61, "conversoes": 4},
             ], ensure_ascii=False),
             "concluido",
             agora_txt,
@@ -425,7 +538,7 @@ def _semear_exemplo() -> None:
     )
 
     for dias, categoria, descricao, valor in [
-        (25, "domínio", "Renovação do domínio do site", 40.0),
+        (25, "domínio", "Renovação do domínio da loja", 40.0),
         (18, "energia", "Energia elétrica do mês", 120.0),
         (9, "internet", "Internet residencial", 99.9),
         (3, "equipamento", "Cabo HDMI", 34.9),
@@ -436,11 +549,11 @@ def _semear_exemplo() -> None:
         )
 
     for fonte, texto, sentimento, score in [
-        ("GitHub", "O Artezão salvou meu ateliê, muito bom!", "positivo", 0.8),
-        ("Instagram", "Gostei do tutorial, mas faltou exemplo prático.", "neutro", 0.1),
-        ("YouTube", "O programa travou ao exportar o PDF.", "negativo", -0.7),
-        ("LinkedIn", "Excelente iniciativa de software nacional.", "positivo", 0.9),
-        ("Telegram", "Alguém sabe se o NexSQL abre arquivos grandes?", "neutro", 0.0),
+        ("Instagram", "Chegou rapidinho, a capa é firme mesmo!", "positivo", 0.8),
+        ("Shopee", "O fone é bom, mas a embalagem veio amassada.", "neutro", 0.1),
+        ("TikTok", "Vi o vídeo e comprei na hora.", "positivo", 0.7),
+        ("WhatsApp Business", "Ainda não recebi o código de rastreio.", "negativo", -0.6),
+        ("Facebook", "Alguém sabe se o organizador cabe em gaveta funda?", "neutro", 0.0),
     ]:
         inserir(
             "INSERT INTO mencoes (fonte, texto, sentimento, score, criado_em) VALUES (?, ?, ?, ?, ?)",
@@ -448,11 +561,11 @@ def _semear_exemplo() -> None:
         )
 
     for fonte, titulo, url, relevancia, esforco in [
-        ("GitHub Topics", "Publicar em tópicos de ferramentas offline", "https://github.com/topics", 85, 2),
-        ("AlternativeTo", "Cadastrar como alternativa gratuita ao Canva", "https://alternativeto.net", 80, 3),
-        ("DEV Community", "Artigo técnico sobre geração sem IA", "https://dev.to", 75, 3),
-        ("Product Hunt", "Apresentação do Marketron", "https://www.producthunt.com", 70, 4),
-        ("Reddit", "r/opensource — divulgação permitida", "https://www.reddit.com/r/opensource", 60, 3),
+        ("Shopee Live", "Fazer uma live de 20 minutos com os campeões de venda", "https://shopee.com.br/", 85, 3),
+        ("Instagram", "Publicar três Reels por semana com o mesmo produto", "https://instagram.com/", 80, 2),
+        ("WhatsApp", "Lista de transmissão só para quem autorizou", "https://web.whatsapp.com/", 75, 2),
+        ("Mercado Livre", "Ajustar título e foto de capa do anúncio", "https://mercadolivre.com.br/", 70, 2),
+        ("TikTok", "Testar áudio em alta com o produto em uso", "https://tiktok.com/", 65, 3),
     ]:
         inserir(
             "INSERT INTO oportunidades (fonte, titulo, url, relevancia, esforco, gratuito, status, criado_em)"
@@ -466,7 +579,7 @@ def _semear_exemplo() -> None:
         ("orcamento_mensal", 0.0),
         ("pausado", False),
         ("nivel_automacao", 1),
-        ("esquema_versao", 1),
+        ("esquema_versao", ESQUEMA_VERSAO),
     ]:
         config_definir(chave, valor)
 
@@ -476,5 +589,8 @@ def inicializar(com_exemplo: bool = True) -> None:
     with conectar() as conexao:
         conexao.executescript(ESQUEMA)
         conexao.commit()
+    _migrar()
     if com_exemplo:
         _semear_exemplo()
+    from . import produtos as _produtos  # campos de marketing do Marketron
+    _produtos.migrar()

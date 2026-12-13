@@ -13,18 +13,19 @@ from ..core.util import slug
 from .base import Motor
 
 INSTRUCOES = {
-    "Instagram": "Poste a imagem 1080x1350 no feed; o texto vai na legenda; 3 a 5 hashtags.",
+    "Instagram": "Poste o carrossel 1080x1350 ou o feed 1080x1080; o texto vai na legenda; 3 a 5 hashtags.",
     "Facebook": "Use a imagem 1080x1080, texto curto e link na primeira linha.",
-    "TikTok": "Vídeo vertical de até 60s; legenda queimada no vídeo.",
-    "YouTube": "Título objetivo, descrição com links e capítulos por minuto.",
-    "LinkedIn": "Texto em parágrafos curtos, imagem 1080x1080, link no comentário.",
-    "Pinterest": "Imagem 1000x1500 com título legível e link direto.",
-    "Telegram": "Mensagem curta com imagem e link de download.",
-    "WhatsApp Business": "Apenas contatos que autorizaram; mensagem curta e link.",
-    "GitHub": "Publicar como release ou discussion com as notas da versão.",
+    "TikTok": "Vídeo vertical 1080x1920 de até 60s; legenda queimada e o link na bio.",
+    "YouTube": "Capa 1920x1080, título com o produto e o link de compra na descrição.",
+    "LinkedIn": "Imagem 1080x1080, texto curto e o link de compra no comentário.",
+    "Pinterest": "Imagem 1080x1350 com preço visível e link direto do produto.",
+    "Telegram": "Mensagem curta com a foto do anúncio e o link direto do produto.",
+    "WhatsApp Business": "Só para quem autorizou; uma foto, o preço e o link do produto.",
+    "Shopee": "Subir a foto de loja 1200x1200, título com marca e medidas, e ligar o link do produto.",
+    "Mercado Livre": "Foto de capa 1200x1200, título curto e ficha técnica; o link vai na descrição.",
     "Google": "Garantir página indexável, título e descrição únicos.",
     "E-mail": "Newsletter em HTML, com descadastro visível.",
-    "Site próprio": "Publicar o artigo com título, descrição e imagem de capa.",
+    "Site próprio": "Publicar a página do produto (motor Vitrine) com foto, preço e botão de compra.",
 }
 
 

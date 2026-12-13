@@ -8,8 +8,13 @@ Multi-engine marketing automation studio — local, no AI, no subscription.</p>
 
 ---
 
-Marketron is a desktop program that organizes, produces, schedules, assists publishing and
-measures the promotion of your products with **classic algorithms**: rules, statistics,
+Marketron is the **marketing assistant for VA — the Sales Assistant**. VA owns the product
+catalogue (prices, stock, photos, links); Marketron turns those products into campaigns, visuals,
+copy, schedules and publishing packages. It is not the product registry and never treats GitHub as
+a product destination. Distribution belongs to CMP, support chats to CCS, search patterns to MRC,
+visual inspection to OCROTA, video to VID&A, images to IMAGINE and audio to Warflow.
+
+It organizes, produces, schedules, assists publishing and measures the promotion of your products with **classic algorithms**: rules, statistics,
 combinatorial text models, procedural graphic composition and local automation. No engine calls
 artificial intelligence, a mandatory cloud or a paid service.
 
@@ -23,6 +28,12 @@ underperforming.
 | Dashboard | Engines |
 | --- | --- |
 | ![Dashboard](documentos/capturas/painel.png) | ![Engines](documentos/capturas/motores.png) |
+
+## Where products come from
+
+VA is the official catalogue. Marketron imports it (button *Sincronizar com o VA*) and shows the
+products as a carousel; for each one you set slogan, CTA, audience, benefits, goal, platforms and
+formats.
 
 ## Engines
 
@@ -48,8 +59,7 @@ underperforming.
 | M18 Finance | Costs, revenue, monthly cap and cost per conversion. |
 | M19 Watchdog | Mentions, lexicon sentiment and alerts. |
 | M20 Storefront | Product pages ready to publish. |
-| M21 GitHub Marketing | Campaigns from real repository releases. |
-| M22 Orchestrator | Pipeline coordinating every engine. |
+| M21 Orchestrator | Pipeline coordinating every engine. |
 
 ## Running
 

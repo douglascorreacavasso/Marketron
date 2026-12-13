@@ -8,15 +8,20 @@ Estúdio de marketing automatizado por múltiplos motores — local, sem IA e se
 
 ---
 
-O Marketron é um programa de desktop que organiza, produz, agenda, publica com apoio e mede a
-divulgação dos seus produtos usando **algoritmos tradicionais**: regras, estatística, modelos de
-texto combinatórios, composição gráfica procedural e automações locais. Nenhum motor chama
-inteligência artificial, nuvem obrigatória ou serviço pago.
+O Marketron é o **auxiliar de marketing do VA — Vendedor Assistente**. O VA é quem cadastra os
+produtos, mantém a base comercial, os preços, as fotos e os links de compra. O Marketron pega
+esses produtos e cuida só da parte de marketing: transforma em campanha, monta peças visuais e
+textos, organiza o calendário, prepara os arquivos finais para publicação e mede o resultado.
 
-Você cadastra produtos, programas e serviços, define objetivos, e o sistema cuida do resto:
-pesquisa tendências na sua própria série histórica, monta campanhas, escreve textos, desenha
-banners e carrosséis, grava vídeos com FFmpeg, audita SEO, distribui a agenda, compara formatos
-com teste A/B estatístico e corrige o que não está funcionando.
+Tudo com **algoritmos tradicionais** — regras, estatística, modelos de texto combinatórios,
+composição gráfica procedural e automações locais. Nenhum motor chama inteligência artificial,
+nuvem obrigatória ou serviço pago.
+
+Ele não é o dono do ecossistema e não substitui os outros programas: a conexão com as plataformas
+é do **CMP**, o atendimento é do **CCS**, os padrões de busca são do **MRC**, a inspeção visual das
+publicações é do **OCROTA**, os vídeos são do **VID&A**, as imagens do **IMAGINE** e o áudio do
+**Warflow**. O Marketron coordena o marketing e aproveita esses serviços quando eles estão
+disponíveis.
 
 ## Capturas
 
@@ -26,8 +31,17 @@ com teste A/B estatístico e corrige o que não está funcionando.
 
 ![Estúdio](documentos/capturas/estudio.png)
 
+## Como os produtos chegam
+
+- **VA — Vendedor Assistente**: cadastro oficial, banco de produtos, preços, estoque, fotos e links.
+- **Marketron**: importa do VA (botão *Sincronizar com o VA*) e mostra os produtos em carrossel.
+  Em cada produto você define **slogan, CTA, público, benefícios, objetivo, plataformas e formatos**.
+- O Marketron não pede repositório nem trata GitHub como destino de produto. Se o produto for um
+  software aberto, o link oficial fica no cadastro do VA, como qualquer outro link de compra.
+
 ## O que você ganha
 
+- **Auxiliar do VA** — produtos vêm do Vendedor Assistente, já com preço, foto e link.
 - **Fábrica de conteúdo** — um vídeo ou uma demonstração vira vários materiais: posts, carrosséis,
   artigos, newsletters, stories e páginas.
 - **Rotina de divulgação** — calendário semanal com horários escolhidos pelo desempenho real de
@@ -39,7 +53,7 @@ com teste A/B estatístico e corrige o que não está funcionando.
 - **Privacidade** — banco SQLite local; e-mail só para contatos que autorizaram; nenhum dado sai
   do computador sem você mandar.
 
-## Os 22 motores
+## Os motores
 
 | Motor | Responsabilidade |
 | --- | --- |
@@ -62,9 +76,8 @@ com teste A/B estatístico e corrige o que não está funcionando.
 | M17 Otimizador | Corta o que rende pouco e prioriza o que rende. |
 | M18 Fiscal | Gastos, receitas, teto mensal e custo por conversão. |
 | M19 Vigilante | Menções, sentimento por léxico e alertas. |
-| M20 Vitrine | Páginas de produto prontas para publicar. |
-| M21 GitHub Marketing | Campanhas a partir das versões reais dos repositórios. |
-| M22 Orquestrador | Pipeline que coordena os demais motores. |
+| M20 Vitrine | Páginas de produto prontas para publicar, com CTA do produto. |
+| M21 Orquestrador | Pipeline que coordena os demais motores. |
 
 ## Como rodar
 
@@ -95,7 +108,7 @@ python3 -m venv .venv
 Atalhos úteis:
 
 ```bash
-python run_marketron.py --autoteste   # roda a API, os 22 motores e confere tudo
+python run_marketron.py --autoteste   # roda a API, os motores e confere tudo
 python run_marketron.py --web         # só o servidor local (127.0.0.1)
 ```
 
@@ -113,7 +126,7 @@ rotas da API. Nada depende de internet.
 ```
 marketron/
   core/        banco SQLite, regras, guarda de custos, servidor local
-  motores/     os 22 motores (M01 … M22)
+  motores/     os motores (M01 … M21)
   interface/   a central de operações (HTML/CSS/JS, sem frameworks)
 biblioteca/    frases, estratégias e modelos editáveis
 identidade_visual/  logo, ícone e vetor

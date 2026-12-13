@@ -1,4 +1,4 @@
-"""Base comum dos 22 motores."""
+"""Base comum dos 21 motores."""
 from __future__ import annotations
 
 import json

@@ -1,4 +1,4 @@
-"""M22 — Orquestrador: coordena os motores na ordem certa."""
+"""M21 — Orquestrador: coordena os motores na ordem certa."""
 from __future__ import annotations
 
 from ..core import db
@@ -9,7 +9,7 @@ PIPELINE_PADRAO = ["M01", "M03", "M04", "M05", "M08", "M09", "M16", "M17"]
 
 
 class Orquestrador(Motor):
-    identificador = "M22"
+    identificador = "M21"
     nome = "Orquestrador"
     responsabilidade = "Coordenação de todos os motores."
     categoria = "coordenacao"

@@ -4,7 +4,7 @@ const estado = { produtos: [], campanhas: [], conteudos: [], motores: [], regras
 
 const TITULOS = {
   painel: ["Painel", "Visão geral dos produtos, campanhas e motores."],
-  produtos: ["Produtos", "Cadastre o que será divulgado; tudo parte daqui."],
+  produtos: ["Produtos do VA", "Os produtos vêm do Vendedor Assistente; aqui entra só o marketing."],
   campanhas: ["Campanhas", "Objetivo, orçamento e nível de automação de cada frente."],
   estudio: ["Estúdio", "Textos, artes e vídeos gerados por composição, sem IA."],
   estrategias: ["Estratégias", "Biblioteca de abordagens e regras editáveis."],
@@ -134,23 +134,97 @@ async function carregarPainel() {
   document.getElementById("botao-retomar").disabled = !dados.pausado;
 }
 
+function fotoDoProduto(produto) {
+  try {
+    const fotos = JSON.parse(produto.fotos || "[]");
+    const remota = (Array.isArray(fotos) ? fotos : []).find(f => typeof f === "string" && f.startsWith("http"));
+    return remota || null;
+  } catch (erro) { return null; }
+}
+
+function iniciaisDe(nome) {
+  return String(nome || "?").split(/\s+/).slice(0, 2).map(p => p[0] || "").join("").toUpperCase();
+}
+
+function selecionarProduto(identificador) {
+  const produto = estado.produtos.find(p => String(p.id) === String(identificador));
+  if (!produto) return;
+  estado.produtoSelecionado = produto.id;
+  document.querySelectorAll(".produto-cartao").forEach(cartao =>
+    cartao.classList.toggle("selecionado", cartao.dataset.produto === String(produto.id)));
+  const formulario = document.getElementById("form-marketing");
+  formulario.id.value = produto.id;
+  formulario.produto.value = produto.nome;
+  formulario.slogan.value = produto.slogan || "";
+  formulario.cta.value = produto.cta || "";
+  formulario.publico.value = produto.publico || "";
+  formulario.objetivo.value = produto.objetivo || "alcance";
+  formulario.beneficios.value = produto.beneficios || "";
+  let plataformas = [], formatos = [];
+  try { plataformas = JSON.parse(produto.plataformas || "[]"); } catch (erro) { plataformas = []; }
+  try { formatos = JSON.parse(produto.formatos || "[]"); } catch (erro) { formatos = []; }
+  [...formulario.plataformas.options].forEach(opcao => { opcao.selected = plataformas.includes(opcao.value); });
+  [...formulario.formatos.options].forEach(opcao => { opcao.selected = formatos.includes(opcao.value); });
+}
+
 async function carregarProdutos() {
   const dados = await api("/api/produtos");
   estado.produtos = dados.produtos;
-  const opcoes = estado.produtos.map(p => `<option value="${p.id}">${texto(p.nome)}</option>`).join("");
-  document.getElementById("select-produto-campanha").innerHTML = `<option value="">Sem produto</option>` + opcoes;
-  document.getElementById("select-produto-estudio").innerHTML = opcoes;
+  const info = dados.va || {};
 
-  document.getElementById("tabela-produtos").innerHTML = estado.produtos.length ? `
-    <table><thead><tr><th>Produto</th><th>Categoria</th><th>Público</th><th>Preço</th><th></th></tr></thead>
-    <tbody>${estado.produtos.map(p => `
-      <tr><td><strong>${texto(p.nome)}</strong><div class="meta">${texto((p.descricao || "").slice(0, 90))}</div></td>
-        <td>${texto(p.categoria)}</td><td>${texto(p.publico)}</td>
-        <td>${Number(p.preco) > 0 ? "R$ " + Number(p.preco).toFixed(2) : "gratuito"}</td>
-        <td style="white-space:nowrap">
-          <button class="botao pequeno" data-editar-produto="${p.id}">Editar</button>
-          <button class="botao pequeno perigo" data-excluir-produto="${p.id}">Excluir</button>
-        </td></tr>`).join("")}</tbody></table>` : vazio("Nenhum produto cadastrado ainda.");
+  document.getElementById("faixa-va").innerHTML = `
+    <div class="texto">
+      <strong>Produtos vêm do VA — Vendedor Assistente</strong>
+      <span>${info.disponivel
+        ? `Conectado ao VA · ${info.total} produto(s) · ${texto(info.caminho)}`
+        : "VA não encontrado neste computador. O cadastro oficial de produtos é feito nele."}</span>
+    </div>
+    <div class="acoes">
+      <span class="etiqueta ${info.disponivel ? "ok" : "alerta"}">${info.disponivel ? "VA conectado" : "sem VA"}</span>
+      <button class="botao ciano pequeno" id="botao-sincronizar-va">Sincronizar com o VA</button>
+    </div>`;
+
+  const carrossel = document.getElementById("carrossel-produtos");
+  if (!estado.produtos.length) {
+    carrossel.innerHTML = `<div class="vazio-carrossel">Nenhum produto para divulgar ainda. ${
+      info.disponivel ? "Cadastre no VA e clique em Sincronizar." : "Abra o VA, cadastre seus produtos e volte aqui."
+    }</div>`;
+  } else {
+    carrossel.innerHTML = estado.produtos.map(produto => {
+      const foto = fotoDoProduto(produto);
+      const capa = foto
+        ? `<img src="${foto}" alt="" style="width:100%;height:100%;object-fit:cover">`
+        : iniciaisDe(produto.nome);
+      const preco = Number(produto.preco) > 0
+        ? "R$ " + Number(produto.preco).toFixed(2).replace(".", ",") : "gratuito";
+      return `<article class="produto-cartao" data-produto="${produto.id}">
+        <div class="capa">${capa}</div>
+        <div class="corpo">
+          <span class="categoria">${texto(produto.categoria || produto.tipo || "produto")}</span>
+          <h4>${texto(produto.nome)}</h4>
+          <span class="preco">${preco}</span>
+          <div class="rodape">
+            <span class="etiqueta ${produto.origem === "va" ? "ok" : ""}">${produto.origem === "va" ? "VA" : "local"}</span>
+            <span>${texto(produto.slogan || "").slice(0, 22)}</span>
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  const opcoes = estado.produtos.map(produto => `<option value="${produto.id}">${texto(produto.nome)}</option>`).join("");
+  document.getElementById("select-produto-campanha").innerHTML = `<option value="">Sem produto</option>` + opcoes;
+  document.getElementById("select-produto-estudio").innerHTML = opcoes || `<option value="">Nenhum produto</option>`;
+
+  const plataformas = ["Instagram", "Facebook", "TikTok", "YouTube", "LinkedIn", "Pinterest",
+    "Telegram", "WhatsApp Business", "GitHub", "E-mail", "Site próprio"];
+  const campoPlataformas = document.querySelector('#form-marketing [name="plataformas"]');
+  if (campoPlataformas) {
+    campoPlataformas.innerHTML = plataformas.map(nome => `<option>${nome}</option>`).join("");
+  }
+
+  const selecionado = estado.produtoSelecionado || (estado.produtos[0] && estado.produtos[0].id);
+  if (selecionado) selecionarProduto(selecionado);
 }
 
 async function carregarCampanhas() {
@@ -321,13 +395,34 @@ document.getElementById("botao-retomar").addEventListener("click", async () => {
   carregarPainel();
 });
 
-document.getElementById("form-produto").addEventListener("submit", async (evento) => {
+document.getElementById("form-marketing").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const formulario = evento.target;
+  const consulta = new FormData(formulario);
+  const identificador = formulario.id.value;
+  if (!identificador) { aviso("Escolha um produto no carrossel.", "erro"); return; }
+  try {
+    await api(`/api/produtos/${identificador}/marketing`, { method: "POST", body: JSON.stringify({
+      slogan: consulta.get("slogan"),
+      cta: consulta.get("cta"),
+      publico: consulta.get("publico"),
+      objetivo: consulta.get("objetivo"),
+      beneficios: consulta.get("beneficios"),
+      plataformas: [...formulario.plataformas.selectedOptions].map(o => o.value),
+      formatos: [...formulario.formatos.selectedOptions].map(o => o.value),
+    }) });
+    aviso("Marketing do produto salvo.");
+    await carregarProdutos();
+  } catch (erro) { aviso(erro.message, "erro"); }
+});
+
+document.getElementById("form-produto-local").addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const dados = Object.fromEntries(new FormData(evento.target).entries());
   try {
     await api("/api/produtos", { method: "POST", body: JSON.stringify(dados) });
     evento.target.reset();
-    aviso("Produto salvo.");
+    aviso("Produto local criado.");
     await carregarProdutos();
   } catch (erro) { aviso(erro.message, "erro"); }
 });
@@ -407,6 +502,16 @@ document.addEventListener("click", async (evento) => {
   if (!alvo) return;
 
   if (alvo.dataset.rodarMotor) return rodarMotor(alvo.dataset.rodarMotor);
+  if (alvo.id === "botao-sincronizar-va") {
+    try {
+      const resultado = await api("/api/produtos/sincronizar", { method: "POST", body: "{}" });
+      aviso(`VA: ${resultado.total} produto(s) sincronizado(s).`);
+      await carregarProdutos();
+    } catch (erro) { aviso(erro.message, "erro"); }
+    return;
+  }
+  const cartaoProduto = alvo.closest(".produto-cartao");
+  if (cartaoProduto) return selecionarProduto(cartaoProduto.dataset.produto);
   if (alvo.dataset.alternarRegra) {
     await api(`/api/regras/${alvo.dataset.alternarRegra}/alternar`, { method: "POST", body: "{}" });
     return carregarRegras();
@@ -421,28 +526,14 @@ document.addEventListener("click", async (evento) => {
     const conteudo = dados.conteudo || {};
     return modal(conteudo.titulo || "Conteúdo", `<pre>${texto(conteudo.corpo || "")}</pre>`);
   }
-  if (alvo.dataset.excluirProduto) {
-    if (!confirm("Excluir este produto?")) return;
-    await api(`/api/produtos/${alvo.dataset.excluirProduto}`, { method: "DELETE" });
-    aviso("Produto excluído.");
-    return carregarProdutos();
-  }
-  if (alvo.dataset.editarProduto) {
-    const produto = estado.produtos.find(p => String(p.id) === alvo.dataset.editarProduto);
-    if (!produto) return;
-    const formulario = document.getElementById("form-produto");
-    Object.entries(produto).forEach(([chave, valor]) => {
-      const campo = formulario.querySelector(`[name="${chave}"]`);
-      if (campo && valor !== null) campo.value = valor;
-    });
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
 });
 
 document.getElementById("aula-passos").innerHTML = AULAO.map(([titulo, textoPasso], indice) => `
   <div class="passo"><h4><span class="numero">${indice + 1}</span>${titulo}</h4><p>${textoPasso}</p></div>`).join("");
 
 (async function iniciar() {
+  const inicio = Date.now();
+  const splash = document.getElementById("splash");
   try {
     const config = await api("/api/config");
     estado.config = config;
@@ -465,4 +556,11 @@ document.getElementById("aula-passos").innerHTML = AULAO.map(([titulo, textoPass
   }
   await Promise.allSettled([carregarPainel(), carregarProdutos(), carregarCampanhas(),
     carregarConteudos(), carregarRegras(), carregarMotores(), carregarEstrategias()]);
+  const espera = Math.max(0, 1600 - (Date.now() - inicio));
+  setTimeout(() => {
+    if (splash) {
+      splash.classList.add("saindo");
+      setTimeout(() => splash.remove(), 600);
+    }
+  }, espera);
 })();

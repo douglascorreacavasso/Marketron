@@ -16,7 +16,8 @@ LIMITES = {
     "Telegram": {"posts_dia": 4, "formato": "texto ou imagem", "api": "Bot API (gratuita)"},
     "WhatsApp Business": {"posts_dia": 1, "formato": "mensagem autorizada", "api": "Cloud API (opcional)"},
     "Google": {"posts_dia": 1, "formato": "site ou anúncio", "api": "Search Console (leitura)"},
-    "GitHub": {"posts_dia": 2, "formato": "release ou discussão", "api": "API pública"},
+    "Shopee": {"posts_dia": 2, "formato": "anúncio e transmissão", "api": "Open Platform (opcional)"},
+    "Mercado Livre": {"posts_dia": 2, "formato": "anúncio e promoção", "api": "API oficial (opcional)"},
     "E-mail": {"posts_dia": 1, "formato": "newsletter", "api": "SMTP próprio"},
     "Site próprio": {"posts_dia": 3, "formato": "página ou artigo", "api": "arquivos locais"},
 }

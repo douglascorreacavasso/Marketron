@@ -1,31 +1,20 @@
-"""M06 — Videomaker: storyboard, quadros e montagem com FFmpeg.
+"""M06 — Videomaker: o anúncio em vídeo vertical, montado com FFmpeg.
 
-O motor monta primeiro o storyboard (o que acontece em cada cena), desenha os
-quadros com Pillow e, se o FFmpeg estiver instalado, junta tudo num vídeo
-MP4. Sem FFmpeg, entrega os quadros e o roteiro prontos para montagem.
+O vídeo é uma sequência curta dos cartões do anúncio (produto, oferta,
+chamada), no formato 9:16 das plataformas. Se o FFmpeg estiver instalado, sai
+um MP4 pronto; sem ele, ficam os quadros e o roteiro para montar à mão.
 """
 from __future__ import annotations
 
-import json
 import shutil
 import subprocess
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
 from .. import config
 from ..core import db
-from ..core.util import quebrar_texto, slug
+from ..core.util import slug
 from .base import Motor
-from .m05_designer import _brilhos, _fonte, _gradiente, _marca
-
-CENAS = [
-    ("O problema do dia a dia", "Planilhas, retrabalho e tempo perdido."),
-    ("A virada", "Um programa local resolve em segundos."),
-    ("Como funciona", "Interface simples, dados só no seu computador."),
-    ("Prova", "Feito no Brasil, documentado e atualizado no GitHub."),
-    ("Chamada final", "Baixe, teste e conte o que faltou."),
-]
+from .m05_designer import montar_anuncio
 
 
 def _achar_ffmpeg() -> str | None:
@@ -36,6 +25,7 @@ def _achar_ffmpeg() -> str | None:
         r"C:\ffmpeg\bin\ffmpeg.exe",
         r"C:\Program Files\ffmpeg\bin\ffmpeg.exe",
         r"C:\Users\Douglas\ffmpeg\bin\ffmpeg.exe",
+        r"C:\ProgramData\chocolatey\bin\ffmpeg.exe",
     ]:
         if Path(candidato).exists():
             return candidato
@@ -45,30 +35,8 @@ def _achar_ffmpeg() -> str | None:
 class Videomaker(Motor):
     identificador = "M06"
     nome = "Videomaker"
-    responsabilidade = "Montagem de vídeos, transições, legendas e apresentações."
+    responsabilidade = "Monta o anúncio em vídeo vertical com os cartões e o FFmpeg."
     categoria = "conteudo"
-
-    def _quadro(self, produto: dict, titulo: str, texto: str, indice: int, pasta: Path) -> Path:
-        largura, altura = 1280, 720
-        imagem = _brilhos(_gradiente((largura, altura), config.PALETA["fundo"], config.PALETA["fundo_2"]),
-                          indice * 11 + 3)
-        desenho = ImageDraw.Draw(imagem)
-        _marca(desenho, 60, 48, 56)
-        desenho.text((130, 56), "MARKETRON", font=_fonte(26, True), fill=config.PALETA["ciano"])
-        y = 220
-        for linha in quebrar_texto(titulo, 24):
-            desenho.text((70, y), linha, font=_fonte(54, True), fill=config.PALETA["texto"])
-            y += 70
-        for linha in quebrar_texto(texto, 46):
-            desenho.text((70, y + 20), linha, font=_fonte(30), fill=config.PALETA["texto_fraco"])
-            y += 46
-        desenho.text((70, altura - 90), produto.get("nome", ""), font=_fonte(26),
-                     fill=config.PALETA["violeta"])
-        desenho.text((largura - 150, altura - 90), f"{indice:02d}/{len(CENAS):02d}",
-                     font=_fonte(24), fill=config.PALETA["texto_fraco"])
-        caminho = pasta / f"quadro_{indice:02d}.png"
-        imagem.save(caminho, "PNG")
-        return caminho
 
     def executar(self, contexto: dict | None = None) -> dict:
         produto_id = contexto.get("produto_id")
@@ -76,46 +44,62 @@ class Videomaker(Motor):
             "SELECT * FROM produtos ORDER BY id LIMIT 1"
         )
         if produto is None:
-            return {"resumo": "Cadastre um produto antes de montar o vídeo."}
+            return {"resumo": "Escolha um produto antes de montar o vídeo."}
 
-        pasta = db.config.DIR_SAIDAS / "conteudos" / f"video_{produto['id']}_{slug(produto['nome'])}"
+        from ..core.servidor import _lista
+
+        produto["fotos_lista"] = _lista(produto.get("fotos"))
+        pasta = config.DIR_SAIDAS / "anuncios" / f"{slug(produto['nome'])}_{produto['id']}"
         pasta.mkdir(parents=True, exist_ok=True)
-        quadros, storyboard = [], []
-        for indice, (titulo, texto) in enumerate(CENAS, start=1):
-            quadros.append(self._quadro(produto, titulo, texto, indice, pasta))
-            storyboard.append({"cena": indice, "titulo": titulo, "texto": texto, "segundos": 4,
-                               "narracao": texto})
-        (pasta / "storyboard.json").write_text(
-            json.dumps({"produto": produto["nome"], "cenas": storyboard}, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
+        semente = int(produto["id"] or 1) * 17 + 3
+
+        roteiro = [
+            ("O produto", "Mostre o produto girando ou em uso."),
+            ("O detalhe", "Aproxime o que resolve o problema do cliente."),
+            ("A oferta", "Preço, condição e frete na tela."),
+            ("A chamada", "Diga onde comprar e o que fazer agora."),
+        ]
+        quadros = []
+        for indice in range(3):
+            imagem = montar_anuncio(produto, "story", semente, indice)
+            arquivo = pasta / f"video_quadro_{indice + 1:02d}.jpg"
+            imagem.save(arquivo, "JPEG", quality=92, optimize=True)
+            quadros.append(arquivo)
 
         ffmpeg = _achar_ffmpeg()
-        video = None
+        video: str | None = None
         if ffmpeg:
-            lista = pasta / "lista.txt"
-            lista.write_text(
-                "".join(f"file '{q.name}'\nduration 4\n" for q in quadros) + f"file '{quadros[-1].name}'\n",
-                encoding="utf-8",
-            )
-            destino = pasta / "video.mp4"
-            comando = [
-                ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
-                "-i", str(lista), "-vf", "scale=1280:720,format=yuv420p",
-                "-r", "25", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(destino),
-            ]
+            lista = pasta / "video_lista.txt"
+            linhas = []
+            for indice, quadro in enumerate(quadros):
+                linhas.append(f"file '{quadro.as_posix()}'")
+                linhas.append("duration 2" if indice < len(quadros) - 1 else "duration 2.4")
+            linhas.append(f"file '{quadros[-1].as_posix()}'")
+            lista.write_text("\n".join(linhas), encoding="utf-8")
+            destino = pasta / "anuncio_vertical.mp4"
+            comando = [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(lista),
+                       "-vf", "scale=1080:1920,format=yuv420p", "-r", "30",
+                       "-movflags", "+faststart", str(destino)]
             try:
-                subprocess.run(comando, check=True, timeout=180,
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                video = str(destino) if destino.exists() else None
-            except (subprocess.SubprocessError, OSError):
+                subprocess.run(comando, capture_output=True, timeout=180, check=False)
+                if destino.exists() and destino.stat().st_size > 20000:
+                    video = str(destino)
+            except (OSError, subprocess.SubprocessError):
                 video = None
 
         if video:
-            resumo = f"Vídeo montado com {len(quadros)} cenas: {Path(video).name}."
-        else:
-            resumo = (f"{len(quadros)} quadros e roteiro prontos; FFmpeg não encontrado, "
-                      "o vídeo fica para montagem manual.")
-        return {"resumo": resumo, "quadros": [str(q) for q in quadros],
-                "storyboard": str(pasta / "storyboard.json"), "video": video,
-                "ffmpeg": bool(ffmpeg), "pasta": str(pasta)}
+            db.inserir(
+                "INSERT INTO conteudos (produto_id, tipo, formato, titulo, corpo, canal, arquivo,"
+                " status, criado_em) VALUES (?, 'video', 'story', ?, ?, 'TikTok', ?, 'rascunho', ?)",
+                (produto["id"], f"Vídeo — {produto['nome']}",
+                 "Sequência de 3 cartões com o produto, a oferta e a chamada.",
+                 video, db.agora()),
+            )
+        resumo = (f"Vídeo vertical de {produto['nome']} montado com FFmpeg." if video
+                  else f"{len(quadros)} quadros do vídeo de {produto['nome']} prontos; "
+                       "instale o FFmpeg para juntar em MP4.")
+        return {"resumo": resumo,
+                "video": video,
+                "quadros": [str(quadro) for quadro in quadros],
+                "roteiro": [{"cena": cena, "instrucao": texto} for cena, texto in roteiro],
+                "pasta": str(pasta)}

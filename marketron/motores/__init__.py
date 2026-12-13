@@ -1,4 +1,4 @@
-"""Registro dos 22 motores do Marketron."""
+"""Registro dos 21 motores do Marketron."""
 from __future__ import annotations
 
 from .base import Motor
@@ -22,14 +22,13 @@ from .m17_otimizador import Otimizador
 from .m18_fiscal import Fiscal
 from .m19_vigilante import Vigilante
 from .m20_vitrine import Vitrine
-from .m21_github import GitHubMarketing
-from .m22_orquestrador import Orquestrador
+from .m21_orquestrador import Orquestrador
 
 _MOTORES: list[Motor] = [
     Radar(), Concorrencia(), Estrategia(), Redator(), Designer(), Videomaker(),
     Social(), Agenda(), Publicador(), SEO(), Publicidade(), Email(), CRM(),
     Funil(), LaboratorioAB(), Estatistico(), Otimizador(), Fiscal(), Vigilante(),
-    Vitrine(), GitHubMarketing(), Orquestrador(),
+    Vitrine(), Orquestrador(),
 ]
 
 _POR_ID = {motor.identificador: motor for motor in _MOTORES}
@@ -40,7 +39,7 @@ def todos() -> list[Motor]:
 
 
 def obter(identificador: str) -> Motor | None:
-    return _POR_ID.get(identificador.upper())
+    return _POR_ID.get(str(identificador).upper())
 
 
 def fichas() -> list[dict]:

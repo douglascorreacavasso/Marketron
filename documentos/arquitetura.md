@@ -1,5 +1,25 @@
 # Arquitetura do MARKETRON
 
+## Papel no ecossistema
+
+O Marketron é um **auxiliar do VA — Vendedor Assistente**. Não é a base mestre de produtos e não
+substitui os outros programas:
+
+| Programa | Papel |
+| --- | --- |
+| VA | Cadastro e base oficial dos produtos, preços, estoque, fotos e links. |
+| Marketron | Transforma produto em campanha: peças, textos, formatos, calendário e pacotes. |
+| CMP | Conecta e distribui nas plataformas. |
+| CCS | Chats de autoatendimento nos canais. |
+| MRC | Padrões de busca e comportamento. |
+| OCROTA | Inspeção visual das publicações e dos concorrentes. |
+| VID&A | Vídeos dos anúncios. |
+| IMAGINE | Imagens e peças gráficas. |
+| Warflow | Áudio, locução e trilha. |
+
+O Marketron funciona sozinho; cada integração é opcional. A única dependência de dados é o VA, e
+mesmo ela é resolvida por leitura do banco local (o Marketron nunca escreve no VA).
+
 ## Visão geral
 
 O Marketron é um monólito local dividido em três camadas:
@@ -24,6 +44,7 @@ interface (HTML/CSS/JS)  →  servidor local (http.server + JSON)  →  motores 
 | --- | --- |
 | SQLite único | Um só lugar para produtos, conteúdo, agenda, métricas e custos; transações simples e backup por cópia de arquivo. |
 | Sem IA | O requisito é previsibilidade e custo zero; cada saída é reproduzível a partir de dados e sementes. |
+| Produto vem do VA | Evita duas bases de catálogo; o Marketron guarda só os campos de marketing. |
 | Sem dependências pesadas | Só Pillow é obrigatório. Estatística (regressão, mediana, teste z) implementada na biblioteca padrão. |
 | Publicação assistida | APIs mudam e cobram; o programa monta o pacote e deixa a confirmação para o usuário. |
 | Guarda de custos central | Toda operação com dinheiro passa por `Guarda.pode_gastar`; o padrão é gratuito. |
@@ -31,7 +52,7 @@ interface (HTML/CSS/JS)  →  servidor local (http.server + JSON)  →  motores 
 
 ## Fluxo de dados
 
-1. **Produto** cadastrado (nome, público, descrição, palavras-chave).
+1. **Produto** importado do VA (nome, categoria, preço, fotos e link de compra).
 2. **Estratégia** escolhe canais por CTR histórico e monta o plano (M03).
 3. **Redator** gera textos (M04) e **Designer** as artes (M05); **Videomaker** monta o vídeo (M06).
 4. **Agenda** distribui os conteúdos nas melhores janelas (M08) e cria a fila de publicações.

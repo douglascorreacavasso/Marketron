@@ -198,3 +198,48 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 .secao { display: none; }
 .secao.ativa { display: block; animation: subir .18s ease; }
 .vazio { color: var(--fraco); font-size: 13px; padding: 18px; text-align: center; border: 1px dashed var(--borda); border-radius: 14px; }
+
+/* Tela de carregamento */
+.splash {
+  position: fixed; inset: 0; z-index: 100; background: #05081a;
+  display: grid; place-items: center; overflow: hidden;
+  transition: opacity .5s ease, visibility .5s ease;
+}
+.splash.saindo { opacity: 0; visibility: hidden; }
+.splash .fundo-splash { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.splash .carregando { position: absolute; bottom: 8%; width: min(420px, 70vw); text-align: center; }
+.splash .carregando p { color: #cfe0ff; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; margin: 14px 0 0; }
+.splash .barra { height: 4px; border-radius: 999px; background: rgba(120, 150, 255, .25); overflow: hidden; }
+.splash .barra span { display: block; height: 100%; width: 40%; border-radius: 999px;
+  background: linear-gradient(90deg, #00E5FF, #2D6BFF, #8B5CF6); animation: carregar 1.4s ease-in-out infinite; }
+@keyframes carregar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+.simbolo img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+
+/* Produtos: carrossel do VA */
+.faixa-va { display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  flex-wrap: wrap; margin-bottom: 18px; }
+.faixa-va .texto { display: flex; flex-direction: column; gap: 4px; }
+.faixa-va .texto strong { font-size: 15px; }
+.faixa-va .texto span { color: var(--fraco); font-size: 12px; }
+.faixa-va .acoes { display: flex; gap: 10px; align-items: center; }
+
+.carrossel { display: flex; gap: 16px; overflow-x: auto; padding: 4px 2px 14px;
+  scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.carrossel::-webkit-scrollbar { height: 8px; }
+.carrossel::-webkit-scrollbar-thumb { background: var(--borda); border-radius: 999px; }
+.produto-cartao { flex: 0 0 250px; scroll-snap-align: start; cursor: pointer;
+  border: 1px solid var(--borda); border-radius: 18px; overflow: hidden;
+  background: linear-gradient(170deg, rgba(17, 26, 61, .95), rgba(9, 14, 36, .95));
+  transition: border-color .15s ease, transform .15s ease; }
+.produto-cartao:hover { border-color: var(--azul); transform: translateY(-2px); }
+.produto-cartao.selecionado { border-color: var(--ciano); box-shadow: 0 0 0 1px rgba(0, 229, 255, .35); }
+.produto-cartao .capa { height: 140px; display: grid; place-items: center;
+  background: radial-gradient(70% 70% at 30% 20%, rgba(0, 229, 255, .25), transparent),
+              radial-gradient(70% 70% at 80% 90%, rgba(139, 92, 246, .3), transparent), #0b1230;
+  color: var(--texto); font-size: 34px; font-weight: 800; letter-spacing: 1px; }
+.produto-cartao .corpo { padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.produto-cartao h4 { margin: 0; font-size: 14px; line-height: 1.3; }
+.produto-cartao .categoria { font-size: 11px; color: var(--ciano); text-transform: uppercase; letter-spacing: .1em; }
+.produto-cartao .preco { font-size: 14px; color: var(--texto); }
+.produto-cartao .rodape { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--fraco); }
+.vazio-carrossel { border: 1px dashed var(--borda); border-radius: 18px; padding: 34px; text-align: center; color: var(--fraco); width: 100%; }
