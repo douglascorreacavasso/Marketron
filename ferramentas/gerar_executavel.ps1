@@ -20,23 +20,24 @@ if (Test-Path ".venv-build\Scripts\python.exe") {
 Write-Host "Instalando dependências de build..."
 & $python -m pip install --upgrade pip --quiet
 & $python -m pip install pillow pywebview pyinstaller --quiet
+if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar as dependências." }
 
 Write-Host "Gerando o executável..."
-& ".venv-build\Scripts\pyinstaller.exe" `
-    --noconfirm --clean --onefile --windowed `
-    --name Marketron `
-    --icon "identidade_visual\marketron.ico" `
-    --add-data "marketron\interface;marketron\interface" `
-    --add-data "biblioteca;biblioteca" `
-    --add-data "identidade_visual;identidade_visual" `
-    --hidden-import clr `
-    --collect-all webview `
-    run_marketron.py
+$argumentos = @(
+    "--noconfirm", "--clean", "--onefile", "--windowed",
+    "--name", "Marketron",
+    "--icon", "identidade_visual\marketron.ico",
+    "--add-data", "marketron\interface;marketron\interface",
+    "--add-data", "biblioteca;biblioteca",
+    "--add-data", "identidade_visual;identidade_visual",
+    "--hidden-import", "clr",
+    "--collect-all", "webview",
+    "run_marketron.py"
+)
+& ".venv-build\Scripts\pyinstaller.exe" @argumentos
+if ($LASTEXITCODE -ne 0) { throw "O PyInstaller terminou com erro $LASTEXITCODE." }
 
-if (Test-Path "dist\Marketron.exe") {
-    Copy-Item "dist\Marketron.exe" "Marketron.exe" -Force
-    Write-Host ""
-    Write-Host "Pronto: $raiz\Marketron.exe"
-} else {
-    throw "O executável não foi gerado."
-}
+if (-not (Test-Path "dist\Marketron.exe")) { throw "O executável não foi gerado." }
+Copy-Item "dist\Marketron.exe" "Marketron.exe" -Force
+Write-Host ""
+Write-Host "Pronto: $raiz\Marketron.exe"

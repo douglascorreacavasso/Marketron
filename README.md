@@ -68,7 +68,14 @@ com teste A/B estatístico e corrige o que não está funcionando.
 
 ## Como rodar
 
-Pré-requisito: **Python 3.10 ou superior**. Para a produção gráfica, **Pillow**. Para o vídeo, o
+**Windows, sem instalar nada:** execute `Marketron.exe` (na raiz do projeto ou pelo atalho
+*Marketron* na área de trabalho). Ele abre em janela própria, com o ícone do programa na barra
+de tarefas, e guarda banco e materiais ao lado do executável.
+
+Para regerar o executável: `ferramentas\gerar_executavel.ps1` (PyInstaller embute o ícone e a
+interface). O `Marketron.exe` não vai para o Git por tamanho; gere o seu com o script.
+
+**A partir do código**, com **Python 3.10 ou superior**. Para a produção gráfica, **Pillow**. Para o vídeo, o
 **FFmpeg** (opcional: sem ele o motor entrega quadros e storyboard). A janela nativa usa
 **pywebview** quando instalado; sem ele o programa abre em janela de aplicativo do Edge/Chrome,
 sem abas e sem barra de endereço.

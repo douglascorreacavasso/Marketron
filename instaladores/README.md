@@ -1,6 +1,10 @@
 # Instaladores
 
-O Marketron roda direto do código com Python 3.10+. Para gerar executáveis:
+O caminho mais direto no Windows é `ferramentas\gerar_executavel.ps1` (ou o `.bat` ao lado dele):
+ele instala o ambiente de build, embute o ícone `identidade_visual/marketron.ico` e gera
+`Marketron.exe` na raiz, em janela nativa (pywebview/WebView2), sem navegador.
+
+Alternativa manual, com Python 3.10+:
 
 ## Windows
 
