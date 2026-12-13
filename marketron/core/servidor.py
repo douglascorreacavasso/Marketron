@@ -17,6 +17,8 @@ from typing import Any
 
 from .. import config
 from ..core import aprovacao as modulo_aprovacao
+import time
+
 from ..core import db, regras
 from ..core.guarda import Guarda
 from ..integracoes import catalogo, va
@@ -386,6 +388,7 @@ class Aplicacao:
             janela = webview.create_window("Loja — faça login e capture", url,
                                            width=1120, height=820)
             Aplicacao.janela_loja = janela
+            Aplicacao.loja_url = url
             return {"ok": True, "resumo": "Janela aberta: faça login na loja e clique em Capturar produtos."}
         except Exception as erro:  # noqa: BLE001
             return {"erro": f"Não foi possível abrir a janela ({erro}).",
@@ -402,6 +405,20 @@ class Aplicacao:
 
         def ler() -> None:
             roteiro = r"""(() => {
+              const textoCorpo = (document.body ? document.body.innerText : '') || '';
+              const alvo = textoCorpo.toLowerCase();
+              let clicouPortugues = false;
+              const candidatos = document.querySelectorAll('button, [role="button"], a, div, span');
+              for (const el of candidatos) {
+                const t = (el.innerText || '').trim().toLowerCase();
+                if (!clicouPortugues && (t === 'português' || t === 'portugues' ||
+                    t.startsWith('português (br)') || t.startsWith('portugues (br)'))) {
+                  el.click();
+                  clicouPortugues = true;
+                  break;
+                }
+              }
+              window.scrollBy(0, window.innerHeight);
               const links = new Set();
               document.querySelectorAll('a[href]').forEach(a => {
                 const h = a.href || '';
@@ -409,41 +426,51 @@ class Aplicacao:
                   links.add(h.split('?')[0]);
                 }
               });
-              const cards = document.querySelectorAll('[data-sqe="link"], a[data-sqe="link"]');
-              cards.forEach(c => { if (c.href) links.add(c.href.split('?')[0]); });
               return JSON.stringify({
-                links: [...links].slice(0, 80),
+                href: location.href,
                 titulo: document.title,
-                url: location.href,
-                texto: (document.body ? document.body.innerText : '').slice(0, 240)
+                pronto: document.readyState,
+                clicou: clicouPortugues,
+                texto: textoCorpo.slice(0, 400),
+                links: [...links].slice(0, 80)
               });
             })()"""
-            try:
-                bruto = janela.evaluate_js(roteiro)
-                dados_js = json.loads(bruto or "{}")
+            url = getattr(Aplicacao, "loja_url", "")
+            for tentativa in range(10):
+                try:
+                    bruto = janela.evaluate_js(roteiro)
+                    dados_js = json.loads(bruto or "{}")
+                except Exception as erro:  # noqa: BLE001
+                    dados_js = {"erro": str(erro)}
+                href = str(dados_js.get("href") or "")
+                if href in ("", "about:blank") and url:
+                    try:
+                        janela.load_url(url)
+                    except Exception:  # noqa: BLE001
+                        pass
                 links = [str(link) for link in dados_js.get("links", [])]
-                if not links:
+                if links:
+                    resultado = catalogo.coletar_links(links)
                     Aplicacao.captura_estado = {
-                        "estado": "vazio",
-                        "titulo": dados_js.get("titulo", ""),
-                        "url": dados_js.get("url", ""),
-                        "texto": dados_js.get("texto", ""),
-                        "resumo": "A página abriu, mas nenhum produto foi encontrado.",
-                        "dica": "Confirme que você está na página de produtos da loja, role a página até aparecerem os cards e capture de novo.",
+                        "estado": "pronto",
+                        "links": len(links),
+                        "criados": resultado.get("criados", 0),
+                        "repetidos": resultado.get("repetidos", 0),
+                        "resumo": resultado.get("resumo", ""),
+                        "produtos": self.listar_produtos().get("produtos", []),
                     }
                     return
-                resultado = catalogo.coletar_links(links)
-                Aplicacao.captura_estado = {
-                    "estado": "pronto",
-                    "links": len(links),
-                    "criados": resultado.get("criados", 0),
-                    "repetidos": resultado.get("repetidos", 0),
-                    "resumo": resultado.get("resumo", ""),
-                    "produtos": self.listar_produtos().get("produtos", []),
-                }
-            except Exception as erro:  # noqa: BLE001
-                Aplicacao.captura_estado = {"estado": "erro",
-                                            "resumo": f"Não consegui ler a página ({erro})."}
+                time.sleep(1.4)
+
+            Aplicacao.captura_estado = {
+                "estado": "vazio",
+                "titulo": dados_js.get("titulo", ""),
+                "url": dados_js.get("href", ""),
+                "texto": dados_js.get("texto", ""),
+                "resumo": "A página abriu, mas nenhum link de produto foi encontrado.",
+                "dica": ("Se apareceu o aviso de idioma, escolha Português e clique em Capturar de novo. "
+                         "Role a página até os cards dos produtos aparecerem."),
+            }
 
         threading.Thread(target=ler, daemon=True).start()
         return {"ok": True, "estado": "lendo", "resumo": "Lendo a página da loja…"}
