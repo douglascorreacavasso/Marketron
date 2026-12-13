@@ -1,4 +1,4 @@
-"""Iniciador do MARKETRON — janela desktop nativa, sem abas e sem barra de endereço.
+"""Iniciador do MARKETRON — executável Windows com janela própria e ícone.
 
 Uso:
     python run_marketron.py                # abre a janela do programa
@@ -15,14 +15,14 @@ import shutil
 import socket
 import subprocess
 import sys
-import threading
 import time
 import urllib.request
 import webbrowser
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
-sys.path.insert(0, str(RAIZ))
+if str(RAIZ) not in sys.path:
+    sys.path.insert(0, str(RAIZ))
 
 from marketron import APP_NOME, APP_SLOGAN, VERSAO, config  # noqa: E402
 from marketron.core import db  # noqa: E402
@@ -34,6 +34,18 @@ NAVEGADORES_APP = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
 ]
+
+
+def identificar_no_windows() -> None:
+    """Faz o Windows tratar o programa como aplicativo próprio (ícone na barra)."""
+    if config.plataforma() != "windows":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(config.APP_ID_WINDOWS)
+    except Exception:  # noqa: BLE001 - sem isso o programa apenas perde o ícone agrupado
+        pass
 
 
 def porta_livre(preferida: int) -> int:
@@ -62,28 +74,51 @@ def abrir_navegador_app(url: str) -> bool:
     return False
 
 
-def abrir_janela(url: str) -> None:
+def abrir_janela_nativa(url: str) -> bool:
+    """Janela desktop de verdade (WebView2 no Windows), sem navegador."""
     try:
         import webview  # type: ignore
-
-        janela = webview.create_window(
+    except ImportError:
+        return False
+    icone = config.caminho_icone()
+    try:
+        webview.create_window(
             f"{APP_NOME} — {APP_SLOGAN}", url,
             width=1440, height=940, min_size=(1080, 720),
             background_color=config.PALETA["fundo"],
             text_select=True,
         )
-        del janela
-        webview.start()
-        return
-    except ImportError:
-        pass
+        opcoes = {"debug": False}
+        if icone and config.plataforma() == "windows":
+            opcoes["icon"] = icone
+        try:
+            webview.start(**opcoes)
+        except TypeError:
+            webview.start()
+        return True
     except Exception as erro:  # noqa: BLE001
-        print(f"Janela nativa indisponível ({erro}); usando janela de aplicativo.")
+        print(f"Janela nativa indisponível ({erro}).")
+        return False
 
-    if abrir_navegador_app(url):
+
+def abrir_janela(url: str) -> None:
+    if abrir_janela_nativa(url):
         return
+    if abrir_navegador_app(url):
+        print("Janela nativa indisponível nesta máquina: abrindo em modo aplicativo.")
+        # mantém o processo vivo enquanto o servidor estiver em uso
+        try:
+            while True:
+                time.sleep(5)
+        except KeyboardInterrupt:
+            return
     print("Abrindo no navegador padrão.")
     webbrowser.open(url)
+    try:
+        while True:
+            time.sleep(5)
+    except KeyboardInterrupt:
+        return
 
 
 def autoteste(porta: int) -> int:
@@ -158,6 +193,7 @@ def principal() -> int:
     parser.add_argument("--autoteste", action="store_true", help="verifica tudo sem abrir janela")
     argumentos = parser.parse_args()
 
+    identificar_no_windows()
     db.inicializar()
     porta = porta_livre(argumentos.porta)
 
@@ -169,20 +205,13 @@ def principal() -> int:
     print(f"{APP_NOME} {VERSAO} — dados em {config.DIR_DADOS}")
     print(f"Servindo em {url}")
 
-    if argumentos.web:
-        try:
+    try:
+        if argumentos.web:
             while True:
                 time.sleep(3600)
-        except KeyboardInterrupt:
-            pass
-        finally:
-            servidor.shutdown()
-        return 0
-
-    threading.Timer(0.8, lambda: abrir_janela(url)).start()
-    try:
-        while True:
-            time.sleep(1)
+        else:
+            # a janela nativa precisa rodar na thread principal
+            abrir_janela(url)
     except KeyboardInterrupt:
         pass
     finally:

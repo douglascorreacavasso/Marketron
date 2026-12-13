@@ -16,6 +16,8 @@ env/
 # Builds e instaladores
 build/
 dist/
+Marketron.exe
+.venv-build/
 instaladores/*.exe
 instaladores/*.msi
 instaladores/*.dmg

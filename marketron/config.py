@@ -12,14 +12,24 @@ from pathlib import Path
 APP_NOME = "Marketron"
 APP_SLOGAN = "Sua marca em movimento"
 APP_DESCRICAO = "Estúdio de marketing automatizado por múltiplos motores"
-VERSAO = "1.0.0"
+VERSAO = "1.1.0"
+APP_ID_WINDOWS = "DouglasCorrea.Marketron.1"
 
-RAIZ = Path(__file__).resolve().parent.parent
-DIR_DADOS = Path(os.environ.get("MARKETRON_DADOS") or (RAIZ / "dados"))
-DIR_SAIDAS = Path(os.environ.get("MARKETRON_SAIDAS") or (RAIZ / "saidas"))
+# Quando empacotado (PyInstaller), os recursos ficam na pasta temporária do
+# executável, mas os dados e as saídas precisam morar ao lado do .exe.
+EMPACOTADO = bool(getattr(sys, "frozen", False))
+if EMPACOTADO:
+    RAIZ = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+    BASE_EXECUTAVEL = Path(sys.executable).resolve().parent
+else:
+    RAIZ = Path(__file__).resolve().parent.parent
+    BASE_EXECUTAVEL = RAIZ
+
+DIR_DADOS = Path(os.environ.get("MARKETRON_DADOS") or (BASE_EXECUTAVEL / "dados"))
+DIR_SAIDAS = Path(os.environ.get("MARKETRON_SAIDAS") or (BASE_EXECUTAVEL / "saidas"))
 DIR_BIBLIOTECA = RAIZ / "biblioteca"
 DIR_IDENTIDADE = RAIZ / "identidade_visual"
-DIR_INTERFACE = Path(__file__).resolve().parent / "interface"
+DIR_INTERFACE = RAIZ / "marketron" / "interface"
 BANCO = DIR_DADOS / "marketron.db"
 
 PALETA = {
@@ -90,6 +100,16 @@ def caminho_fonte(negrito: bool = False) -> str | None:
     for caminho, _ in lista:
         if Path(caminho).exists():
             return caminho
+    return None
+
+
+def caminho_icone() -> str | None:
+    """Ícone do programa (ICO no Windows, PNG nos demais)."""
+    nomes = ["marketron.ico", "logo.png"]
+    for nome in nomes:
+        candidato = DIR_IDENTIDADE / nome
+        if candidato.exists():
+            return str(candidato)
     return None
 
 
