@@ -943,10 +943,31 @@ function avisoShopee() {
   if (alvo) alvo.innerHTML = "";
 }
 
+async function abrirLojaNoNavegador(url) {
+  try {
+    const resultado = await api("/api/loja/navegador", {
+      method: "POST", body: JSON.stringify({ url }),
+    });
+    aviso(resultado.resumo || resultado.erro || "Abrindo a loja no navegador…",
+          resultado.erro ? "erro" : "");
+    if (resultado.dica) aviso(resultado.dica, "erro");
+    return resultado;
+  } catch (erro) { aviso(erro.message, "erro"); return { erro: erro.message }; }
+}
+
 document.getElementById("form-loja")?.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const url = String(new FormData(evento.target).get("url") || "");
-  if (/shopee/i.test(url)) { avisoShopee(); return; }
+  if (/shopee/i.test(url)) {
+    avisoShopee();
+    await abrirLojaNoNavegador(url);
+    const alvo = document.getElementById("resultado-loja");
+    if (alvo) {
+      alvo.innerHTML = `<div class="vazio">Leitura automática da vitrine não funciona na Shopee.
+        Use a tabela exportada (Meus Produtos → Exportar) ou cole os links dos produtos.</div>`;
+    }
+    return;
+  }
   const alvo = document.getElementById("resultado-loja");
   alvo.innerHTML = `<div class="item-lista"><div class="titulo">Lendo a loja…</div></div>`;
   const controle = new AbortController();
@@ -971,16 +992,32 @@ document.getElementById("form-loja")?.addEventListener("submit", async (evento) 
 document.getElementById("botao-janela-loja")?.addEventListener("click", async () => {
   const url = document.querySelector('#form-loja [name="url"]')?.value || prompt("Link da loja:") || "";
   if (!url.trim()) return;
-  if (/shopee/i.test(url)) { avisoShopee(); return; }
+  if (/shopee/i.test(url)) { avisoShopee(); await abrirLojaNoNavegador(url); return; }
   try {
     const resultado = await api("/api/loja/janela", { method: "POST", body: JSON.stringify({ url }) });
     aviso(resultado.resumo || resultado.erro || "Janela aberta.", resultado.erro ? "erro" : "");
   } catch (erro) { aviso(erro.message, "erro"); }
 });
 
+document.getElementById("botao-loja-navegador")?.addEventListener("click", async () => {
+  const url = document.querySelector('#form-loja [name="url"]')?.value || "";
+  if (!url.trim()) return;
+  await abrirLojaNoNavegador(url);
+});
+
+document.getElementById("botao-meus-produtos")?.addEventListener("click", async () => {
+  await abrirLojaNoNavegador("https://seller.shopee.com.br/portal/product/list");
+});
+
 document.getElementById("botao-capturar-loja")?.addEventListener("click", async () => {
   const alvo = document.getElementById("resultado-loja");
   const botao = document.getElementById("botao-capturar-loja");
+  const urlLoja = document.querySelector('#form-loja [name="url"]')?.value || "";
+  if (/shopee/i.test(urlLoja)) {
+    avisoShopee();
+    aviso("A captura automática não funciona na Shopee. Use a tabela exportada ou os links.", "erro");
+    return;
+  }
   try {
     botao.disabled = true;
     const inicio = await api("/api/loja/capturar", { method: "POST", body: "{}" });

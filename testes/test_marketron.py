@@ -224,6 +224,44 @@ class TesteServidor(TesteBase):
             self.assertEqual(status, 200, rota)
             self.assertIsInstance(corpo, dict)
 
+    def test_loja_shopee_abre_no_navegador(self):
+        from unittest.mock import patch
+
+        from marketron.core.servidor import Aplicacao
+
+        with patch("webbrowser.open", return_value=True) as abrir:
+            status, corpo = Aplicacao().despachar(
+                "POST", "/api/loja/navegador", {"url": "shopee.com.br/douglascorracavasso"})
+        self.assertEqual(status, 200)
+        self.assertTrue(corpo.get("ok"))
+        self.assertEqual(corpo.get("url"), "https://shopee.com.br/douglascorracavasso")
+        self.assertEqual(abrir.call_count, 1)
+
+    def test_loja_shopee_na_janela_abre_navegador_de_verdade(self):
+        from unittest.mock import patch
+
+        from marketron.core.servidor import Aplicacao
+
+        with patch("webbrowser.open", return_value=True) as abrir:
+            status, corpo = Aplicacao().despachar(
+                "POST", "/api/loja/janela", {"url": "https://shopee.com.br/douglascorracavasso"})
+        self.assertEqual(status, 200)
+        self.assertTrue(corpo.get("ok"))
+        self.assertEqual(corpo.get("modo"), "navegador")
+        self.assertEqual(abrir.call_count, 1)
+
+    def test_navegador_indisponivel_avisa(self):
+        from unittest.mock import patch
+
+        from marketron.core.servidor import Aplicacao
+
+        with patch("webbrowser.open", return_value=False):
+            status, corpo = Aplicacao().despachar(
+                "POST", "/api/loja/navegador", {"url": "shopee.com.br/douglascorracavasso"})
+        self.assertEqual(status, 200)
+        self.assertIn("erro", corpo)
+        self.assertIn("shopee.com.br/douglascorracavasso", corpo.get("dica", ""))
+
     def test_rota_inexistente(self):
         from marketron.core.servidor import Aplicacao
 

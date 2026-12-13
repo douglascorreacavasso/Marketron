@@ -117,13 +117,13 @@
         <div class="cartao" style="margin-top:16px">
           <h3>Coletar a loja inteira</h3>
           <p class="sub">Cole o link da sua loja (Shopee, Mercado Livre ou site). O Marketron tenta ler a lista
-            de produtos; se a loja exigir login, abra a janela da loja, entre e capture.</p>
+            de produtos; se a loja exigir login, abra a loja no navegador, entre e capture.</p>
           <form id="form-loja" class="campos">
             <div class="campo" style="grid-column:1/-1"><label>Link da loja</label>
               <input name="url" placeholder="shopee.com.br/sua-loja" required></div>
             <div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap">
               <button class="botao ciano" type="submit">Coletar loja</button>
-              <button class="botao" type="button" id="botao-janela-loja">Abrir janela da loja (login)</button>
+              <button class="botao" type="button" id="botao-janela-loja">Abrir loja no navegador (login)</button>
               <button class="botao" type="button" id="botao-capturar-loja">Capturar produtos</button>
             </div>
           </form>
@@ -138,14 +138,17 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
           <div id="aviso-shopee" hidden style="margin-top:12px;border:1px solid rgba(255,196,77,.45);
                background:rgba(255,196,77,.08);border-radius:14px;padding:14px;font-size:13px;line-height:1.55">
             <b>A Shopee não permite login nem leitura automática dentro de outro programa.</b>
-            Ela abre o login do Google fora da janela e depois exige captcha. Use um dos caminhos abaixo,
-            que funcionam sem captcha:
+            O login dela é o do Google, que só funciona no seu navegador — o botão
+            <b>Abrir loja no navegador</b> abre a loja numa aba normal, já logada. Depois use um dos
+            caminhos abaixo, que funcionam sem captcha:
             <ol style="margin:8px 0 0 18px;padding:0">
               <li>No painel de vendedor, <b>Meus Produtos → Exportar</b>, e cole a tabela na caixa “tabela exportada”.</li>
               <li>Ou abra a loja no navegador e cole os links dos produtos, um por linha.</li>
             </ol>
-            <div style="margin-top:10px"><a class="botao pequeno" target="_blank"
-              href="https://seller.shopee.com.br/portal/product/list">Abrir Meus Produtos da Shopee</a></div>
+            <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">
+              <button class="botao pequeno" type="button" id="botao-loja-navegador">Abrir a loja no navegador</button>
+              <button class="botao pequeno" type="button" id="botao-meus-produtos">Abrir Meus Produtos da Shopee</button>
+            </div>
           </div>
         </div>
         <button class="seta" id="carrossel-avancar" aria-label="Próximo">›</button>

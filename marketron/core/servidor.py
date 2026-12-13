@@ -381,23 +381,52 @@ class Aplicacao:
             resultado["produtos"] = self.listar_produtos().get("produtos", [])
         return resultado
 
+    @staticmethod
+    def abrir_no_navegador(url: str) -> bool:
+        """Abre a URL numa aba do navegador de verdade do usuário."""
+        try:
+            import webbrowser
+
+            return bool(webbrowser.open(url, new=2))
+        except Exception:  # noqa: BLE001 - sem navegador padrão, cai no aviso
+            return False
+
+    def abrir_navegador_loja(self, dados: dict) -> dict:
+        """Abre a loja no navegador do sistema — onde o login do Google funciona."""
+        url = catalogo.normalizar(dados.get("url") or "")
+        if not url:
+            return {"erro": "Informe o link da loja."}
+        if not self.abrir_no_navegador(url):
+            return {"erro": "Não consegui abrir o navegador.",
+                    "dica": f"Abra o link na mão: {url}"}
+        return {"ok": True, "modo": "navegador", "url": url,
+                "resumo": "Abri a loja numa aba do seu navegador."}
+
     def abrir_janela_loja(self, dados: dict) -> dict:
+        url = catalogo.normalizar(dados.get("url") or "")
+        if not url:
+            return {"erro": "Informe o link da loja."}
+        if "shopee" in url.lower():
+            if self.abrir_no_navegador(url):
+                return {
+                    "ok": True,
+                    "modo": "navegador",
+                    "url": url,
+                    "resumo": ("Abri a loja numa aba do seu navegador — é lá que o login do Google "
+                               "funciona. Depois: Meus Produtos → Exportar e cole a tabela aqui, "
+                               "ou copie os links dos produtos."),
+                }
+            return {
+                "erro": "A Shopee não aceita login dentro do programa.",
+                "dica": ("Abra a loja no navegador (o login do Google só funciona lá), exporte em "
+                         "Meus Produtos → Exportar e cole a tabela aqui, ou cole os links dos produtos."),
+                "modo": "bloqueada",
+            }
         try:
             import webview  # type: ignore
         except ImportError:
             return {"erro": "A janela de login só existe na versão desktop do Marketron.",
                     "dica": "Abra pelo Marketron.exe ou cole os links dos produtos."}
-        url = catalogo.normalizar(dados.get("url") or "")
-        if not url:
-            return {"erro": "Informe o link da loja."}
-        if "shopee" in url.lower():
-            return {
-                "erro": "A Shopee não aceita login dentro do programa.",
-                "dica": ("Ela abre o login do Google em outra janela e depois exige captcha. "
-                         "Exporte a planilha em Meus Produtos → Exportar e cole a tabela aqui, "
-                         "ou cole os links dos produtos."),
-                "modo": "bloqueada",
-            }
         try:
             janela = webview.create_window("Loja — faça login e capture", url,
                                            width=1120, height=820)
@@ -678,6 +707,7 @@ class Aplicacao:
             ("POST", r"/api/catalogo/links$", lambda m: self.coletar_links(dados)),
             ("POST", r"/api/catalogo/tabela$", lambda m: self.importar_tabela(dados)),
             ("POST", r"/api/loja/janela$", lambda m: self.abrir_janela_loja(dados)),
+            ("POST", r"/api/loja/navegador$", lambda m: self.abrir_navegador_loja(dados)),
             ("POST", r"/api/loja/capturar$", lambda m: self.capturar_loja(dados)),
             ("GET", r"/api/loja/captura$", lambda m: self.estado_captura()),
             ("GET", r"/api/aprendizado$", lambda m: self.aprendizado()),
