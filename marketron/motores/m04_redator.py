@@ -10,6 +10,7 @@ import json
 import random
 from pathlib import Path
 
+from ..core import aprovacao as aprendizado
 from ..core import db
 from ..core.util import similaridade, slug
 from .base import Motor

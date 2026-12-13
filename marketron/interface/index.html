@@ -101,6 +101,18 @@
       <div class="carrossel-area">
         <button class="seta" id="carrossel-voltar" aria-label="Anterior">‹</button>
         <div class="carrossel" id="carrossel-produtos"></div>
+
+        <div class="cartao" style="margin-top:16px">
+          <h3>Coletar anúncio</h3>
+          <p class="sub">Cole o link do anúncio no seu site, na Shopee ou no Mercado Livre. O Marketron lê a página,
+            resume o anúncio e baixa a primeira foto para usar na propaganda.</p>
+          <form id="form-coletar" class="campos">
+            <div class="campo" style="grid-column:1/-1"><label>Link do anúncio</label>
+              <input name="url" placeholder="https://..." required></div>
+            <div style="grid-column:1/-1"><button class="botao ciano" type="submit">Coletar anúncio</button></div>
+          </form>
+          <div id="resultado-coleta" class="lista" style="margin-top:12px"></div>
+        </div>
         <button class="seta" id="carrossel-avancar" aria-label="Próximo">›</button>
       </div>
 
@@ -230,6 +242,12 @@
           <div style="grid-column:1/-1"><button class="botao primario" type="submit">Salvar regra</button></div>
         </form>
         <div id="tabela-regras" style="margin-top:18px"></div>
+      </div>
+
+      <div class="cartao" style="margin-top:18px" id="cartao-aprendizado">
+        <h3>O que o Marketron aprendeu</h3>
+        <p class="sub" id="aprendizado-leitura">Aprove ou peça ajuste nos anúncios: cada decisão ensina o programa.</p>
+        <div id="aprendizado-lista" class="lista"></div>
       </div>
     </section>
 

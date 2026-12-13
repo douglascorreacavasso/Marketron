@@ -16,9 +16,10 @@ from pathlib import Path
 from typing import Any
 
 from .. import config
+from ..core import aprovacao as modulo_aprovacao
 from ..core import db, regras
 from ..core.guarda import Guarda
-from ..integracoes import va
+from ..integracoes import catalogo, va
 from ..motores import fichas, obter
 
 
@@ -351,6 +352,27 @@ class Aplicacao:
         db.atualizar("UPDATE conteudos SET status = 'aprovado' WHERE id = ?", (identificador,))
         return {"ok": True}
 
+    def coletar_anuncio(self, dados: dict) -> dict:
+        resultado = catalogo.coletar(dados.get("url") or "", dados)
+        if resultado.get("ok"):
+            resultado["produtos"] = self.listar_produtos().get("produtos", [])
+        return resultado
+
+    def decidir_conteudo(self, identificador: int, dados: dict) -> dict:
+        decisao = str(dados.get("decisao", "")).lower()
+        return modulo_aprovacao.registrar(
+            identificador,
+            "ok" if decisao in ("ok", "gostei", "aprovado") else "ajuste",
+            dados.get("nota") or "",
+            [str(canal) for canal in (dados.get("canais") or [])],
+        )
+
+    def aprendizado(self) -> dict:
+        return {"preferencias": modulo_aprovacao.preferencias(),
+                "ultimas": db.consultar(
+                    "SELECT a.*, c.titulo FROM aprovacoes a LEFT JOIN conteudos c ON c.id = a.conteudo_id "
+                    "ORDER BY a.id DESC LIMIT 12")}
+
     def estudio(self, dados: dict) -> dict:
         """Monta o anúncio do produto: texto, imagem em cada formato e vídeo."""
         produto_id = _numero(dados.get("produto_id")) or None
@@ -514,6 +536,10 @@ class Aplicacao:
             ("GET", r"/api/conteudos$", lambda m: self.listar_conteudos()),
             ("GET", rf"/api/conteudos/{ident}$", lambda m: self.abrir_conteudo(int(m["id"]))),
             ("POST", rf"/api/conteudos/{ident}/aprovar$", lambda m: self.aprovar_conteudo(int(m["id"]))),
+            ("POST", rf"/api/conteudos/{ident}/decisao$",
+             lambda m: self.decidir_conteudo(int(m["id"]), dados)),
+            ("POST", r"/api/catalogo/coletar$", lambda m: self.coletar_anuncio(dados)),
+            ("GET", r"/api/aprendizado$", lambda m: self.aprendizado()),
             ("POST", r"/api/estudio$", lambda m: self.estudio(dados)),
             ("GET", r"/api/motores$", lambda m: self.listar_motores()),
             ("POST", r"/api/motores/(?P<id>M\d\d)/executar$",

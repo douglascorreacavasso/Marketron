@@ -412,8 +412,9 @@ async function carregarConteudos() {
         <div><div class="titulo">${texto(c.titulo || "Sem título")}</div>
           <div class="meta">${texto(c.tipo)} · ${texto(c.produto || "")} · ${texto(c.status)}</div></div>
         <div style="display:flex;gap:6px">
-          <button class="botao pequeno" data-ver-conteudo="${c.id}">Ver</button>
-          ${c.status !== "aprovado" ? `<button class="botao pequeno ciano" data-aprovar-conteudo="${c.id}">Aprovar</button>` : ""}
+          <button class="botao pequeno" data-previa="${c.id}">Prévia</button>
+          <button class="botao pequeno ciano" data-aprovar-conteudo="${c.id}">Gostei</button>
+          <button class="botao pequeno" data-ajuste="${c.id}">Pedir ajuste</button>
         </div>
       </div>`).join("")
     : vazio("Nada produzido ainda. Monte um anúncio.");
@@ -775,3 +776,160 @@ document.getElementById("aula-passos").innerHTML = AULAO.map(([titulo, textoPass
     }
   }, espera);
 })();
+
+
+/* ----------------------------------------------- prévia, aprovação e aprendizado */
+const CANAIS_PREVIA = ["Instagram", "Facebook", "TikTok", "Kwai", "YouTube",
+  "Shopee", "Mercado Livre", "Pinterest", "Telegram", "E-mail", "Site próprio"];
+
+const MOLDURAS = {
+  Instagram: { proporcao: "1 / 1", rotulo: "Feed 1080×1080", largura: 300 },
+  Facebook: { proporcao: "1 / 1", rotulo: "Feed 1080×1080", largura: 300 },
+  TikTok: { proporcao: "9 / 16", rotulo: "Vertical 1080×1920", largura: 250 },
+  Kwai: { proporcao: "9 / 16", rotulo: "Vertical 1080×1920", largura: 250 },
+  YouTube: { proporcao: "16 / 9", rotulo: "Horizontal 1920×1080", largura: 420 },
+  Shopee: { proporcao: "1 / 1", rotulo: "Foto do anúncio 1200×1200", largura: 300 },
+  "Mercado Livre": { proporcao: "1 / 1", rotulo: "Foto do anúncio 1200×1200", largura: 300 },
+};
+
+function urlSaida(caminho) {
+  const normalizado = String(caminho || "").replace(/\\/g, "/");
+  const marcador = normalizado.lastIndexOf("/saidas/");
+  return marcador >= 0 ? "/saida/" + normalizado.slice(marcador + 8) : null;
+}
+
+function desenhoDaPeca(conteudo) {
+  const arquivo = String(conteudo.arquivo || "");
+  const url = urlSaida(arquivo);
+  if (url && /\.(png|jpe?g|webp)$/i.test(arquivo)) {
+    return `<img class="imagem" src="${url}" alt="">`;
+  }
+  return `<div class="fundo-arte" style="aspect-ratio:1/1">${texto((conteudo.titulo || "Produto").slice(0, 28))}</div>`;
+}
+
+function moldura(canal, conteudo, corpo) {
+  const peca = MOLDURAS[canal] || { proporcao: "4 / 5", rotulo: "Publicação", largura: 280 };
+  return `<article class="previa-peca" style="width:${peca.largura}px">
+    <div class="topo"><span class="avatar"></span><b>${texto(canal)}</b></div>
+    ${desenhoDaPeca(conteudo)}
+    <div class="legenda">${texto(corpo).slice(0, 420)}</div>
+    <div class="acoes-post">♡ Curtir &nbsp; 💬 Comentar &nbsp; ↗ Compartilhar · <span class="previa-formato">${peca.rotulo}</span></div>
+  </article>`;
+}
+
+async function abrirPrevia(identificador) {
+  const dados = await api(`/api/conteudos/${identificador}`);
+  const conteudo = dados.conteudo || {};
+  const corpo = conteudo.corpo || "";
+  const canais = CANAIS_PREVIA.map(canal => `
+    <label><input type="checkbox" value="${canal}" ${["Instagram", "TikTok", "Kwai", "YouTube"].includes(canal) ? "checked" : ""}>
+      <span>${canal}</span></label>`).join("");
+  modal(conteudo.titulo || "Prévia do anúncio", `
+    <p class="sub">Escolha onde vai publicar e veja como o post fica em cada plataforma.</p>
+    <div class="previa-canais" id="previa-canais">${canais}</div>
+    <div class="previa-palco" id="previa-palco"></div>
+    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+      <button class="botao primario" id="botao-aprovar-envio">Gostei, pode enviar</button>
+      <button class="botao" id="botao-pedir-ajuste">Pedir ajuste</button>
+    </div>`, "min(1100px, 96vw)");
+
+  const desenhar = () => {
+    const escolhidos = [...document.querySelectorAll("#previa-canais input:checked")].map(i => i.value);
+    document.getElementById("previa-palco").innerHTML = escolhidos.length
+      ? escolhidos.map(canal => moldura(canal, conteudo, corpo)).join("")
+      : `<div class="vazio">Marque pelo menos uma plataforma.</div>`;
+  };
+  document.querySelectorAll("#previa-canais input").forEach(caixa => caixa.addEventListener("change", desenhar));
+  desenhar();
+
+  document.getElementById("botao-aprovar-envio").addEventListener("click", async () => {
+    const escolhidos = [...document.querySelectorAll("#previa-canais input:checked")].map(i => i.value);
+    if (!escolhidos.length) { aviso("Marque pelo menos uma plataforma.", "erro"); return; }
+    const resposta = await api(`/api/conteudos/${identificador}/decisao`, {
+      method: "POST", body: JSON.stringify({ decisao: "ok", canais: escolhidos }),
+    });
+    aviso(resposta.resumo || "Enviado para a fila.");
+    fecharModal();
+    await carregarConteudos();
+    await carregarAprendizado();
+  });
+
+  document.getElementById("botao-pedir-ajuste").addEventListener("click", async () => {
+    const nota = prompt("O que você quer mudar no anúncio? (formato, cor, texto, tamanho…)") || "";
+    if (!nota.trim()) return;
+    const resposta = await api(`/api/conteudos/${identificador}/decisao`, {
+      method: "POST", body: JSON.stringify({ decisao: "ajuste", nota }),
+    });
+    aviso(resposta.resumo || "Ajuste registrado.");
+    fecharModal();
+    await carregarConteudos();
+    await carregarAprendizado();
+  });
+}
+
+async function carregarAprendizado() {
+  const alvo = document.getElementById("aprendizado-lista");
+  if (!alvo) return;
+  try {
+    const dados = await api("/api/aprendizado");
+    const prefs = dados.preferencias || {};
+    document.getElementById("aprendizado-leitura").textContent = prefs.leitura || "";
+    const formatos = (prefs.formatos_preferidos || []).map(f => `<span class="etiqueta ok">${texto(f)}</span>`).join(" ");
+    const canais = (prefs.canais_preferidos || []).map(c => `<span class="etiqueta">${texto(c)}</span>`).join(" ");
+    const ultimas = (dados.ultimas || []).map(item => `
+      <div class="item-lista">
+        <div><div class="titulo">${texto(item.titulo || "Conteúdo")}</div>
+          <div class="meta">${item.decisao === "ok" ? "aprovado" : "pedido de ajuste"}${item.nota ? " · " + texto(item.nota) : ""}</div></div>
+        <span class="etiqueta ${item.decisao === "ok" ? "ok" : "alerta"}">${texto(item.decisao)}</span>
+      </div>`).join("");
+    alvo.innerHTML = `
+      <div class="item-lista"><div><div class="titulo">Formatos que você mais aprova</div>
+        <div class="meta">${formatos || "ainda sem dados"}</div></div></div>
+      <div class="item-lista"><div><div class="titulo">Plataformas preferidas</div>
+        <div class="meta">${canais || "ainda sem dados"}</div></div></div>
+      ${ultimas || ""}`;
+  } catch (erro) {
+    alvo.innerHTML = `<div class="vazio">${texto(erro.message)}</div>`;
+  }
+}
+
+document.addEventListener("click", async (evento) => {
+  const alvo = evento.target.closest("[data-previa], [data-ajuste]");
+  if (!alvo) return;
+  if (alvo.dataset.previa) return abrirPrevia(alvo.dataset.previa);
+  if (alvo.dataset.ajuste) {
+    const nota = prompt("O que você quer mudar neste anúncio?") || "";
+    if (!nota.trim()) return;
+    const resposta = await api(`/api/conteudos/${alvo.dataset.ajuste}/decisao`, {
+      method: "POST", body: JSON.stringify({ decisao: "ajuste", nota }),
+    });
+    aviso(resposta.resumo || "Ajuste registrado.");
+    await carregarConteudos();
+    await carregarAprendizado();
+  }
+});
+
+document.getElementById("form-coletar")?.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const url = new FormData(evento.target).get("url");
+  try {
+    aviso("Lendo o anúncio…");
+    const resultado = await api("/api/catalogo/coletar", { method: "POST", body: JSON.stringify({ url }) });
+    if (resultado.erro) {
+      document.getElementById("resultado-coleta").innerHTML =
+        `<div class="vazio">${texto(resultado.erro)}<br><small>${texto(resultado.dica || "")}</small></div>`;
+      aviso(resultado.erro, "erro");
+      return;
+    }
+    document.getElementById("resultado-coleta").innerHTML = `
+      <div class="item-lista">
+        <div><div class="titulo">${texto(resultado.titulo)}</div>
+          <div class="meta">${texto(resultado.origem)} · ${Number(resultado.preco) > 0 ? "R$ " + Number(resultado.preco).toFixed(2).replace(".", ",") : "sem preço"} · ${texto(resultado.aviso || "foto baixada")}</div></div>
+        <span class="etiqueta ok">coletado</span>
+      </div>`;
+    evento.target.reset();
+    await carregarProdutos();
+  } catch (erro) { aviso(erro.message, "erro"); }
+});
+
+carregarAprendizado();

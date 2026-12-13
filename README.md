@@ -27,6 +27,17 @@ combinatórios de texto, composição gráfica com Pillow e montagem de vídeo c
 
 ![Ficha do produto](documentos/capturas/ficha.png)
 
+## Coletar, pré-visualizar e aprender
+
+- **Coleta do anúncio**: cole o link do produto no seu site, na Shopee ou no Mercado Livre; o
+  Marketron lê a página, resume o anúncio e baixa a primeira foto para usar na propaganda.
+- **Prévia por plataforma**: escolha Instagram, Facebook, TikTok, **Kwai**, YouTube (horizontal),
+  Shopee, Mercado Livre e as demais e veja como o post fica em cada moldura antes de enviar.
+- **Aprovação**: "Gostei, pode enviar" coloca a peça na fila dos canais escolhidos; "Pedir ajuste"
+  registra o que mudar.
+- **Aprendizado**: as decisões viram preferências (formato e plataforma) que o Redator e o
+  laboratório usam nas próximas peças — aprendizado estatístico local, sem IA generativa.
+
 ## O que você ganha
 
 - **Catálogo no padrão do Assistente de Vendas** — carrossel com foto, preço, oferta, estoque e

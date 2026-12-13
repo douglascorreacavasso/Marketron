@@ -58,7 +58,7 @@ def _brilhos(imagem: Image.Image, semente: int) -> Image.Image:
     aleatorio = random.Random(semente)
     camada = Image.new("RGBA", imagem.size, (0, 0, 0, 0))
     desenho = ImageDraw.Draw(camada)
-    for cor in (config.PALETA["ciano"], config.PALETA["violeta"], config.PALETA["azul"]):
+    for cor in (config.PALETA["ciano"], config.PALETA["magenta"], config.PALETA["azul"]):
         raio = aleatorio.randint(180, 430)
         x = aleatorio.randint(-raio // 2, imagem.width - raio // 2)
         y = aleatorio.randint(-raio // 2, imagem.height - raio // 2)
