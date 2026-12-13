@@ -182,7 +182,6 @@ async function carregarConteudos() {
 }
 
 async function carregarEstrategias() {
-  const dados = await api("/api/relatorios");
   const estrategias = await api("/api/estrategias").catch(() => ({ estrategias: [] }));
   const lista = estrategias.estrategias || [];
   document.getElementById("tabela-estrategias").innerHTML = lista.length ? `

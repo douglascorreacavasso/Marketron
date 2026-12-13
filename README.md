@@ -18,6 +18,14 @@ pesquisa tendências na sua própria série histórica, monta campanhas, escreve
 banners e carrosséis, grava vídeos com FFmpeg, audita SEO, distribui a agenda, compara formatos
 com teste A/B estatístico e corrige o que não está funcionando.
 
+## Capturas
+
+| Painel | Motores |
+| --- | --- |
+| ![Painel](documentos/capturas/painel.png) | ![Motores](documentos/capturas/motores.png) |
+
+![Estúdio](documentos/capturas/estudio.png)
+
 ## O que você ganha
 
 - **Fábrica de conteúdo** — um vídeo ou uma demonstração vira vários materiais: posts, carrosséis,

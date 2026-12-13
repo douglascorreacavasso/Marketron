@@ -18,6 +18,12 @@ builds campaigns, writes copy, draws banners and carousels, renders videos with 
 SEO, distributes the schedule, compares formats with a statistical A/B test and corrects what is
 underperforming.
 
+## Screenshots
+
+| Dashboard | Engines |
+| --- | --- |
+| ![Dashboard](documentos/capturas/painel.png) | ![Engines](documentos/capturas/motores.png) |
+
 ## Engines
 
 | Engine | Responsibility |
