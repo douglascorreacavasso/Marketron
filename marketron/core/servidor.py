@@ -392,31 +392,65 @@ class Aplicacao:
                     "dica": "Cole os links dos produtos na lista."}
 
     def capturar_loja(self, dados: dict) -> dict:
+        """Inicia a leitura em segundo plano (nunca segura a requisição)."""
         janela = getattr(Aplicacao, "janela_loja", None)
         if janela is None:
             return {"erro": "Abra a janela da loja primeiro."}
-        roteiro = r"""(() => {
-          const vistos = new Set(); const itens = [];
-          document.querySelectorAll('a[href]').forEach(a => {
-            const h = a.href;
-            if (/-i\.\d+\.\d+/.test(h) || /MLB-?\d+/.test(h)) {
-              if (!vistos.has(h)) { vistos.add(h); itens.push(h); }
-            }
-          });
-          return JSON.stringify(itens.slice(0, 80));
-        })()"""
-        try:
-            bruto = janela.evaluate_js(roteiro)
-            links = json.loads(bruto or "[]")
-        except Exception as erro:  # noqa: BLE001
-            return {"erro": f"Não consegui ler a página ({erro})."}
-        if not links:
-            return {"erro": "Nenhum produto encontrado na página aberta.",
-                    "dica": "Confirme se a loja carregou e se você está na página de produtos."}
-        resultado = catalogo.coletar_links([str(link) for link in links])
-        resultado["links"] = len(links)
-        resultado["produtos"] = self.listar_produtos().get("produtos", [])
-        return resultado
+        if getattr(Aplicacao, "captura_estado", {}).get("estado") == "lendo":
+            return {"ok": True, "estado": "lendo", "resumo": "Ainda lendo a página…"}
+        Aplicacao.captura_estado = {"estado": "lendo", "inicio": db.agora()}
+
+        def ler() -> None:
+            roteiro = r"""(() => {
+              const links = new Set();
+              document.querySelectorAll('a[href]').forEach(a => {
+                const h = a.href || '';
+                if (/-i\.\d+\.\d+/.test(h) || /\/product\/\d+/.test(h) || /MLB-?\d+/.test(h)) {
+                  links.add(h.split('?')[0]);
+                }
+              });
+              const cards = document.querySelectorAll('[data-sqe="link"], a[data-sqe="link"]');
+              cards.forEach(c => { if (c.href) links.add(c.href.split('?')[0]); });
+              return JSON.stringify({
+                links: [...links].slice(0, 80),
+                titulo: document.title,
+                url: location.href,
+                texto: (document.body ? document.body.innerText : '').slice(0, 240)
+              });
+            })()"""
+            try:
+                bruto = janela.evaluate_js(roteiro)
+                dados_js = json.loads(bruto or "{}")
+                links = [str(link) for link in dados_js.get("links", [])]
+                if not links:
+                    Aplicacao.captura_estado = {
+                        "estado": "vazio",
+                        "titulo": dados_js.get("titulo", ""),
+                        "url": dados_js.get("url", ""),
+                        "texto": dados_js.get("texto", ""),
+                        "resumo": "A página abriu, mas nenhum produto foi encontrado.",
+                        "dica": "Confirme que você está na página de produtos da loja, role a página até aparecerem os cards e capture de novo.",
+                    }
+                    return
+                resultado = catalogo.coletar_links(links)
+                Aplicacao.captura_estado = {
+                    "estado": "pronto",
+                    "links": len(links),
+                    "criados": resultado.get("criados", 0),
+                    "repetidos": resultado.get("repetidos", 0),
+                    "resumo": resultado.get("resumo", ""),
+                    "produtos": self.listar_produtos().get("produtos", []),
+                }
+            except Exception as erro:  # noqa: BLE001
+                Aplicacao.captura_estado = {"estado": "erro",
+                                            "resumo": f"Não consegui ler a página ({erro})."}
+
+        threading.Thread(target=ler, daemon=True).start()
+        return {"ok": True, "estado": "lendo", "resumo": "Lendo a página da loja…"}
+
+    def estado_captura(self) -> dict:
+        estado = getattr(Aplicacao, "captura_estado", None) or {"estado": "parado"}
+        return estado
 
     def decidir_conteudo(self, identificador: int, dados: dict) -> dict:
         decisao = str(dados.get("decisao", "")).lower()
@@ -603,6 +637,7 @@ class Aplicacao:
             ("POST", r"/api/catalogo/links$", lambda m: self.coletar_links(dados)),
             ("POST", r"/api/loja/janela$", lambda m: self.abrir_janela_loja(dados)),
             ("POST", r"/api/loja/capturar$", lambda m: self.capturar_loja(dados)),
+            ("GET", r"/api/loja/captura$", lambda m: self.estado_captura()),
             ("GET", r"/api/aprendizado$", lambda m: self.aprendizado()),
             ("POST", r"/api/estudio$", lambda m: self.estudio(dados)),
             ("GET", r"/api/motores$", lambda m: self.listar_motores()),

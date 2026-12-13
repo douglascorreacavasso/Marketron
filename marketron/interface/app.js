@@ -965,12 +965,37 @@ document.getElementById("botao-janela-loja")?.addEventListener("click", async ()
 });
 
 document.getElementById("botao-capturar-loja")?.addEventListener("click", async () => {
+  const alvo = document.getElementById("resultado-loja");
+  const botao = document.getElementById("botao-capturar-loja");
   try {
-    const resultado = await api("/api/loja/capturar", { method: "POST", body: "{}" });
-    if (resultado.erro) { aviso(resultado.erro, "erro"); return; }
-    aviso(resultado.resumo || "Produtos capturados.");
-    await carregarProdutos();
+    botao.disabled = true;
+    const inicio = await api("/api/loja/capturar", { method: "POST", body: "{}" });
+    if (inicio.erro) { aviso(inicio.erro, "erro"); botao.disabled = false; return; }
+    aviso("Lendo a página da loja…");
+    for (let tentativa = 0; tentativa < 20; tentativa++) {
+      await new Promise(espera => setTimeout(espera, 1500));
+      const estado = await api("/api/loja/captura");
+      if (estado.estado === "lendo") continue;
+      if (estado.estado === "pronto") {
+        alvo.innerHTML = `<div class="item-lista"><div><div class="titulo">${texto(estado.resumo || "Produtos capturados")}</div>
+          <div class="meta">${estado.links || 0} links · ${estado.criados || 0} novos · ${estado.repetidos || 0} repetidos</div></div>
+          <span class="etiqueta ok">pronto</span></div>`;
+        aviso(estado.resumo || "Produtos capturados.");
+        await carregarProdutos();
+        break;
+      }
+      if (estado.estado === "vazio") {
+        alvo.innerHTML = `<div class="vazio">${texto(estado.resumo || "Nenhum produto encontrado.")}
+          <br><small>${texto(estado.dica || "")}</small>
+          <br><small>Página: ${texto(estado.titulo || "")} · ${texto(estado.url || "")}</small></div>`;
+        aviso(estado.resumo || "Nenhum produto encontrado.", "erro");
+        break;
+      }
+      if (estado.estado === "erro") { aviso(estado.resumo || "Falha ao ler.", "erro"); break; }
+      break;
+    }
   } catch (erro) { aviso(erro.message, "erro"); }
+  finally { botao.disabled = false; }
 });
 
 document.getElementById("botao-links-lote")?.addEventListener("click", async () => {
