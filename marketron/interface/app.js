@@ -1061,6 +1061,25 @@ document.getElementById("botao-links-lote")?.addEventListener("click", async () 
 });
 
 
+document.getElementById("botao-pagina-loja")?.addEventListener("click", async () => {
+  const alvo = document.getElementById("resultado-loja");
+  const pagina = document.getElementById("pagina-loja")?.value || "";
+  if (!pagina.trim()) { aviso("Copie a lista da loja no seu navegador e cole aqui.", "erro"); return; }
+  try {
+    const resultado = await api("/api/catalogo/pagina", {
+      method: "POST", body: JSON.stringify({ texto: pagina }),
+    });
+    if (resultado.erro) { aviso(resultado.erro, "erro"); return; }
+    if (alvo) {
+      alvo.innerHTML = `<div class="item-lista"><div><div class="titulo">${texto(resultado.resumo || "Produtos importados")}</div>
+        <div class="meta">${resultado.criados || 0} novos · ${resultado.repetidos || 0} repetidos</div></div>
+        <span class="etiqueta ok">pronto</span></div>`;
+    }
+    aviso(resultado.resumo || "Produtos importados.");
+    await carregarProdutos();
+  } catch (erro) { aviso(erro.message, "erro"); }
+});
+
 document.getElementById("botao-importar-tabela")?.addEventListener("click", async () => {
   const tabela = document.getElementById("tabela-catalogo")?.value || "";
   if (!tabela.trim()) { aviso("Cole a tabela exportada da loja.", "erro"); return; }

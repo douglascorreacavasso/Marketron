@@ -211,6 +211,41 @@ class TesteProdutos(TesteBase):
             self.assertTrue(Path(peca["arquivo"]).is_file())
 
 
+class TestePaginaDoNavegador(TesteBase):
+    def test_le_nome_e_preco_do_texto_copiado(self):
+        from marketron.integracoes import catalogo
+
+        texto = ("Capa de Almofada Azul\nR$ 39,90\n12 vendidos\n"
+                 "Organizador de Gaveta KIT 3\nR$ 27,50\nCupom R$ 5,00\n")
+        resultado = catalogo.importar_pagina(texto)
+        self.assertTrue(resultado.get("ok"))
+        self.assertEqual(resultado["criados"], 2)
+        self.assertTrue(db.um("SELECT id FROM produtos WHERE nome = ?",
+                              ("Capa de Almofada Azul",)))
+        self.assertTrue(db.um("SELECT id FROM produtos WHERE nome = ?",
+                              ("Organizador de Gaveta KIT 3",)))
+        self.assertFalse(db.um("SELECT id FROM produtos WHERE nome LIKE 'Cupom%'"))
+
+    def test_junta_nome_com_link_quando_a_lista_vem_igual(self):
+        from marketron.integracoes import catalogo
+
+        texto = ("https://shopee.com.br/Capa-Azul-i.111.222\nCapa Azul\nR$ 39,90\n"
+                 "https://shopee.com.br/Fone-Bluetooth-i.333.444\nFone Bluetooth\nR$ 89,90\n")
+        resultado = catalogo.importar_pagina(texto)
+        self.assertTrue(resultado.get("ok"))
+        self.assertEqual(resultado["links"], 2)
+        self.assertEqual(resultado["itens"], 2)
+        linha = db.um("SELECT nome, preco, link_compra FROM produtos WHERE nome = ?", ("Capa Azul",))
+        self.assertIsNotNone(linha)
+        self.assertEqual(linha["link_compra"], "https://shopee.com.br/Capa-Azul-i.111.222")
+        self.assertAlmostEqual(float(linha["preco"]), 39.9, places=2)
+
+    def test_pagina_vazia_pede_para_copiar(self):
+        from marketron.integracoes import catalogo
+
+        self.assertIn("erro", catalogo.importar_pagina("   "))
+
+
 class TesteServidor(TesteBase):
     def test_rotas_principais(self):
         from marketron.core.servidor import Aplicacao

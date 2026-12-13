@@ -277,6 +277,109 @@ def coletar(url: str, dados: dict | None = None) -> dict:
     }
 
 
+PADRAO_PRECO_PAGINA = re.compile(r"R\$\s*([\d.]+,\d{2}|\d+(?:[.,]\d{1,2})?)", re.IGNORECASE)
+RUIDO_PAGINA = ("frete", "cupom", "cupons", "taxa", "total", "saldo", "carteira", "receita",
+                "vendidos", "vendas", "avaliações", "avaliacoes", "estoque", "ver tudo",
+                "carregar mais", "menu", "painel", "configura")
+
+
+def _limpar(texto: str) -> str:
+    return re.sub(r"\s+", " ", (texto or "").replace("\u200b", "").replace("\xa0", " ")).strip()
+
+
+def importar_pagina(texto: str) -> dict:
+    """Importa produtos da página da loja copiada do navegador do próprio usuário.
+
+    Aceita o texto copiado da página (Ctrl+A, Ctrl+C) ou uma página salva em HTML:
+    aproveita os links de produto quando existem e, no texto, lê nome e preço.
+    """
+    bruto = texto or ""
+    if not bruto.strip():
+        return {"erro": "Abra a loja no seu navegador, selecione a lista (Ctrl+A, Ctrl+C) e cole aqui."}
+
+    links: list[str] = []
+    for achado in re.findall(PADRAO_PRODUTO, bruto):
+        link = normalizar(achado)
+        if link and link not in links:
+            links.append(link)
+
+    itens: list[tuple[str, float]] = []
+    vistos: set[str] = set()
+
+    def ruido(nome: str) -> bool:
+        minusculo = nome.lower()
+        if any(minusculo.startswith(palavra) or minusculo == palavra for palavra in RUIDO_PAGINA):
+            return True
+        return not re.search(r"[a-zA-ZÀ-ÿ]{3,}", minusculo)
+
+    def guardar(nome: str, valor: str) -> None:
+        nome = _limpar(nome).strip(" -–|·,:;")[:120]
+        if len(nome) < 3 or ruido(nome):
+            return
+        chave = nome.lower()
+        if chave in vistos:
+            return
+        vistos.add(chave)
+        itens.append((nome, _preco(valor)))
+
+    pendente = ""
+    for linha in re.split(r"[\r\n]+", bruto):
+        linha = _limpar(linha)
+        if len(linha) < 3 or len(linha) > 240:
+            continue
+        achado = PADRAO_PRECO_PAGINA.search(linha)
+        if not achado:
+            if not ruido(linha) and not PADRAO_PRODUTO.search(linha):
+                pendente = linha
+            continue
+        antes = _limpar(linha[:achado.start()])
+        if len(antes) >= 3:
+            guardar(antes, achado.group(1))
+        elif pendente:
+            guardar(pendente, achado.group(1))
+        pendente = ""
+
+    if not links and not itens:
+        return {"erro": "Não achei produto nessa página.",
+                "dica": "Confira se você copiou a lista de produtos da loja (não o menu do painel)."}
+
+    criados, repetidos = 0, 0
+    usados: set[str] = set()
+
+    def ja_existe(nome: str, link: str) -> bool:
+        if link and db.um("SELECT id FROM produtos WHERE link_compra = ?", (link,)):
+            return True
+        return bool(db.um("SELECT id FROM produtos WHERE lower(nome) = lower(?)", (nome,)))
+
+    if links and itens and len(links) == len(itens):
+        pares = list(zip(itens, links))
+    else:
+        pares = [((nome, preco), "") for nome, preco in itens]
+
+    for (nome, preco), link in pares:
+        if ja_existe(nome, link):
+            repetidos += 1
+            continue
+        _salvar_simples(link, nome, preco)
+        criados += 1
+        if link:
+            usados.add(link)
+
+    for link in links:
+        if link in usados:
+            continue
+        if db.um("SELECT id FROM produtos WHERE link_compra = ?", (link,)):
+            repetidos += 1
+            continue
+        _salvar_simples(link, _titulo_do_link(link))
+        criados += 1
+
+    return {"ok": True, "criados": criados, "repetidos": repetidos,
+            "links": len(links), "itens": len(itens),
+            "resumo": (f"{criados} produto(s) vieram da página do seu navegador; "
+                       f"{repetidos} já estavam na lista.")}
+
+
 def importar_tabela(texto: str) -> dict:
     """Importa produtos de uma tabela colada (CSV/TSV exportado da Shopee, ML ou site)."""
     linhas = [linha for linha in (texto or "").splitlines() if linha.strip()]

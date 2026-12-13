@@ -381,6 +381,12 @@ class Aplicacao:
             resultado["produtos"] = self.listar_produtos().get("produtos", [])
         return resultado
 
+    def importar_pagina(self, dados: dict) -> dict:
+        resultado = catalogo.importar_pagina(dados.get("texto") or "")
+        if resultado.get("ok"):
+            resultado["produtos"] = self.listar_produtos().get("produtos", [])
+        return resultado
+
     @staticmethod
     def abrir_no_navegador(url: str) -> bool:
         """Abre a URL numa aba do navegador de verdade do usuário."""
@@ -706,6 +712,7 @@ class Aplicacao:
             ("POST", r"/api/catalogo/loja$", lambda m: self.coletar_loja(dados)),
             ("POST", r"/api/catalogo/links$", lambda m: self.coletar_links(dados)),
             ("POST", r"/api/catalogo/tabela$", lambda m: self.importar_tabela(dados)),
+            ("POST", r"/api/catalogo/pagina$", lambda m: self.importar_pagina(dados)),
             ("POST", r"/api/loja/janela$", lambda m: self.abrir_janela_loja(dados)),
             ("POST", r"/api/loja/navegador$", lambda m: self.abrir_navegador_loja(dados)),
             ("POST", r"/api/loja/capturar$", lambda m: self.capturar_loja(dados)),
