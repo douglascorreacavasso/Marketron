@@ -936,28 +936,42 @@ carregarAprendizado();
 
 
 /* ------------------------------------------------------- loja inteira */
+function avisoShopee() {
+  const caixa = document.getElementById("aviso-shopee");
+  if (caixa) caixa.hidden = false;
+  const alvo = document.getElementById("resultado-loja");
+  if (alvo) alvo.innerHTML = "";
+}
+
 document.getElementById("form-loja")?.addEventListener("submit", async (evento) => {
   evento.preventDefault();
-  const url = new FormData(evento.target).get("url");
-  aviso("Lendo a loja…");
+  const url = String(new FormData(evento.target).get("url") || "");
+  if (/shopee/i.test(url)) { avisoShopee(); return; }
+  const alvo = document.getElementById("resultado-loja");
+  alvo.innerHTML = `<div class="item-lista"><div class="titulo">Lendo a loja…</div></div>`;
+  const controle = new AbortController();
+  const limite = setTimeout(() => controle.abort(), 25000);
   try {
-    const resultado = await api("/api/catalogo/loja", { method: "POST", body: JSON.stringify({ url }) });
-    const alvo = document.getElementById("resultado-loja");
+    const resultado = await api("/api/catalogo/loja", {
+      method: "POST", body: JSON.stringify({ url }), signal: controle.signal,
+    });
     if (resultado.erro) {
       alvo.innerHTML = `<div class="vazio">${texto(resultado.erro)}<br><small>${texto(resultado.dica || "")}</small></div>`;
-      aviso(resultado.erro, "erro");
       return;
     }
     alvo.innerHTML = `<div class="item-lista"><div><div class="titulo">${texto(resultado.resumo)}</div>
       <div class="meta">${texto(resultado.origem)} · ${resultado.links || 0} links</div></div>
       <span class="etiqueta ok">coletado</span></div>`;
     await carregarProdutos();
-  } catch (erro) { aviso(erro.message, "erro"); }
+  } catch (erro) {
+    alvo.innerHTML = `<div class="vazio">${texto(erro.name === "AbortError" ? "A loja demorou demais para responder." : erro.message)}</div>`;
+  } finally { clearTimeout(limite); }
 });
 
 document.getElementById("botao-janela-loja")?.addEventListener("click", async () => {
   const url = document.querySelector('#form-loja [name="url"]')?.value || prompt("Link da loja:") || "";
   if (!url.trim()) return;
+  if (/shopee/i.test(url)) { avisoShopee(); return; }
   try {
     const resultado = await api("/api/loja/janela", { method: "POST", body: JSON.stringify({ url }) });
     aviso(resultado.resumo || resultado.erro || "Janela aberta.", resultado.erro ? "erro" : "");
