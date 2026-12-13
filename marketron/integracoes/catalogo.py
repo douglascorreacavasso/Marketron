@@ -275,3 +275,51 @@ def coletar(url: str, dados: dict | None = None) -> dict:
         "aviso": aviso,
         "resumo": f"Produto “{titulo}” coletado de {origem}.",
     }
+
+
+def importar_tabela(texto: str) -> dict:
+    """Importa produtos de uma tabela colada (CSV/TSV exportado da Shopee, ML ou site)."""
+    linhas = [linha for linha in (texto or "").splitlines() if linha.strip()]
+    if len(linhas) < 2:
+        return {"erro": "Cole a tabela com o cabeçalho e pelo menos um produto."}
+
+    def dividir(linha: str) -> list[str]:
+        for separador in ("\t", ";", ","):
+            if separador in linha:
+                return [campo.strip().strip('"') for campo in linha.split(separador)]
+        return [linha.strip()]
+
+    cabecalho = [campo.lower() for campo in dividir(linhas[0])]
+    def indice(*nomes: str) -> int | None:
+        for nome in nomes:
+            for posicao, campo in enumerate(cabecalho):
+                if nome in campo:
+                    return posicao
+        return None
+
+    col_nome = indice("nome", "título", "titulo", "produto", "product")
+    col_preco = indice("preço", "preco", "price", "valor")
+    col_link = indice("link", "url", "anúncio", "anuncio")
+    col_desc = indice("descri", "description")
+    col_img = indice("imagem", "foto", "image")
+    if col_nome is None:
+        return {"erro": "A tabela precisa de uma coluna de nome/título."}
+
+    criados, repetidos = 0, 0
+    for linha in linhas[1:]:
+        campos = dividir(linha)
+        nome = campos[col_nome] if col_nome < len(campos) else ""
+        if not nome:
+            continue
+        link = campos[col_link] if col_link is not None and col_link < len(campos) else ""
+        link = normalizar(link) if link else ""
+        if link and db.um("SELECT id FROM produtos WHERE link_compra = ?", (link,)):
+            repetidos += 1
+            continue
+        preco = _preco(campos[col_preco]) if col_preco is not None and col_preco < len(campos) else 0.0
+        descricao = campos[col_desc] if col_desc is not None and col_desc < len(campos) else ""
+        imagem = campos[col_img] if col_img is not None and col_img < len(campos) else ""
+        _salvar_simples(link, nome[:120], preco, imagem, descricao[:600])
+        criados += 1
+    return {"ok": True, "criados": criados, "repetidos": repetidos,
+            "resumo": f"{criados} produto(s) importados da tabela; {repetidos} repetidos."}

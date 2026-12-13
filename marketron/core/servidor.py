@@ -375,6 +375,12 @@ class Aplicacao:
         resultado["produtos"] = self.listar_produtos().get("produtos", [])
         return resultado
 
+    def importar_tabela(self, dados: dict) -> dict:
+        resultado = catalogo.importar_tabela(dados.get("tabela") or "")
+        if resultado.get("ok"):
+            resultado["produtos"] = self.listar_produtos().get("produtos", [])
+        return resultado
+
     def abrir_janela_loja(self, dados: dict) -> dict:
         try:
             import webview  # type: ignore
@@ -662,6 +668,7 @@ class Aplicacao:
             ("POST", r"/api/catalogo/coletar$", lambda m: self.coletar_anuncio(dados)),
             ("POST", r"/api/catalogo/loja$", lambda m: self.coletar_loja(dados)),
             ("POST", r"/api/catalogo/links$", lambda m: self.coletar_links(dados)),
+            ("POST", r"/api/catalogo/tabela$", lambda m: self.importar_tabela(dados)),
             ("POST", r"/api/loja/janela$", lambda m: self.abrir_janela_loja(dados)),
             ("POST", r"/api/loja/capturar$", lambda m: self.capturar_loja(dados)),
             ("GET", r"/api/loja/captura$", lambda m: self.estado_captura()),

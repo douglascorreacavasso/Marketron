@@ -1008,3 +1008,15 @@ document.getElementById("botao-links-lote")?.addEventListener("click", async () 
     await carregarProdutos();
   } catch (erro) { aviso(erro.message, "erro"); }
 });
+
+
+document.getElementById("botao-importar-tabela")?.addEventListener("click", async () => {
+  const tabela = document.getElementById("tabela-catalogo")?.value || "";
+  if (!tabela.trim()) { aviso("Cole a tabela exportada da loja.", "erro"); return; }
+  try {
+    const resultado = await api("/api/catalogo/tabela", { method: "POST", body: JSON.stringify({ tabela }) });
+    if (resultado.erro) { aviso(resultado.erro, "erro"); return; }
+    aviso(resultado.resumo || "Tabela importada.");
+    await carregarProdutos();
+  } catch (erro) { aviso(erro.message, "erro"); }
+});
