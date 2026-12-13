@@ -32,7 +32,7 @@ body {
 
 button, input, select, textarea { font: inherit; color: inherit; }
 
-.app { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
 
 .sidebar {
   padding: 22px 18px;
@@ -70,7 +70,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .rodape-side { margin-top: auto; font-size: 11px; color: var(--fraco); line-height: 1.5; }
 .rodape-side strong { color: var(--ciano); }
 
-.conteudo { padding: 26px 30px 60px; max-width: 1280px; }
+.conteudo { padding: 26px 30px 60px; max-width: 1280px; min-width: 0; width: 100%; }
 
 .topo { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 22px; flex-wrap: wrap; }
 .topo h2 { margin: 0; font-size: 24px; }
@@ -253,10 +253,10 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 .faixa-catalogo { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
 .acoes-catalogo { display: flex; gap: 10px; flex-wrap: wrap; }
 
-.carrossel-area { display: flex; align-items: center; gap: 10px; }
+.carrossel-area { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .carrossel {
   display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory;
-  padding: 4px 2px 14px; scrollbar-width: thin; flex: 1;
+  padding: 4px 2px 14px; scrollbar-width: thin; flex: 1; min-width: 0;
 }
 .carrossel::-webkit-scrollbar { height: 8px; }
 .carrossel::-webkit-scrollbar-thumb { background: var(--borda); border-radius: 999px; }
@@ -276,8 +276,8 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 .produto .foto { position: relative; aspect-ratio: 1; background: #0a1226; }
 .produto .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .produto .sem-foto {
-  width: 100%; height: 100%; display: grid; place-items: center; font-size: 40px; font-weight: 900;
-  color: rgba(233, 242, 255, .5); letter-spacing: 2px;
+  width: 100%; height: 100%; display: grid; place-items: center; font-size: 26px; font-weight: 900;
+  color: rgba(233, 242, 255, .35); letter-spacing: 4px;
   background: radial-gradient(80% 80% at 30% 10%, rgba(31, 107, 255, .45), transparent 60%),
               radial-gradient(70% 70% at 80% 90%, rgba(255, 47, 208, .35), transparent 60%), #0a1226;
 }
@@ -335,7 +335,8 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 
 .galeria-resultado { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
 .peca { margin: 0; border: 1px solid var(--borda); border-radius: 14px; overflow: hidden; background: rgba(7, 11, 30, .6); }
-.peca img, .peca video { width: 100%; display: block; aspect-ratio: 4 / 5; object-fit: cover; background: #0a1226; }
+.peca img { width: 100%; height: auto; display: block; background: #0a1226; }
+.peca video { width: 100%; display: block; aspect-ratio: 9 / 16; object-fit: cover; background: #0a1226; }
 .peca figcaption { font-size: 11px; color: var(--fraco); padding: 8px 10px; }
 
 /* ------------------------------------------------------------- integrações */

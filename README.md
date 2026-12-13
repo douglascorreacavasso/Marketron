@@ -4,48 +4,40 @@
 
 <h1 align="center">MARKETRON</h1>
 <p align="center"><strong>Sua marca em movimento</strong><br>
-Estúdio de marketing automatizado por múltiplos motores — local, sem IA e sem assinatura.</p>
+Marketing automatizado por múltiplos motores — o auxiliar de marketing do Assistente de Vendas.</p>
 
 ---
 
-O Marketron é o **auxiliar de marketing do VA — Vendedor Assistente**. O VA é quem cadastra os
-produtos, mantém a base comercial, os preços, as fotos e os links de compra. O Marketron pega
-esses produtos e cuida só da parte de marketing: transforma em campanha, monta peças visuais e
-textos, organiza o calendário, prepara os arquivos finais para publicação e mede o resultado.
+O Marketron não cadastra produto: quem faz isso é o **Assistente de Vendas (VA)**, que guarda a
+base, o estoque, os clientes e os links das lojas. O Marketron pega esse catálogo, monta o anúncio
+do produto em cada formato que a plataforma pede (feed, carrossel, story, banner e foto de loja),
+escreve o texto, monta o vídeo vertical, gera a página do produto e deixa o pacote pronto para
+publicar. Quem publica é o **CMP**; quem atende é o **CCS**; as buscas são do **MRC** e do
+**Pesquisador**; a conferência das publicações e dos concorrentes é do **Ocrota**; imagem, vídeo e
+áudio saem do **Imagine**, do **VID&A** e do **Warflow** quando instalados.
 
-Tudo com **algoritmos tradicionais** — regras, estatística, modelos de texto combinatórios,
-composição gráfica procedural e automações locais. Nenhum motor chama inteligência artificial,
-nuvem obrigatória ou serviço pago.
-
-Ele não é o dono do ecossistema e não substitui os outros programas: a conexão com as plataformas
-é do **CMP**, o atendimento é do **CCS**, os padrões de busca são do **MRC**, a inspeção visual das
-publicações é do **OCROTA**, os vídeos são do **VID&A**, as imagens do **IMAGINE** e o áudio do
-**Warflow**. O Marketron coordena o marketing e aproveita esses serviços quando eles estão
-disponíveis.
+Tudo local, sem IA, sem API paga e sem assinatura: os motores usam regras, estatística, modelos
+combinatórios de texto, composição gráfica com Pillow e montagem de vídeo com FFmpeg.
 
 ## Capturas
 
-| Painel | Motores |
+| Catálogo | Anúncio |
 | --- | --- |
-| ![Painel](documentos/capturas/painel.png) | ![Motores](documentos/capturas/motores.png) |
+| ![Catálogo](documentos/capturas/catalogo.png) | ![Anúncio](documentos/capturas/anuncio.png) |
 
-![Estúdio](documentos/capturas/estudio.png)
-
-## Como os produtos chegam
-
-- **VA — Vendedor Assistente**: cadastro oficial, banco de produtos, preços, estoque, fotos e links.
-- **Marketron**: importa do VA (botão *Sincronizar com o VA*) e mostra os produtos em carrossel.
-  Em cada produto você define **slogan, CTA, público, benefícios, objetivo, plataformas e formatos**.
-- O Marketron não pede repositório nem trata GitHub como destino de produto. Se o produto for um
-  software aberto, o link oficial fica no cadastro do VA, como qualquer outro link de compra.
+![Ficha do produto](documentos/capturas/ficha.png)
 
 ## O que você ganha
 
-- **Auxiliar do VA** — produtos vêm do Vendedor Assistente, já com preço, foto e link.
-- **Fábrica de conteúdo** — um vídeo ou uma demonstração vira vários materiais: posts, carrosséis,
-  artigos, newsletters, stories e páginas.
+- **Catálogo no padrão do Assistente de Vendas** — carrossel com foto, preço, oferta, estoque e
+  site; ficha com fotos, código, marca, preço de oferta e link de compra. O catálogo vem do VA por
+  leitura do `va.sqlite`; nada é escrito no banco dele.
+- **Anúncio em todos os formatos** — 1080×1080, 1080×1350, 1080×1920, 1920×1080, 1200×628 e
+  1200×1200, sempre com a foto real, o preço, o selo de desconto e a chamada para comprar.
+- **Vídeo e página** — vídeo vertical com os cartões do anúncio e página do produto com botão de
+  compra, prontas para o CMP ou para postar à mão.
 - **Rotina de divulgação** — calendário semanal com horários escolhidos pelo desempenho real de
-  cada canal, respeitando limites e sem publicar duas vezes o mesmo material.
+  cada plataforma, respeitando limites e sem publicar duas vezes a mesma peça.
 - **Decisão por dados** — CTR, conversão, funil, custo por conversão e significância estatística
   no lugar de achismo.
 - **Custo zero** — publicidade paga desligada por padrão, bloqueio preventivo de qualquer operação
@@ -61,8 +53,8 @@ disponíveis.
 | M02 Concorrência | Preços e posicionamento frente aos concorrentes cadastrados. |
 | M03 Estratégia | Plano de campanha por regras e CTR histórico. |
 | M04 Redator | Textos por modelos combinatórios, com antirrepetição. |
-| M05 Designer | Banners, carrosséis, stories e SVG procedurais (Pillow). |
-| M06 Videomaker | Storyboard, quadros e vídeo MP4 (FFmpeg opcional). |
+| M05 Designer | Anúncio do produto por formato, sobre a foto real (Pillow). |
+| M06 Videomaker | Cartões do anúncio em vídeo vertical MP4 (FFmpeg). |
 | M07 Social | Painel de canais, cotas e limites por plataforma. |
 | M08 Agenda | Melhor dia e hora por canal, com intervalo mínimo. |
 | M09 Publicador | Pacotes de publicação assistida por plataforma. |
@@ -76,7 +68,7 @@ disponíveis.
 | M17 Otimizador | Corta o que rende pouco e prioriza o que rende. |
 | M18 Fiscal | Gastos, receitas, teto mensal e custo por conversão. |
 | M19 Vigilante | Menções, sentimento por léxico e alertas. |
-| M20 Vitrine | Páginas de produto prontas para publicar, com CTA do produto. |
+| M20 Vitrine | Página de cada produto, com foto, preço e botão de compra. |
 | M21 Orquestrador | Pipeline que coordena os demais motores. |
 
 ## Como rodar
@@ -85,7 +77,7 @@ disponíveis.
 *Marketron* na área de trabalho). Ele abre em janela própria, com o ícone do programa na barra
 de tarefas, e guarda banco e materiais ao lado do executável.
 
-Para regerar o executável: `ferramentas\gerar_executavel.ps1` (PyInstaller embute o ícone e a
+Para regerar o executável: `python ferramentas\gerar_executavel.py` (PyInstaller embute o ícone e a
 interface). O `Marketron.exe` não vai para o Git por tamanho; gere o seu com o script.
 
 **A partir do código**, com **Python 3.10 ou superior**. Para a produção gráfica, **Pillow**. Para o vídeo, o

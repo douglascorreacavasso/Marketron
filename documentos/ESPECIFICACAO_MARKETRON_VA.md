@@ -1,7 +1,7 @@
 # MARKETRON — Especificação funcional e arquitetura revisada
 
 **Marketing automatizado por múltiplos motores**  
-Revisão de escopo: 13/12/2026 — proposta para implementação, não homologada.
+Revisão de escopo: 13/12/2026 — implementada na versão 1.2 (pendências na seção 12).
 
 ## 1. Objetivo e limites
 
@@ -33,7 +33,7 @@ VA é fonte de verdade. Marketron guarda cópia identificada por origem, ID e re
 
 Carrossel de produtos: busca e filtros por categoria, origem, disponibilidade e campanha; cartões com foto, nome, preço quando confirmado, categoria, status e botão Criar campanha. Navegação por setas/teclado, galeria, visualização ampliada e layout responsivo. Detalhe com descrição, benefícios verificáveis, variações, imagens, vídeo, identidade, público e link comercial. Em produtos locais, permitir novo cadastro/edição, moeda, unidade, preço opcional, categoria, atributos, marca, disponibilidade, galeria, site/loja, contato autorizado e links opcionais. Não mostrar repositório como campo padrão, nem exigir URL. Serviço pode ter preço sob consulta. O registro de marketing armazena slogan, tom, palavras-chave, público, CTA, restrições e ativos aprovados separadamente.
 
-A tela real do VA não estava disponível no GitHub consultado (apenas .gitattributes). Este desenho é provisório até obter a referência original; não constitui cópia fiel.
+A tela real do VA foi localizada em E:/PROJETOS/VA -  Vendedor Assistente/PROGRAMA_V1 (web/t_cadastro.js): fotos primeiro, campos por tipo de produto, categoria sugerida, guia campo a campo e lucro na hora. O Marketron seguiu essa estrutura: fotos antes dos campos, ficha por tipo, preço/estoque/link e carrossel de cartões com foto, oferta e site.
 
 ## 4. Fluxo de trabalho
 
@@ -89,11 +89,11 @@ Versão do contrato; ID da campanha, produto e revisão; destino; perfil de form
 
 ## 9. Identidade e inicialização
 
-Utilizar exclusivamente o ícone oficial fornecido pelo autor no executável, janela, barra de tarefas, atalhos e instalador. A segunda imagem fornecida será usada na splash, preservando proporção, com barra de progresso baseada no carregamento real. Não substituir por arte inventada. A pasta identidade_visual atual contém icone.svg, logo.png, logo_256.png e marketron.ico; não foi possível confirmar que correspondem ao novo ícone do usuário. A segunda imagem não foi recebida nesta rodada. Manter os ativos atuais até receber e verificar os oficiais.
+Feito: o ícone oficial enviado pelo autor gerou marketron.ico (16 a 256 px), logo.png, logo_256.png e favicon; a segunda imagem virou a tela de abertura (splash.png) com barra de progresso do carregamento real. As artes originais ficam em identidade_visual/fonte e são reprocessadas por ferramentas/importar_identidade.py.
 
 ## 10. Migração sem regressão
 
-Manter IDs e contratos dos 22 motores existentes. Reorganizar a interface e separar especialidades sem apagar recursos. Campo repositorio legado permanece preservado na migração de dados, mas sai do formulário padrão; M21 GitHub passa a extensão específica de software, desligada para produtos comuns. Adaptar M03 ao catálogo vazio/sem histórico, M05/M06 à identidade e fatos do produto, M09 a pacotes reais contendo mídias, M08/M09 à confirmação distinta, M22 a dependências e retomada. CRM, vendas e APIs centrais passam a integrações ou funções auxiliares locais, sem competir com a base VA.
+Feito na versão 1.2: o motor M21 GitHub foi removido (produto não vai para repositório) e o Orquestrador passou a M21, com 21 motores. O campo repositorio e a coluna url saíram da ficha (url vira link_compra na migração); produtos de exemplo da 1.0 são limpos e o GitHub sai dos canais, métricas, estratégias e menções. M05 e M06 montam o anúncio sobre a foto real do produto; M09 traz instruções por plataforma de loja; M20 gera página com foto, preço e botão de compra. A migração preserva o que o Douglas cadastrou.
 
 ## 11. Critérios de aceite
 

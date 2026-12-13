@@ -75,7 +75,11 @@ def abrir_navegador_app(url: str) -> bool:
 
 
 def abrir_janela_nativa(url: str) -> bool:
-    """Janela desktop de verdade (WebView2 no Windows), sem navegador."""
+    """Janela desktop de verdade (WebView2 no Windows), sem navegador.
+
+    A tela de abertura é a primeira página que a janela mostra (interface/splash
+    dentro do próprio app), então não há risco de abrir duas janelas.
+    """
     try:
         import webview  # type: ignore
     except ImportError:
@@ -142,6 +146,8 @@ def autoteste(porta: int) -> int:
         ("agenda", lambda: chamar("/api/agenda")),
         ("regras", lambda: chamar("/api/regras")),
         ("config", lambda: chamar("/api/config")),
+        ("integrações", lambda: chamar("/api/integracoes")),
+        ("catálogo do VA", lambda: chamar("/api/produtos/importar-va", "POST", {})),
         ("interface", lambda: urllib.request.urlopen(base + "/", timeout=20).status == 200),
     ]
     for nome, funcao in checagens:

@@ -63,8 +63,12 @@ function dataCurta(valor) {
 function urlSaida(caminho) {
   const normalizado = String(caminho || "").replace(/\\/g, "/");
   const marcador = normalizado.lastIndexOf("/saidas/");
-  if (marcador < 0) return null;
-  return "/saida/" + normalizado.slice(marcador + 8);
+  if (marcador >= 0) return "/saida/" + normalizado.slice(marcador + 8);
+  for (const pasta of ["anuncios", "conteudos", "vitrine", "relatorios", "publicacoes"]) {
+    const posicao = normalizado.lastIndexOf("/" + pasta + "/");
+    if (posicao >= 0) return "/saida" + normalizado.slice(posicao);
+  }
+  return null;
 }
 
 function urlFoto(foto) {
@@ -161,7 +165,8 @@ async function carregarPainel() {
 function cartaoProduto(produto) {
   const capa = urlFoto(produto.capa);
   const preco = Number(produto.preco_exibir || 0);
-  const promo = Number(produto.preco_promocional || 0) > 0 && Number(produto.preco || 0) > promo;
+  const antigo = Number(produto.preco || 0);
+  const promo = Number(produto.preco_promocional || 0) > 0 && antigo > Number(produto.preco_promocional);
   const foto = capa
     ? `<img src="${capa}" alt="${texto(produto.nome)}" loading="lazy">`
     : `<div class="sem-foto"><span>${iniciais(produto.nome)}</span></div>`;
@@ -172,7 +177,7 @@ function cartaoProduto(produto) {
       <small>${texto(produto.categoria || produto.tipo || "produto")}</small>
       <b>${texto(produto.nome)}</b>
       <div class="preco">${preco > 0 ? reais(preco) : "Consulte"}
-        ${promo ? `<s>${reais(produto.preco)}</s>` : ""}</div>
+        ${promo ? `<s>${reais(antigo)}</s>` : ""}</div>
       <div class="rodape">
         <span class="etiqueta ${estoque > 0 ? "ok" : "alerta"}">${estoque > 0 ? estoque + " em estoque" : "sem estoque"}</span>
         <span class="etiqueta">${texto(produto.sites || "sem site")}</span>

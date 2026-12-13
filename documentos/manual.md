@@ -12,7 +12,7 @@
 
 Em **Produtos**, preencha nome, categoria, público, preço, site, repositório, descrição e
 palavras-chave. Tudo o que os motores produzem parte desse cadastro: descrição vira texto e
-página, palavras-chave viram SEO, repositório alimenta o GitHub Marketing.
+página, palavras-chave viram SEO e o catálogo alimenta a vitrine.
 
 ## 3. Produzir materiais
 

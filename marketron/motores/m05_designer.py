@@ -141,7 +141,10 @@ def _foto_do_produto(produto: dict) -> Image.Image | None:
 
 
 def _marca_loja(produto: dict) -> str:
-    return (produto.get("marca") or (produto.get("sites") or "").split(",")[0] or "Loja").strip()
+    marca = (produto.get("marca") or "").strip()
+    if marca.lower() in ("", "genérico", "generico", "sem marca", "semmarca", "n/a"):
+        marca = (produto.get("sites") or "").split(",")[0].strip()
+    return marca or "Loja"
 
 
 def _selo(desenho: ImageDraw.ImageDraw, x: int, y: int, texto: str, cor: str,
@@ -203,47 +206,55 @@ def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0)
             _selo(desenho, largura - margem - int(largura * 0.24), margem - int(fonte_loja.size * 0.9),
                   f"-{desconto}%", config.PALETA["magenta"], max(18, int(min(largura, altura) * 0.03)))
 
-    # textos abaixo da foto (ou à esquerda no formato largo)
+    # textos empilhados de baixo para cima, para nunca se sobreporem
     if horizontal:
         x_texto = margem
-        y_texto = int(altura * 0.3)
-        largura_texto = int(largura * 0.44)
+        largura_texto = int(largura * 0.46)
+        chao = altura - margem
     else:
         x_texto = margem
-        y_texto = area_foto[3] + int(altura * 0.04)
         largura_texto = largura_util
+        chao = altura - margem
 
-    fonte_nome = _fonte(max(28, int(min(largura, altura) * 0.055)), True)
-    nome = (produto.get("nome") or "Produto").strip()
-    y_texto = _escrever(desenho, (x_texto, y_texto), nome, fonte_nome,
-                        config.PALETA["texto"], 10, largura_max=largura_texto, max_linhas=2)
-
-    fonte_preco = _fonte(max(34, int(min(largura, altura) * 0.085)), True)
-    if tem_promo:
-        fonte_antigo = _fonte(max(20, int(fonte_preco.size * 0.5)))
-        largura_antigo = desenho.textlength(_reais(preco_antigo), font=fonte_antigo)
-        desenho.text((x_texto, y_texto + 8), _reais(preco_antigo), font=fonte_antigo,
-                     fill=config.PALETA["texto_fraco"])
-        meio = y_texto + 8 + fonte_antigo.size // 2
-        desenho.line([(x_texto, meio), (x_texto + largura_antigo, meio)],
-                     fill=config.PALETA["erro"], width=3)
-        y_texto += int(fonte_antigo.size * 1.5)
-    desenho.text((x_texto, y_texto), _reais(preco) if preco > 0 else "Sob consulta",
-                 font=fonte_preco, fill=config.PALETA["ciano"])
-    y_texto += int(fonte_preco.size * 1.25)
-
-    # chamada para comprar
-    chamada = CHAMADAS[variante % len(CHAMADAS)] if formato != "carrossel" else \
-        ["Compre aqui", "Veja os detalhes", "Aproveite hoje"][variante % 3]
     fonte_cta = _fonte(max(20, int(min(largura, altura) * 0.036)), True)
+    chamada = (CHAMADAS[variante % len(CHAMADAS)] if formato != "carrossel"
+               else ["Compre aqui", "Veja os detalhes", "Aproveite hoje"][variante % 3])
     largura_cta = int(desenho.textlength(chamada, font=fonte_cta)) + int(fonte_cta.size * 2.4)
     altura_cta = int(fonte_cta.size * 2.3)
-    if y_texto + altura_cta > altura - margem:
-        y_texto = altura - margem - altura_cta
-    desenho.rounded_rectangle([x_texto, y_texto, x_texto + largura_cta, y_texto + altura_cta],
+    y_cta = chao - altura_cta
+
+    fonte_preco = _fonte(max(30, int(min(largura, altura) * 0.075)), True)
+    fonte_antigo = _fonte(max(18, int(fonte_preco.size * 0.46)))
+    altura_preco = int(fonte_preco.size * 1.2)
+    y_preco = y_cta - 18 - altura_preco
+    y_antigo = y_preco - int(fonte_antigo.size * 1.35) if tem_promo else y_preco
+    if tem_promo:
+        desenho.text((x_texto, y_antigo), _reais(preco_antigo), font=fonte_antigo,
+                     fill=config.PALETA["texto_fraco"])
+        meio = y_antigo + int(fonte_antigo.size * 0.55)
+        largura_risco = desenho.textlength(_reais(preco_antigo), font=fonte_antigo)
+        desenho.line([(x_texto, meio), (x_texto + largura_risco, meio)],
+                     fill=config.PALETA["erro"], width=3)
+
+    fonte_nome = _fonte(max(26, int(min(largura, altura) * 0.05)), True)
+    altura_nome = int(fonte_nome.size * 1.25)
+    nome = (produto.get("nome") or "Produto").strip()
+    todas_as_linhas = _quebrar_por_pixels(desenho, nome, fonte_nome, largura_texto)
+    linhas_nome = todas_as_linhas[:2]
+    if len(todas_as_linhas) > 2:
+        linhas_nome[1] = linhas_nome[1].rstrip(" .,;") + "…"
+    y_nome = y_antigo - 14 - altura_nome * len(linhas_nome)
+    for indice, linha in enumerate(linhas_nome):
+        desenho.text((x_texto, y_nome + indice * altura_nome), linha, font=fonte_nome,
+                     fill=config.PALETA["texto"])
+
+    desenho.rounded_rectangle([x_texto, y_cta, x_texto + largura_cta, y_cta + altura_cta],
                               radius=altura_cta // 2, fill=config.PALETA["azul"])
-    desenho.text((x_texto + int(fonte_cta.size * 1.2), y_texto + int(fonte_cta.size * 0.58)),
+    desenho.text((x_texto + int(fonte_cta.size * 1.2), y_cta + int(fonte_cta.size * 0.58)),
                  chamada, font=fonte_cta, fill="#FFFFFF")
+    desenho.text((x_texto, y_preco),
+                 _reais(preco) if preco > 0 else "Sob consulta",
+                 font=fonte_preco, fill=config.PALETA["ciano"])
 
     # rodapé: site de compra (o link completo vai no texto do anúncio)
     if produto.get("sites"):

@@ -58,7 +58,7 @@ interface (HTML/CSS/JS)  →  servidor local (http.server + JSON)  →  motores 
 4. **Agenda** distribui os conteúdos nas melhores janelas (M08) e cria a fila de publicações.
 5. **Publicador** gera pacotes por canal (M09); **Vitrine** e **SEO** preparam as páginas (M20, M10).
 6. **Métricas** alimentam **Estatístico**, **Funil**, **A/B** e **Otimizador** (M16, M14, M15, M17).
-7. **Orquestrador** repete o ciclo (M22) respeitando a interrupção geral.
+7. **Orquestrador** repete o ciclo (M21) respeitando a interrupção geral.
 
 ## Esquema do banco (resumo)
 
