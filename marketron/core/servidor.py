@@ -390,6 +390,14 @@ class Aplicacao:
         url = catalogo.normalizar(dados.get("url") or "")
         if not url:
             return {"erro": "Informe o link da loja."}
+        if "shopee" in url.lower():
+            return {
+                "erro": "A Shopee não aceita login dentro do programa.",
+                "dica": ("Ela abre o login do Google em outra janela e depois exige captcha. "
+                         "Exporte a planilha em Meus Produtos → Exportar e cole a tabela aqui, "
+                         "ou cole os links dos produtos."),
+                "modo": "bloqueada",
+            }
         try:
             janela = webview.create_window("Loja — faça login e capture", url,
                                            width=1120, height=820)
