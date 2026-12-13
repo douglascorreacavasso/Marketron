@@ -17,6 +17,7 @@ env/
 build/
 dist/
 Marketron.exe
+Marketron.spec
 .venv-build/
 instaladores/*.exe
 instaladores/*.msi
