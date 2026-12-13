@@ -1,0 +1,56 @@
+"""Base comum dos 22 motores."""
+from __future__ import annotations
+
+import json
+import time
+import traceback
+from typing import Any
+
+from ..core import db
+from ..core.guarda import Guarda
+
+
+class Motor:
+    identificador: str = "M00"
+    nome: str = "Motor"
+    responsabilidade: str = ""
+    categoria: str = "geral"
+    automatico: bool = True
+
+    def executar(self, contexto: dict | None = None) -> dict:
+        raise NotImplementedError
+
+    def rodar(self, contexto: dict | None = None) -> dict:
+        if not Guarda.ativo():
+            return {"motor": self.identificador, "status": "pausado",
+                    "resumo": "Interrupção geral ativa: nada foi executado."}
+        inicio = db.agora()
+        t0 = time.time()
+        try:
+            saida = self.executar(contexto or {}) or {}
+            status = "ok"
+            resumo = saida.get("resumo", "Executado.")
+        except Exception as erro:  # noqa: BLE001 - o motor não derruba o programa
+            status = "erro"
+            resumo = f"Falha no motor: {erro}"
+            saida = {"erro": str(erro), "trace": traceback.format_exc(limit=3)}
+        fim = db.agora()
+        duracao = round(time.time() - t0, 3)
+        db.inserir(
+            "INSERT INTO motor_execucoes (motor, inicio, fim, status, resumo, saida)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (self.identificador, inicio, fim, status,
+             resumo, json.dumps(saida, ensure_ascii=False, default=str)),
+        )
+        db.registrar_evento("info" if status == "ok" else "erro", self.identificador, resumo)
+        return {"motor": self.identificador, "nome": self.nome, "status": status,
+                "resumo": resumo, "duracao": duracao, "saida": saida}
+
+    def ficha(self) -> dict[str, Any]:
+        return {
+            "id": self.identificador,
+            "nome": self.nome,
+            "responsabilidade": self.responsabilidade,
+            "categoria": self.categoria,
+            "automatico": self.automatico,
+        }

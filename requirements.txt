@@ -1,0 +1,6 @@
+# Núcleo — único requisito obrigatório para a produção gráfica
+Pillow>=10.0
+
+# Janela desktop nativa (opcional: sem ela o programa abre em janela de app
+# do Edge/Chrome, sem abas nem barra de endereço)
+pywebview>=4.4

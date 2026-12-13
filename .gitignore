@@ -1,0 +1,39 @@
+# Dados e saídas gerados em tempo de execução
+dados/
+saidas/
+*.db
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# Builds e instaladores
+build/
+dist/
+instaladores/*.exe
+instaladores/*.msi
+instaladores/*.dmg
+instaladores/*.AppImage
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Mídia pesada eventual (mantém o repositório leve)
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.wav
+*.mp3
+!instaladores/.gitkeep
+
+# Logs
+*.log

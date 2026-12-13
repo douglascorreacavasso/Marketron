@@ -1,0 +1,122 @@
+<p align="center">
+  <img src="identidade_visual/logo.png" width="120" alt="Marketron">
+</p>
+
+<h1 align="center">MARKETRON</h1>
+<p align="center"><strong>Sua marca em movimento</strong><br>
+Estúdio de marketing automatizado por múltiplos motores — local, sem IA e sem assinatura.</p>
+
+---
+
+O Marketron é um programa de desktop que organiza, produz, agenda, publica com apoio e mede a
+divulgação dos seus produtos usando **algoritmos tradicionais**: regras, estatística, modelos de
+texto combinatórios, composição gráfica procedural e automações locais. Nenhum motor chama
+inteligência artificial, nuvem obrigatória ou serviço pago.
+
+Você cadastra produtos, programas e serviços, define objetivos, e o sistema cuida do resto:
+pesquisa tendências na sua própria série histórica, monta campanhas, escreve textos, desenha
+banners e carrosséis, grava vídeos com FFmpeg, audita SEO, distribui a agenda, compara formatos
+com teste A/B estatístico e corrige o que não está funcionando.
+
+## O que você ganha
+
+- **Fábrica de conteúdo** — um vídeo ou uma demonstração vira vários materiais: posts, carrosséis,
+  artigos, newsletters, stories e páginas.
+- **Rotina de divulgação** — calendário semanal com horários escolhidos pelo desempenho real de
+  cada canal, respeitando limites e sem publicar duas vezes o mesmo material.
+- **Decisão por dados** — CTR, conversão, funil, custo por conversão e significância estatística
+  no lugar de achismo.
+- **Custo zero** — publicidade paga desligada por padrão, bloqueio preventivo de qualquer operação
+  com cobrança e botão de interrupção geral.
+- **Privacidade** — banco SQLite local; e-mail só para contatos que autorizaram; nenhum dado sai
+  do computador sem você mandar.
+
+## Os 22 motores
+
+| Motor | Responsabilidade |
+| --- | --- |
+| M01 Radar | Pesquisa de mercado e tendências sobre a série histórica. |
+| M02 Concorrência | Preços e posicionamento frente aos concorrentes cadastrados. |
+| M03 Estratégia | Plano de campanha por regras e CTR histórico. |
+| M04 Redator | Textos por modelos combinatórios, com antirrepetição. |
+| M05 Designer | Banners, carrosséis, stories e SVG procedurais (Pillow). |
+| M06 Videomaker | Storyboard, quadros e vídeo MP4 (FFmpeg opcional). |
+| M07 Social | Painel de canais, cotas e limites por plataforma. |
+| M08 Agenda | Melhor dia e hora por canal, com intervalo mínimo. |
+| M09 Publicador | Pacotes de publicação assistida por plataforma. |
+| M10 SEO | Auditoria técnica, palavras-chave por TF-IDF, sitemap e robots. |
+| M11 Publicidade | Simulador de mídia paga com bloqueio de gasto real. |
+| M12 E-mail | Newsletter só para contatos com consentimento. |
+| M13 CRM | Leads, etapas e pontuação de acompanhamento. |
+| M14 Funil | Taxas por etapa e identificação do gargalo. |
+| M15 Laboratório A/B | Teste z de proporções, p-valor e vencedor. |
+| M16 Estatístico | Relatórios e gráfico de desempenho por canal. |
+| M17 Otimizador | Corta o que rende pouco e prioriza o que rende. |
+| M18 Fiscal | Gastos, receitas, teto mensal e custo por conversão. |
+| M19 Vigilante | Menções, sentimento por léxico e alertas. |
+| M20 Vitrine | Páginas de produto prontas para publicar. |
+| M21 GitHub Marketing | Campanhas a partir das versões reais dos repositórios. |
+| M22 Orquestrador | Pipeline que coordena os demais motores. |
+
+## Como rodar
+
+Pré-requisito: **Python 3.10 ou superior**. Para a produção gráfica, **Pillow**. Para o vídeo, o
+**FFmpeg** (opcional: sem ele o motor entrega quadros e storyboard). A janela nativa usa
+**pywebview** quando instalado; sem ele o programa abre em janela de aplicativo do Edge/Chrome,
+sem abas e sem barra de endereço.
+
+```bash
+# Windows (PowerShell)
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python run_marketron.py
+
+# Linux / macOS
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python run_marketron.py
+```
+
+Atalhos úteis:
+
+```bash
+python run_marketron.py --autoteste   # roda a API, os 22 motores e confere tudo
+python run_marketron.py --web         # só o servidor local (127.0.0.1)
+```
+
+## Testes
+
+```bash
+python -m unittest discover -s testes -v
+```
+
+Os testes cobrem banco, regras, proteção de custos, textos, artes, SEO, agenda, pipeline e as
+rotas da API. Nada depende de internet.
+
+## Estrutura
+
+```
+marketron/
+  core/        banco SQLite, regras, guarda de custos, servidor local
+  motores/     os 22 motores (M01 … M22)
+  interface/   a central de operações (HTML/CSS/JS, sem frameworks)
+biblioteca/    frases, estratégias e modelos editáveis
+identidade_visual/  logo, ícone e vetor
+testes/        suíte de testes
+documentos/    manual, arquitetura e modo aula
+dados/         banco local (criado na primeira execução, fora do Git)
+saidas/        materiais gerados (fora do Git)
+```
+
+## Custos e limites
+
+- Meta de despesa externa obrigatória: **R$ 0,00**. O programa bloqueia ações pagas por padrão.
+- A publicação externa depende das APIs oficiais e das regras de cada plataforma; o Marketron
+  monta o pacote e deixa a confirmação para você.
+- Números de simulação não são promessa de resultado comercial.
+- A produção sem IA é limitada aos modelos, regras e materiais cadastrados — e é isso que a torna
+  previsível e auditável.
+
+## Licença
+
+MIT — veja [LICENSE](LICENSE). Autor: Douglas Corrêa Cavasso.
