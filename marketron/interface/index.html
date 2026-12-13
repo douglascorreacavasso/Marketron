@@ -113,6 +113,25 @@
           </form>
           <div id="resultado-coleta" class="lista" style="margin-top:12px"></div>
         </div>
+
+        <div class="cartao" style="margin-top:16px">
+          <h3>Coletar a loja inteira</h3>
+          <p class="sub">Cole o link da sua loja (Shopee, Mercado Livre ou site). O Marketron tenta ler a lista
+            de produtos; se a loja exigir login, abra a janela da loja, entre e capture.</p>
+          <form id="form-loja" class="campos">
+            <div class="campo" style="grid-column:1/-1"><label>Link da loja</label>
+              <input name="url" placeholder="shopee.com.br/sua-loja" required></div>
+            <div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap">
+              <button class="botao ciano" type="submit">Coletar loja</button>
+              <button class="botao" type="button" id="botao-janela-loja">Abrir janela da loja (login)</button>
+              <button class="botao" type="button" id="botao-capturar-loja">Capturar produtos</button>
+            </div>
+          </form>
+          <div class="campo" style="margin-top:12px"><label>Ou cole vários links de produto (um por linha)</label>
+            <textarea id="links-lote" rows="3" placeholder="shopee.com.br/produto-i.123.456"></textarea></div>
+          <button class="botao" id="botao-links-lote" type="button" style="margin-top:10px">Coletar links colados</button>
+          <div id="resultado-loja" class="lista" style="margin-top:12px"></div>
+        </div>
         <button class="seta" id="carrossel-avancar" aria-label="Próximo">›</button>
       </div>
 

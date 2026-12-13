@@ -358,6 +358,66 @@ class Aplicacao:
             resultado["produtos"] = self.listar_produtos().get("produtos", [])
         return resultado
 
+    def coletar_loja(self, dados: dict) -> dict:
+        resultado = catalogo.coletar_loja(dados.get("url") or "",
+                                          int(dados.get("limite") or 60))
+        if resultado.get("ok"):
+            resultado["produtos"] = self.listar_produtos().get("produtos", [])
+        return resultado
+
+    def coletar_links(self, dados: dict) -> dict:
+        lista = dados.get("urls") or []
+        if isinstance(lista, str):
+            lista = [linha for linha in lista.splitlines() if linha.strip()]
+        resultado = catalogo.coletar_links([str(item) for item in lista])
+        resultado["produtos"] = self.listar_produtos().get("produtos", [])
+        return resultado
+
+    def abrir_janela_loja(self, dados: dict) -> dict:
+        try:
+            import webview  # type: ignore
+        except ImportError:
+            return {"erro": "A janela de login só existe na versão desktop do Marketron.",
+                    "dica": "Abra pelo Marketron.exe ou cole os links dos produtos."}
+        url = catalogo.normalizar(dados.get("url") or "")
+        if not url:
+            return {"erro": "Informe o link da loja."}
+        try:
+            janela = webview.create_window("Loja — faça login e capture", url,
+                                           width=1120, height=820)
+            Aplicacao.janela_loja = janela
+            return {"ok": True, "resumo": "Janela aberta: faça login na loja e clique em Capturar produtos."}
+        except Exception as erro:  # noqa: BLE001
+            return {"erro": f"Não foi possível abrir a janela ({erro}).",
+                    "dica": "Cole os links dos produtos na lista."}
+
+    def capturar_loja(self, dados: dict) -> dict:
+        janela = getattr(Aplicacao, "janela_loja", None)
+        if janela is None:
+            return {"erro": "Abra a janela da loja primeiro."}
+        roteiro = r"""(() => {
+          const vistos = new Set(); const itens = [];
+          document.querySelectorAll('a[href]').forEach(a => {
+            const h = a.href;
+            if (/-i\.\d+\.\d+/.test(h) || /MLB-?\d+/.test(h)) {
+              if (!vistos.has(h)) { vistos.add(h); itens.push(h); }
+            }
+          });
+          return JSON.stringify(itens.slice(0, 80));
+        })()"""
+        try:
+            bruto = janela.evaluate_js(roteiro)
+            links = json.loads(bruto or "[]")
+        except Exception as erro:  # noqa: BLE001
+            return {"erro": f"Não consegui ler a página ({erro})."}
+        if not links:
+            return {"erro": "Nenhum produto encontrado na página aberta.",
+                    "dica": "Confirme se a loja carregou e se você está na página de produtos."}
+        resultado = catalogo.coletar_links([str(link) for link in links])
+        resultado["links"] = len(links)
+        resultado["produtos"] = self.listar_produtos().get("produtos", [])
+        return resultado
+
     def decidir_conteudo(self, identificador: int, dados: dict) -> dict:
         decisao = str(dados.get("decisao", "")).lower()
         return modulo_aprovacao.registrar(
@@ -539,6 +599,10 @@ class Aplicacao:
             ("POST", rf"/api/conteudos/{ident}/decisao$",
              lambda m: self.decidir_conteudo(int(m["id"]), dados)),
             ("POST", r"/api/catalogo/coletar$", lambda m: self.coletar_anuncio(dados)),
+            ("POST", r"/api/catalogo/loja$", lambda m: self.coletar_loja(dados)),
+            ("POST", r"/api/catalogo/links$", lambda m: self.coletar_links(dados)),
+            ("POST", r"/api/loja/janela$", lambda m: self.abrir_janela_loja(dados)),
+            ("POST", r"/api/loja/capturar$", lambda m: self.capturar_loja(dados)),
             ("GET", r"/api/aprendizado$", lambda m: self.aprendizado()),
             ("POST", r"/api/estudio$", lambda m: self.estudio(dados)),
             ("GET", r"/api/motores$", lambda m: self.listar_motores()),

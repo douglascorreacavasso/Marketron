@@ -100,8 +100,115 @@ def _baixar_imagem(url_imagem: str, nome: str) -> str:
         return ""
 
 
+def normalizar(url: str) -> str:
+    """Aceita link sem http/https e devolve a URL completa."""
+    texto = (url or "").strip()
+    if not texto:
+        return ""
+    if texto.startswith("//"):
+        return "https:" + texto
+    if not re.match(r"^[a-z][a-z0-9+.-]*://", texto, re.IGNORECASE):
+        return "https://" + texto
+    return texto
+
+
+PADRAO_PRODUTO = re.compile(r"https?://[^\s\"'<>]+(?:-i\.\d+\.\d+|MLB-?\d+)[^\s\"'<>]*", re.IGNORECASE)
+
+
+def links_de_pagina(html: str, base: str = "") -> list[str]:
+    """Descobre links de produto dentro de uma página de loja/categoria."""
+    encontrados = []
+    for achado in PADRAO_PRODUTO.findall(html or ""):
+        link = urllib.parse.urljoin(base, achado)
+        if link not in encontrados:
+            encontrados.append(link)
+    return encontrados
+
+
+def _titulo_do_link(url: str) -> str:
+    caminho = urllib.parse.unquote(urllib.parse.urlparse(url).path)
+    pedaco = caminho.strip("/").split("/")[-1]
+    pedaco = re.split(r"-i\.\d+|MLB-?\d+", pedaco)[0]
+    titulo = re.sub(r"[-_]+", " ", pedaco).strip()
+    return titulo.title()[:110] or "Produto da loja"
+
+
+def _salvar_simples(url: str, titulo: str, preco: float = 0.0, imagem: str = "",
+                    descricao: str = "") -> int:
+    return db.inserir(
+        "INSERT INTO produtos (nome, descricao, publico, preco, link_compra, fotos, tags, "
+        "origem, criado_em, atualizado_em) VALUES (?, ?, '', ?, ?, ?, '', ?, ?, ?)",
+        (titulo, descricao, preco, url, json.dumps([imagem] if imagem else []),
+         _origem(urllib.parse.urlparse(url).hostname or ""), db.agora(), db.agora()),
+    )
+
+
+def coletar_loja(url: str, limite: int = 60) -> dict:
+    """Recebe o link de uma loja e tenta trazer todos os produtos dela."""
+    url = normalizar(url)
+    if PADRAO_PRODUTO.match(url or "") and not re.search(r"/shop/|/[a-z0-9_.-]+/?$", url):
+        return coletar(url)
+    host = urllib.parse.urlparse(url).hostname or ""
+    origem = _origem(host)
+    pedido = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR,
+                                                  "Accept-Language": "pt-BR,pt;q=0.9"})
+    try:
+        with urllib.request.urlopen(pedido, timeout=25) as resposta:
+            html = resposta.read(LIMITE_BYTES).decode("utf-8", "ignore")
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as erro:
+        return {"erro": f"A loja não abriu para leitura ({erro}).", "origem": origem,
+                "modo": "navegador",
+                "dica": "Use a janela de login da loja ou cole os links dos produtos."}
+
+    links = links_de_pagina(html, url)[:limite]
+    if not links:
+        return {
+            "erro": "A página da loja não entrega a lista de produtos sem login.",
+            "modo": "navegador",
+            "origem": origem,
+            "dica": "Abra a janela da loja, faça login e use “Capturar produtos”; ou cole os links dos produtos.",
+        }
+
+    criados = 0
+    for link in links:
+        existente = db.um("SELECT id FROM produtos WHERE link_compra = ?", (link,))
+        if existente:
+            continue
+        try:
+            resultado = coletar(link)
+            if resultado.get("ok"):
+                criados += 1
+        except Exception:  # noqa: BLE001 - um produto com problema não trava a loja
+            continue
+    return {"ok": True, "modo": "http", "origem": origem, "links": len(links),
+            "criados": criados,
+            "resumo": f"{criados} produto(s) importados de {origem} ({len(links)} links encontrados)."}
+
+
+def coletar_links(urls: list[str]) -> dict:
+    """Importa vários produtos a partir de links colados."""
+    criados, repetidos = 0, 0
+    for url in urls[:80]:
+        url = normalizar(url)
+        if not re.match(r"^https?://", url):
+            continue
+        if db.um("SELECT id FROM produtos WHERE link_compra = ?", (url,)):
+            repetidos += 1
+            continue
+        try:
+            resultado = coletar(url)
+        except Exception:  # noqa: BLE001
+            resultado = {}
+        if not resultado.get("ok"):
+            _salvar_simples(url, _titulo_do_link(url))
+        criados += 1
+    return {"ok": True, "criados": criados, "repetidos": repetidos,
+            "resumo": f"{criados} produto(s) importados; {repetidos} já estavam na lista."}
+
+
 def coletar(url: str, dados: dict | None = None) -> dict:
     dados = dados or {}
+    url = normalizar(url)
     if not re.match(r"^https?://", url or "", re.IGNORECASE):
         return {"erro": "Cole o link completo do anúncio (começa com https://)."}
 

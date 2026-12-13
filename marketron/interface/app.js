@@ -933,3 +933,53 @@ document.getElementById("form-coletar")?.addEventListener("submit", async (event
 });
 
 carregarAprendizado();
+
+
+/* ------------------------------------------------------- loja inteira */
+document.getElementById("form-loja")?.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const url = new FormData(evento.target).get("url");
+  aviso("Lendo a loja…");
+  try {
+    const resultado = await api("/api/catalogo/loja", { method: "POST", body: JSON.stringify({ url }) });
+    const alvo = document.getElementById("resultado-loja");
+    if (resultado.erro) {
+      alvo.innerHTML = `<div class="vazio">${texto(resultado.erro)}<br><small>${texto(resultado.dica || "")}</small></div>`;
+      aviso(resultado.erro, "erro");
+      return;
+    }
+    alvo.innerHTML = `<div class="item-lista"><div><div class="titulo">${texto(resultado.resumo)}</div>
+      <div class="meta">${texto(resultado.origem)} · ${resultado.links || 0} links</div></div>
+      <span class="etiqueta ok">coletado</span></div>`;
+    await carregarProdutos();
+  } catch (erro) { aviso(erro.message, "erro"); }
+});
+
+document.getElementById("botao-janela-loja")?.addEventListener("click", async () => {
+  const url = document.querySelector('#form-loja [name="url"]')?.value || prompt("Link da loja:") || "";
+  if (!url.trim()) return;
+  try {
+    const resultado = await api("/api/loja/janela", { method: "POST", body: JSON.stringify({ url }) });
+    aviso(resultado.resumo || resultado.erro || "Janela aberta.", resultado.erro ? "erro" : "");
+  } catch (erro) { aviso(erro.message, "erro"); }
+});
+
+document.getElementById("botao-capturar-loja")?.addEventListener("click", async () => {
+  try {
+    const resultado = await api("/api/loja/capturar", { method: "POST", body: "{}" });
+    if (resultado.erro) { aviso(resultado.erro, "erro"); return; }
+    aviso(resultado.resumo || "Produtos capturados.");
+    await carregarProdutos();
+  } catch (erro) { aviso(erro.message, "erro"); }
+});
+
+document.getElementById("botao-links-lote")?.addEventListener("click", async () => {
+  const texto = document.getElementById("links-lote")?.value || "";
+  const urls = texto.split(/\s+/).filter(Boolean);
+  if (!urls.length) { aviso("Cole pelo menos um link.", "erro"); return; }
+  try {
+    const resultado = await api("/api/catalogo/links", { method: "POST", body: JSON.stringify({ urls }) });
+    aviso(resultado.resumo || "Links importados.");
+    await carregarProdutos();
+  } catch (erro) { aviso(erro.message, "erro"); }
+});
