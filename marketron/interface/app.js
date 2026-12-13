@@ -1,14 +1,18 @@
 "use strict";
 
-const estado = { produtos: [], campanhas: [], conteudos: [], motores: [], regras: [], config: {} };
+const estado = {
+  produtos: [], campanhas: [], conteudos: [], motores: [], regras: [], config: {},
+  formatos: {}, fotosFicha: [], produtoFicha: null, rascunho: "",
+};
 
 const TITULOS = {
-  painel: ["Painel", "Visão geral dos produtos, campanhas e motores."],
-  produtos: ["Produtos do VA", "Os produtos vêm do Vendedor Assistente; aqui entra só o marketing."],
+  painel: ["Painel", "O marketing da loja: catálogo, anúncios e o que foi publicado."],
+  catalogo: ["Catálogo", "Os produtos vêm do Assistente de Vendas; aqui eles ganham anúncio."],
+  anuncios: ["Anúncios", "Um produto, todos os tamanhos que cada plataforma pede."],
   campanhas: ["Campanhas", "Objetivo, orçamento e nível de automação de cada frente."],
-  estudio: ["Estúdio", "Textos, artes e vídeos gerados por composição, sem IA."],
+  integracoes: ["Integrações", "Quem cadastra, quem publica, quem atende e onde o Marketron entra."],
   estrategias: ["Estratégias", "Biblioteca de abordagens e regras editáveis."],
-  motores: ["Motores", "Os 22 motores autônomos do Marketron."],
+  motores: ["Motores", "Os 21 motores autônomos do Marketron."],
   agenda: ["Calendário", "Agendamento por desempenho histórico."],
   relatorios: ["Relatórios", "Resultados dos motores, com números do banco local."],
   aula: ["Modo aula", "Aprenda o programa em sete passos."],
@@ -16,12 +20,12 @@ const TITULOS = {
 };
 
 const AULAO = [
-  ["Cadastre um produto", "Tudo no Marketron nasce do cadastro: nome, público, descrição e palavras-chave. Sem isso, nenhum motor tem o que divulgar."],
-  ["Peça materiais ao Estúdio", "O Redator combina frases e modelos; o Designer monta banner, carrossel e story; o Videomaker entrega storyboard e vídeo."],
-  ["Aprove e agende", "No Estúdio, aprovados viram rascunhos prontos. O motor Agenda escolhe a melhor hora de cada canal pelo histórico."],
-  ["Publique com apoio", "O Publicador monta pacotes por plataforma com texto e instruções. Nada sai sem a sua autorização."],
-  ["Meça e ajuste", "Estatístico, Funil e A/B mostram o que funciona. O Otimizador corrige a agenda automaticamente."],
-  ["Cuide da reputação", "O Vigilante lê menções e aponta o que exige resposta; o Fiscal mostra custo por conversão."],
+  ["Puxe o catálogo", "O Assistente de Vendas é quem cadastra produto, preço e estoque. O Marketron lê esse catálogo, copia as fotos e monta o marketing em cima."],
+  ["Monte o anúncio", "Escolha o produto e os formatos: feed, carrossel, story, banner e foto de loja saem no tamanho certo, com preço e chamada."],
+  ["Gere o vídeo e a página", "O videomaker monta o vídeo vertical com os cartões; a vitrine gera a página do produto com foto e botão de compra."],
+  ["Aprove e agende", "Os textos aprovados viram pacote pronto. O motor Agenda escolhe a melhor hora de cada plataforma pelo histórico."],
+  ["Publique com apoio", "O Publicador monta o pacote por plataforma. Nada sai sem a sua autorização; quem posta é o CMP."],
+  ["Meça e ajuste", "Estatístico, Funil e A/B mostram o que vende. O Otimizador corrige a agenda automaticamente."],
   ["Automatize com regras", "No editor visual, condição vira ação. Comece com poucas regras e amplie conforme os dados aparecem."],
 ];
 
@@ -37,11 +41,16 @@ async function api(rota, opcoes = {}) {
 
 function texto(valor) {
   return String(valor === null || valor === undefined ? "" : valor)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 function numero(valor) {
   return Number(valor || 0).toLocaleString("pt-BR");
+}
+
+function reais(valor) {
+  return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 function dataCurta(valor) {
@@ -58,6 +67,10 @@ function urlSaida(caminho) {
   return "/saida/" + normalizado.slice(marcador + 8);
 }
 
+function urlFoto(foto) {
+  return foto ? "/foto/" + String(foto).split("/").map(encodeURIComponent).join("/") : null;
+}
+
 function aviso(mensagem, tipo = "") {
   const caixa = document.createElement("div");
   caixa.className = "toast " + tipo;
@@ -66,28 +79,38 @@ function aviso(mensagem, tipo = "") {
   setTimeout(() => caixa.remove(), 5200);
 }
 
-function modal(titulo, html) {
+function modal(titulo, html, largura) {
   document.getElementById("titulo-modal").textContent = titulo;
   document.getElementById("corpo-modal").innerHTML = html;
+  document.getElementById("caixa-modal").style.width = largura || "";
   document.getElementById("modal").hidden = false;
 }
 
-document.getElementById("fechar-modal").addEventListener("click", () => {
+function fecharModal() {
   document.getElementById("modal").hidden = true;
-});
+  document.getElementById("corpo-modal").innerHTML = "";
+  document.getElementById("caixa-modal").style.width = "";
+}
+
+document.getElementById("fechar-modal").addEventListener("click", fecharModal);
 
 function vazio(mensagem) {
   return `<div class="vazio">${texto(mensagem)}</div>`;
 }
 
+function iniciais(nome) {
+  return String(nome || "?").trim().slice(0, 2).toUpperCase();
+}
+
+/* ---------------------------------------------------------------- painel */
 async function carregarPainel() {
   const dados = await api("/api/inicio");
   document.getElementById("tiles-painel").innerHTML = [
     ["Produtos", numero(dados.produtos)],
     ["Campanhas ativas", numero(dados.campanhas_ativas)],
     ["Alcance 30 dias", numero(dados.alcance_30d)],
-    ["Cliques 30 dias", numero(dados.cliques_30d)],
-    ["Publicidade", "R$ 0"],
+    ["Conversões 30 dias", numero(dados.conversoes_30d)],
+    ["Gasto com anúncio", "R$ 0"],
   ].map(([rotulo, valor]) => `<div class="tile"><span>${rotulo}</span><strong>${valor}</strong></div>`).join("");
 
   const maior = Math.max(...dados.canais.map(c => Number(c.alcance || 0)), 1);
@@ -134,109 +157,245 @@ async function carregarPainel() {
   document.getElementById("botao-retomar").disabled = !dados.pausado;
 }
 
-function fotoDoProduto(produto) {
-  try {
-    const fotos = JSON.parse(produto.fotos || "[]");
-    const remota = (Array.isArray(fotos) ? fotos : []).find(f => typeof f === "string" && f.startsWith("http"));
-    return remota || null;
-  } catch (erro) { return null; }
-}
-
-function iniciaisDe(nome) {
-  return String(nome || "?").split(/\s+/).slice(0, 2).map(p => p[0] || "").join("").toUpperCase();
-}
-
-function selecionarProduto(identificador) {
-  const produto = estado.produtos.find(p => String(p.id) === String(identificador));
-  if (!produto) return;
-  estado.produtoSelecionado = produto.id;
-  document.querySelectorAll(".produto-cartao").forEach(cartao =>
-    cartao.classList.toggle("selecionado", cartao.dataset.produto === String(produto.id)));
-  const formulario = document.getElementById("form-marketing");
-  formulario.id.value = produto.id;
-  formulario.produto.value = produto.nome;
-  formulario.slogan.value = produto.slogan || "";
-  formulario.cta.value = produto.cta || "";
-  formulario.publico.value = produto.publico || "";
-  formulario.objetivo.value = produto.objetivo || "alcance";
-  formulario.beneficios.value = produto.beneficios || "";
-  let plataformas = [], formatos = [];
-  try { plataformas = JSON.parse(produto.plataformas || "[]"); } catch (erro) { plataformas = []; }
-  try { formatos = JSON.parse(produto.formatos || "[]"); } catch (erro) { formatos = []; }
-  [...formulario.plataformas.options].forEach(opcao => { opcao.selected = plataformas.includes(opcao.value); });
-  [...formulario.formatos.options].forEach(opcao => { opcao.selected = formatos.includes(opcao.value); });
+/* -------------------------------------------------------------- catálogo */
+function cartaoProduto(produto) {
+  const capa = urlFoto(produto.capa);
+  const preco = Number(produto.preco_exibir || 0);
+  const promo = Number(produto.preco_promocional || 0) > 0 && Number(produto.preco || 0) > promo;
+  const foto = capa
+    ? `<img src="${capa}" alt="${texto(produto.nome)}" loading="lazy">`
+    : `<div class="sem-foto"><span>${iniciais(produto.nome)}</span></div>`;
+  const estoque = Number(produto.estoque || 0);
+  return `<article class="produto" data-abrir-produto="${produto.id}">
+    <div class="foto">${foto}${promo ? '<span class="oferta">oferta</span>' : ""}</div>
+    <div class="dados">
+      <small>${texto(produto.categoria || produto.tipo || "produto")}</small>
+      <b>${texto(produto.nome)}</b>
+      <div class="preco">${preco > 0 ? reais(preco) : "Consulte"}
+        ${promo ? `<s>${reais(produto.preco)}</s>` : ""}</div>
+      <div class="rodape">
+        <span class="etiqueta ${estoque > 0 ? "ok" : "alerta"}">${estoque > 0 ? estoque + " em estoque" : "sem estoque"}</span>
+        <span class="etiqueta">${texto(produto.sites || "sem site")}</span>
+      </div>
+    </div>
+  </article>`;
 }
 
 async function carregarProdutos() {
   const dados = await api("/api/produtos");
-  estado.produtos = dados.produtos;
-  const info = dados.va || {};
-
-  document.getElementById("faixa-va").innerHTML = `
-    <div class="texto">
-      <strong>Produtos vêm do VA — Vendedor Assistente</strong>
-      <span>${info.disponivel
-        ? `Conectado ao VA · ${info.total} produto(s) · ${texto(info.caminho)}`
-        : "VA não encontrado neste computador. O cadastro oficial de produtos é feito nele."}</span>
-    </div>
-    <div class="acoes">
-      <span class="etiqueta ${info.disponivel ? "ok" : "alerta"}">${info.disponivel ? "VA conectado" : "sem VA"}</span>
-      <button class="botao ciano pequeno" id="botao-sincronizar-va">Sincronizar com o VA</button>
-    </div>`;
-
-  const carrossel = document.getElementById("carrossel-produtos");
-  if (!estado.produtos.length) {
-    carrossel.innerHTML = `<div class="vazio-carrossel">Nenhum produto para divulgar ainda. ${
-      info.disponivel ? "Cadastre no VA e clique em Sincronizar." : "Abra o VA, cadastre seus produtos e volte aqui."
-    }</div>`;
-  } else {
-    carrossel.innerHTML = estado.produtos.map(produto => {
-      const foto = fotoDoProduto(produto);
-      const capa = foto
-        ? `<img src="${foto}" alt="" style="width:100%;height:100%;object-fit:cover">`
-        : iniciaisDe(produto.nome);
-      const preco = Number(produto.preco) > 0
-        ? "R$ " + Number(produto.preco).toFixed(2).replace(".", ",") : "gratuito";
-      return `<article class="produto-cartao" data-produto="${produto.id}">
-        <div class="capa">${capa}</div>
-        <div class="corpo">
-          <span class="categoria">${texto(produto.categoria || produto.tipo || "produto")}</span>
-          <h4>${texto(produto.nome)}</h4>
-          <span class="preco">${preco}</span>
-          <div class="rodape">
-            <span class="etiqueta ${produto.origem === "va" ? "ok" : ""}">${produto.origem === "va" ? "VA" : "local"}</span>
-            <span>${texto(produto.slogan || "").slice(0, 22)}</span>
-          </div>
-        </div>
-      </article>`;
-    }).join("");
-  }
-
-  const opcoes = estado.produtos.map(produto => `<option value="${produto.id}">${texto(produto.nome)}</option>`).join("");
+  estado.produtos = dados.produtos || [];
+  const opcoes = estado.produtos.map(p => `<option value="${p.id}">${texto(p.nome)}</option>`).join("");
   document.getElementById("select-produto-campanha").innerHTML = `<option value="">Sem produto</option>` + opcoes;
-  document.getElementById("select-produto-estudio").innerHTML = opcoes || `<option value="">Nenhum produto</option>`;
+  document.getElementById("select-produto-anuncio").innerHTML = opcoes || `<option value="">Cadastre um produto</option>`;
 
-  const plataformas = ["Instagram", "Facebook", "TikTok", "YouTube", "LinkedIn", "Pinterest",
-    "Telegram", "WhatsApp Business", "GitHub", "E-mail", "Site próprio"];
-  const campoPlataformas = document.querySelector('#form-marketing [name="plataformas"]');
-  if (campoPlataformas) {
-    campoPlataformas.innerHTML = plataformas.map(nome => `<option>${nome}</option>`).join("");
-  }
+  const resumo = dados.va || {};
+  document.getElementById("resumo-catalogo").textContent = resumo.disponivel
+    ? `${estado.produtos.length} produtos aqui; ${resumo.total} no Assistente de Vendas.`
+    : `${estado.produtos.length} produtos. O Assistente de Vendas não foi encontrado nesta máquina.`;
 
-  const selecionado = estado.produtoSelecionado || (estado.produtos[0] && estado.produtos[0].id);
-  if (selecionado) selecionarProduto(selecionado);
+  document.getElementById("carrossel-produtos").innerHTML = estado.produtos.length
+    ? estado.produtos.map(cartaoProduto).join("")
+    : vazio("Nenhum produto no catálogo. Puxe do Assistente de Vendas ou cadastre um.");
+
+  document.getElementById("tabela-produtos").innerHTML = estado.produtos.length ? `
+    <table><thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Estoque</th><th>Origem</th><th></th></tr></thead>
+    <tbody>${estado.produtos.map(p => `
+      <tr><td><strong>${texto(p.nome)}</strong><div class="meta">${texto((p.descricao || "").slice(0, 80))}</div></td>
+        <td>${texto(p.categoria)}</td>
+        <td>${Number(p.preco || 0) > 0 ? reais(p.preco) : "—"}</td>
+        <td>${numero(p.estoque)}</td>
+        <td><span class="etiqueta">${p.origem === "va" ? "assistente de vendas" : "local"}</span></td>
+        <td style="white-space:nowrap">
+          <button class="botao pequeno" data-abrir-produto="${p.id}">Abrir ficha</button>
+          <button class="botao pequeno perigo" data-excluir-produto="${p.id}">Excluir</button>
+        </td></tr>`).join("")}</tbody></table>` : vazio("Nenhum produto cadastrado ainda.");
 }
 
-async function carregarCampanhas() {
-  const dados = await api("/api/campanhas");
-  estado.campanhas = dados.campanhas;
-  document.getElementById("tabela-campanhas").innerHTML = estado.campanhas.length ? `
-    <table><thead><tr><th>Campanha</th><th>Produto</th><th>Objetivo</th><th>Automação</th><th>Status</th></tr></thead>
-    <tbody>${estado.campanhas.map(c => `
-      <tr><td>${texto(c.nome)}</td><td>${texto(c.produto || "—")}</td><td>${texto(c.objetivo)}</td>
-        <td>nível ${texto(c.nivel_automacao)}</td>
-        <td><span class="etiqueta ${c.status === "ativa" ? "ok" : ""}">${texto(c.status)}</span></td></tr>`).join("")}</tbody></table>`
-    : vazio("Nenhuma campanha criada.");
+/* ------------------------------------------------------------ ficha produto */
+function fichaProduto(produto) {
+  estado.produtoFicha = produto ? { ...produto } : null;
+  estado.fotosFicha = produto && Array.isArray(produto.fotos) ? [...produto.fotos] : [];
+  estado.rascunho = produto ? "" : "r" + Date.now().toString(36);
+  const p = estado.produtoFicha || {
+    nome: "", sku: "", tipo: "produto", categoria: "", marca: "", descricao: "",
+    publico: "", preco: 0, preco_promocional: 0, estoque: 0, link_compra: "", sites: "", tags: "",
+  };
+  const sites = (estado.config.sites || []).map(site => {
+    const marcado = String(p.sites || "").split(",").map(s => s.trim()).includes(site);
+    return `<label class="etiqueta-site ${marcado ? "on" : ""}">
+      <input type="checkbox" value="${texto(site)}" ${marcado ? "checked" : ""} data-site> ${texto(site)}</label>`;
+  }).join("");
+
+  modal(produto ? "Ficha do produto" : "Novo produto", `
+    <form id="form-ficha" class="ficha">
+      <div class="fotos-zona" id="zona-fotos">
+        <div class="cabeca-fotos">
+          <b>Fotos do produto</b>
+          <span class="sub">A primeira é a capa do anúncio. Arraste as imagens para cá ou escolha no computador.</span>
+          <input type="file" id="entrada-fotos" accept="image/*" multiple hidden>
+          <button class="botao pequeno" type="button" id="botao-fotos">Escolher fotos</button>
+        </div>
+        <div class="fotos" id="fotos-ficha"></div>
+        <p class="dica" id="dica-fotos">Sem foto o anúncio sai com o fundo da marca. Foto real vende mais.</p>
+      </div>
+
+      <div class="campos">
+        <div class="campo" style="grid-column:1/-1"><label>Nome do produto</label>
+          <input name="nome" value="${texto(p.nome)}" required maxlength="120" placeholder="Produto + marca + o que ele é"></div>
+        <div class="campo"><label>Categoria</label><input name="categoria" value="${texto(p.categoria)}" maxlength="60" placeholder="Capa, áudio, casa…"></div>
+        <div class="campo"><label>Marca</label><input name="marca" value="${texto(p.marca)}" maxlength="60" placeholder="vazio = sem marca"></div>
+        <div class="campo"><label>Código (SKU)</label><input name="sku" value="${texto(p.sku)}" maxlength="40"></div>
+        <div class="campo"><label>Estoque</label><input name="estoque" type="number" min="0" value="${Number(p.estoque || 0)}"></div>
+        <div class="campo"><label>Preço (R$)</label><input name="preco" type="number" step="0.01" min="0" value="${Number(p.preco || 0)}"></div>
+        <div class="campo"><label>Preço de oferta (R$)</label><input name="preco_promocional" type="number" step="0.01" min="0" value="${Number(p.preco_promocional || 0)}"></div>
+        <div class="campo"><label>Link de compra</label><input name="link_compra" value="${texto(p.link_compra)}" placeholder="https://shopee.com.br/..."></div>
+        <div class="campo"><label>Público</label><input name="publico" value="${texto(p.publico)}" maxlength="90" placeholder="quem compra online"></div>
+        <div class="campo" style="grid-column:1/-1"><label>Descrição</label>
+          <textarea name="descricao" rows="3" maxlength="600" placeholder="O que é, para que serve, o que vem na caixa, medidas.">${texto(p.descricao)}</textarea></div>
+        <div class="campo" style="grid-column:1/-1"><label>Onde vai anunciar</label><div class="sites">${sites}</div></div>
+        <div class="campo" style="grid-column:1/-1"><label>Palavras-chave</label>
+          <input name="tags" value="${texto(p.tags)}" placeholder="capa, celular, proteção"></div>
+      </div>
+
+      <div class="acoes-ficha">
+        <button class="botao primario" type="submit">Salvar produto</button>
+        <button class="botao" type="button" id="cancelar-ficha">Cancelar</button>
+        <span class="sub" id="aviso-ficha"></span>
+      </div>
+    </form>`, "860px");
+
+  renderFotosFicha();
+  document.getElementById("botao-fotos").addEventListener("click", () => document.getElementById("entrada-fotos").click());
+  document.getElementById("entrada-fotos").addEventListener("change", evento => enviarFotos(evento.target.files));
+  document.getElementById("cancelar-ficha").addEventListener("click", fecharModal);
+  const zona = document.getElementById("zona-fotos");
+  zona.addEventListener("dragover", evento => { evento.preventDefault(); zona.classList.add("arrastando"); });
+  zona.addEventListener("dragleave", () => zona.classList.remove("arrastando"));
+  zona.addEventListener("drop", evento => {
+    evento.preventDefault();
+    zona.classList.remove("arrastando");
+    enviarFotos(evento.dataTransfer.files);
+  });
+  document.getElementById("form-ficha").addEventListener("submit", salvarFicha);
+}
+
+function renderFotosFicha() {
+  const alvo = document.getElementById("fotos-ficha");
+  if (!alvo) return;
+  alvo.innerHTML = estado.fotosFicha.map((foto, indice) => `
+    <div class="foto-item ${indice === 0 ? "capa" : ""}">
+      <img src="${urlFoto(foto)}" alt="Foto ${indice + 1}">
+      ${indice === 0 ? "<span>capa</span>" : `<button type="button" class="botao pequeno" data-capa="${indice}">capa</button>`}
+      <button type="button" class="remover" data-remover-foto="${indice}" title="Remover">×</button>
+    </div>`).join("") || `<div class="vazio">Nenhuma foto ainda.</div>`;
+  alvo.querySelectorAll("[data-remover-foto]").forEach(botao => {
+    botao.addEventListener("click", () => {
+      estado.fotosFicha.splice(Number(botao.dataset.removerFoto), 1);
+      renderFotosFicha();
+    });
+  });
+  alvo.querySelectorAll("[data-capa]").forEach(botao => {
+    botao.addEventListener("click", () => {
+      const indice = Number(botao.dataset.capa);
+      const [foto] = estado.fotosFicha.splice(indice, 1);
+      estado.fotosFicha.unshift(foto);
+      renderFotosFicha();
+    });
+  });
+}
+
+async function enviarFotos(arquivos) {
+  if (!arquivos || !arquivos.length) return;
+  const produtoId = estado.produtoFicha && estado.produtoFicha.id ? estado.produtoFicha.id : 0;
+  for (const arquivo of arquivos) {
+    if (!arquivo.type.startsWith("image/")) continue;
+    const dados = await new Promise(resolver => {
+      const leitor = new FileReader();
+      leitor.onload = () => resolver(leitor.result);
+      leitor.readAsDataURL(arquivo);
+    });
+    try {
+      const resposta = await api("/api/produtos/foto", {
+        method: "POST",
+        body: JSON.stringify({ dados, nome: arquivo.name, produto_id: produtoId, rascunho: estado.rascunho }),
+      });
+      if (resposta.foto) estado.fotosFicha.push(resposta.foto);
+      if (resposta.token && !produtoId) estado.rascunho = resposta.token;
+    } catch (erro) { aviso(erro.message, "erro"); }
+  }
+  renderFotosFicha();
+}
+
+async function salvarFicha(evento) {
+  evento.preventDefault();
+  const formulario = new FormData(evento.target);
+  const sites = [...evento.target.querySelectorAll("[data-site]")].filter(c => c.checked).map(c => c.value);
+  const corpo = {
+    id: estado.produtoFicha && estado.produtoFicha.id ? estado.produtoFicha.id : 0,
+    nome: formulario.get("nome"),
+    categoria: formulario.get("categoria"),
+    marca: formulario.get("marca"),
+    sku: formulario.get("sku"),
+    tipo: "produto",
+    estoque: formulario.get("estoque"),
+    preco: formulario.get("preco"),
+    preco_promocional: formulario.get("preco_promocional"),
+    link_compra: formulario.get("link_compra"),
+    publico: formulario.get("publico"),
+    descricao: formulario.get("descricao"),
+    tags: formulario.get("tags"),
+    sites,
+    fotos: estado.fotosFicha,
+  };
+  try {
+    await api("/api/produtos", { method: "POST", body: JSON.stringify(corpo) });
+    aviso("Produto salvo.");
+    fecharModal();
+    await carregarProdutos();
+  } catch (erro) { aviso(erro.message, "erro"); }
+}
+
+/* --------------------------------------------------------------- anúncios */
+function montarFormatos() {
+  const formatos = estado.config.formatos || {};
+  document.getElementById("lista-formatos").innerHTML = Object.entries(formatos).map(([chave, dado]) => `
+    <label class="formato">
+      <input type="checkbox" value="${chave}" ${["feed", "story", "carrossel"].includes(chave) ? "checked" : ""}>
+      <span><b>${texto(dado.nome)}</b><small>${dado.largura}×${dado.altura} · ${texto(dado.plataformas)}</small></span>
+    </label>`).join("");
+  document.getElementById("select-canais").innerHTML = (estado.config.canais || [])
+    .map(canal => `<option value="${texto(canal)}">${texto(canal)}</option>`).join("");
+}
+
+function galeria(resultados) {
+  const pecas = [];
+  const coletar = objeto => {
+    if (!objeto) return;
+    if (Array.isArray(objeto)) return objeto.forEach(coletar);
+    if (typeof objeto === "object") {
+      if (objeto.arquivo) pecas.push(objeto);
+      Object.values(objeto).forEach(coletar);
+    }
+  };
+  coletar(resultados);
+  const vistos = new Set();
+  const unicas = pecas.filter(peca => {
+    const chave = peca.arquivo;
+    if (vistos.has(chave)) return false;
+    vistos.add(chave);
+    return true;
+  });
+  if (!unicas.length) return vazio("Nada gerado.");
+  return unicas.map(peca => {
+    const url = urlSaida(peca.arquivo);
+    const video = String(peca.arquivo || "").toLowerCase().endsWith(".mp4");
+    if (!url) return "";
+    return `<figure class="peca">
+      ${video ? `<video src="${url}" controls muted loop></video>`
+              : `<img src="${url}" alt="${texto(peca.nome_formato || peca.formato || "peça")}">`}
+      <figcaption>${texto(peca.nome_formato || peca.formato || "")}${peca.largura ? ` · ${peca.largura}×${peca.altura}` : ""}</figcaption>
+    </figure>`;
+  }).join("");
 }
 
 async function carregarConteudos() {
@@ -252,7 +411,37 @@ async function carregarConteudos() {
           ${c.status !== "aprovado" ? `<button class="botao pequeno ciano" data-aprovar-conteudo="${c.id}">Aprovar</button>` : ""}
         </div>
       </div>`).join("")
-    : vazio("Nada produzido ainda. Use o Estúdio.");
+    : vazio("Nada produzido ainda. Monte um anúncio.");
+}
+
+/* ------------------------------------------------------------ integrações */
+async function carregarIntegracoes() {
+  const dados = await api("/api/integracoes");
+  document.getElementById("lista-integracoes").innerHTML = (dados.pecas || []).map(peca => `
+    <article class="peca-integr ${peca.instalado ? "ok" : ""}">
+      <header><b>${texto(peca.nome)}</b>
+        <span class="etiqueta ${peca.instalado ? "ok" : "alerta"}">${peca.instalado ? "encontrado" : "não encontrado"}</span></header>
+      <p>${texto(peca.papel)}</p>
+      <small>${texto(peca.caminho || "sem pasta no computador")}</small>
+      ${peca.produtos !== undefined ? `<small>${numero(peca.produtos)} produtos no banco</small>` : ""}
+    </article>`).join("");
+  const va = dados.va || {};
+  document.getElementById("va-estado").textContent = va.disponivel
+    ? `Banco encontrado: ${va.caminho} (${va.total} produtos).`
+    : "Banco do Assistente de Vendas não encontrado nesta máquina.";
+}
+
+/* ------------------------------------------------------------------ resto */
+async function carregarCampanhas() {
+  const dados = await api("/api/campanhas");
+  estado.campanhas = dados.campanhas;
+  document.getElementById("tabela-campanhas").innerHTML = estado.campanhas.length ? `
+    <table><thead><tr><th>Campanha</th><th>Produto</th><th>Objetivo</th><th>Automação</th><th>Status</th></tr></thead>
+    <tbody>${estado.campanhas.map(c => `
+      <tr><td>${texto(c.nome)}</td><td>${texto(c.produto || "—")}</td><td>${texto(c.objetivo)}</td>
+        <td>nível ${texto(c.nivel_automacao)}</td>
+        <td><span class="etiqueta ${c.status === "ativa" ? "ok" : ""}">${texto(c.status)}</span></td></tr>`).join("")}</tbody></table>`
+    : vazio("Nenhuma campanha criada.");
 }
 
 async function carregarEstrategias() {
@@ -362,6 +551,7 @@ function trocarSecao(nome) {
   if (nome === "agenda") carregarAgenda().catch(erro => aviso(erro.message, "erro"));
   if (nome === "relatorios") abrirRelatorio("estatistico").catch(() => {});
   if (nome === "motores") carregarMotores().catch(erro => aviso(erro.message, "erro"));
+  if (nome === "integracoes") carregarIntegracoes().catch(erro => aviso(erro.message, "erro"));
 }
 
 async function rodarMotor(identificador, contexto = {}) {
@@ -395,37 +585,54 @@ document.getElementById("botao-retomar").addEventListener("click", async () => {
   carregarPainel();
 });
 
-document.getElementById("form-marketing").addEventListener("submit", async (evento) => {
-  evento.preventDefault();
-  const formulario = evento.target;
-  const consulta = new FormData(formulario);
-  const identificador = formulario.id.value;
-  if (!identificador) { aviso("Escolha um produto no carrossel.", "erro"); return; }
+document.getElementById("botao-novo-produto").addEventListener("click", () => fichaProduto(null));
+
+document.getElementById("botao-importar-va").addEventListener("click", async () => {
   try {
-    await api(`/api/produtos/${identificador}/marketing`, { method: "POST", body: JSON.stringify({
-      slogan: consulta.get("slogan"),
-      cta: consulta.get("cta"),
-      publico: consulta.get("publico"),
-      objetivo: consulta.get("objetivo"),
-      beneficios: consulta.get("beneficios"),
-      plataformas: [...formulario.plataformas.selectedOptions].map(o => o.value),
-      formatos: [...formulario.formatos.selectedOptions].map(o => o.value),
-    }) });
-    aviso("Marketing do produto salvo.");
+    aviso("Lendo o catálogo do Assistente de Vendas…");
+    const resultado = await api("/api/produtos/importar-va", { method: "POST", body: "{}" });
+    if (!resultado.ok) return aviso(resultado.erro || "Não foi possível importar.", "erro");
+    aviso(`${resultado.criados} novos, ${resultado.atualizados} atualizados, ${resultado.fotos} fotos.`);
     await carregarProdutos();
+    await carregarIntegracoes();
   } catch (erro) { aviso(erro.message, "erro"); }
 });
 
-document.getElementById("form-produto-local").addEventListener("submit", async (evento) => {
-  evento.preventDefault();
-  const dados = Object.fromEntries(new FormData(evento.target).entries());
-  try {
-    await api("/api/produtos", { method: "POST", body: JSON.stringify(dados) });
-    evento.target.reset();
-    aviso("Produto local criado.");
-    await carregarProdutos();
-  } catch (erro) { aviso(erro.message, "erro"); }
+document.getElementById("carrossel-voltar").addEventListener("click", () => {
+  document.getElementById("carrossel-produtos").scrollBy({ left: -420, behavior: "smooth" });
 });
+document.getElementById("carrossel-avancar").addEventListener("click", () => {
+  document.getElementById("carrossel-produtos").scrollBy({ left: 420, behavior: "smooth" });
+});
+
+document.getElementById("form-anuncio").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const formulario = new FormData(evento.target);
+  const formatos = [...evento.target.querySelectorAll("#lista-formatos input:checked")].map(c => c.value);
+  const canais = [...document.getElementById("select-canais").selectedOptions].map(o => o.value);
+  if (!formulario.get("produto_id")) return aviso("Escolha o produto.", "erro");
+  if (!formatos.length) return aviso("Escolha pelo menos um formato.", "erro");
+  const alvo = document.getElementById("resultado-anuncio");
+  alvo.innerHTML = `<div class="vazio">Montando as peças…</div>`;
+  try {
+    const resultado = await api("/api/estudio", {
+      method: "POST",
+      body: JSON.stringify({
+        produto_id: formulario.get("produto_id"),
+        formatos,
+        canais,
+        com_imagem: formulario.get("com_imagem") === "on",
+        com_video: formulario.get("com_video") === "on",
+      }),
+    });
+    if (resultado.erro) return aviso(resultado.erro, "erro");
+    alvo.innerHTML = galeria(resultado.resultados) || vazio("Nada gerado.");
+    aviso("Anúncio montado.");
+    await carregarConteudos();
+  } catch (erro) { aviso(erro.message, "erro"); alvo.innerHTML = vazio(erro.message); }
+});
+
+document.getElementById("botao-vitrine").addEventListener("click", () => rodarMotor("M20"));
 
 document.getElementById("form-campanha").addEventListener("submit", async (evento) => {
   evento.preventDefault();
@@ -435,26 +642,6 @@ document.getElementById("form-campanha").addEventListener("submit", async (event
     evento.target.reset();
     aviso("Campanha salva.");
     await carregarCampanhas();
-  } catch (erro) { aviso(erro.message, "erro"); }
-});
-
-document.getElementById("form-estudio").addEventListener("submit", async (evento) => {
-  evento.preventDefault();
-  const formulario = new FormData(evento.target);
-  const tipos = [...evento.target.querySelector('[name="tipos"]').selectedOptions].map(o => o.value);
-  const corpo = {
-    produto_id: formulario.get("produto_id"),
-    tipos: tipos.length ? tipos : ["post"],
-    com_arte: formulario.get("com_arte") === "on",
-    com_video: formulario.get("com_video") === "on",
-  };
-  try {
-    aviso("Gerando materiais…");
-    const resultado = await api("/api/estudio", { method: "POST", body: JSON.stringify(corpo) });
-    const partes = Object.entries(resultado.resultados || {}).map(([chave, valor]) =>
-      `<div class="item-lista"><div><div class="titulo">${texto(chave)}</div><div class="meta">${texto(valor.resumo)}</div></div></div>`).join("");
-    document.getElementById("resultado-estudio").innerHTML = partes || vazio("Nada gerado.");
-    await carregarConteudos();
   } catch (erro) { aviso(erro.message, "erro"); }
 });
 
@@ -485,7 +672,18 @@ document.getElementById("form-config").addEventListener("submit", async (evento)
   } catch (erro) { aviso(erro.message, "erro"); }
 });
 
-document.getElementById("botao-pipeline").addEventListener("click", () => rodarMotor("M22"));
+document.getElementById("form-va").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const dados = new FormData(evento.target);
+  try {
+    await api("/api/config", { method: "POST", body: JSON.stringify({ va_banco: dados.get("va_banco") }) });
+    aviso("Caminho salvo.");
+    await carregarIntegracoes();
+    await carregarProdutos();
+  } catch (erro) { aviso(erro.message, "erro"); }
+});
+
+document.getElementById("botao-pipeline").addEventListener("click", () => rodarMotor("M21"));
 document.getElementById("botao-atualizar-motores").addEventListener("click", () => carregarMotores());
 document.getElementById("botao-agendar").addEventListener("click", async () => {
   await rodarMotor("M08");
@@ -498,20 +696,14 @@ document.querySelectorAll("[data-relatorio]").forEach(botao => {
 });
 
 document.addEventListener("click", async (evento) => {
-  const alvo = evento.target.closest("button");
+  const alvo = evento.target.closest("[data-abrir-produto], [data-rodar-motor], [data-alternar-regra], [data-aprovar-conteudo], [data-ver-conteudo], [data-excluir-produto]");
   if (!alvo) return;
 
-  if (alvo.dataset.rodarMotor) return rodarMotor(alvo.dataset.rodarMotor);
-  if (alvo.id === "botao-sincronizar-va") {
-    try {
-      const resultado = await api("/api/produtos/sincronizar", { method: "POST", body: "{}" });
-      aviso(`VA: ${resultado.total} produto(s) sincronizado(s).`);
-      await carregarProdutos();
-    } catch (erro) { aviso(erro.message, "erro"); }
-    return;
+  if (alvo.dataset.abrirProduto) {
+    const produto = estado.produtos.find(p => String(p.id) === alvo.dataset.abrirProduto);
+    return fichaProduto(produto || null);
   }
-  const cartaoProduto = alvo.closest(".produto-cartao");
-  if (cartaoProduto) return selecionarProduto(cartaoProduto.dataset.produto);
+  if (alvo.dataset.rodarMotor) return rodarMotor(alvo.dataset.rodarMotor);
   if (alvo.dataset.alternarRegra) {
     await api(`/api/regras/${alvo.dataset.alternarRegra}/alternar`, { method: "POST", body: "{}" });
     return carregarRegras();
@@ -526,6 +718,12 @@ document.addEventListener("click", async (evento) => {
     const conteudo = dados.conteudo || {};
     return modal(conteudo.titulo || "Conteúdo", `<pre>${texto(conteudo.corpo || "")}</pre>`);
   }
+  if (alvo.dataset.excluirProduto) {
+    if (!confirm("Excluir este produto do catálogo do Marketron? O Assistente de Vendas não é afetado.")) return;
+    await api(`/api/produtos/${alvo.dataset.excluirProduto}`, { method: "DELETE" });
+    aviso("Produto excluído.");
+    return carregarProdutos();
+  }
 });
 
 document.getElementById("aula-passos").innerHTML = AULAO.map(([titulo, textoPasso], indice) => `
@@ -537,11 +735,13 @@ document.getElementById("aula-passos").innerHTML = AULAO.map(([titulo, textoPass
   try {
     const config = await api("/api/config");
     estado.config = config;
+    estado.formatos = config.formatos || {};
     document.getElementById("versao").textContent = "versão " + config.versao;
     const formulario = document.getElementById("form-config");
     formulario.modo_gratuito.checked = !!config.modo_gratuito;
     formulario.orcamento_mensal.value = config.orcamento_mensal || 0;
     formulario.nivel_automacao.value = config.nivel_automacao || 1;
+    document.getElementById("campo-va-banco").value = config.va_banco || "";
     const acoes = {
       preparar_campanha: "Preparar campanha", suspender_divulgacao: "Suspender divulgação",
       bloquear_publicacao: "Bloquear publicação", testar_alternativa: "Testar alternativa",
@@ -551,11 +751,17 @@ document.getElementById("aula-passos").innerHTML = AULAO.map(([titulo, textoPass
     };
     document.getElementById("select-acao").innerHTML = Object.entries(acoes)
       .map(([valor, rotulo]) => `<option value="${valor}">${rotulo}</option>`).join("");
+    montarFormatos();
+    if (config.va && config.va.disponivel) {
+      document.getElementById("va-estado").textContent =
+        `Banco encontrado: ${config.va.caminho} (${config.va.total} produtos).`;
+    }
   } catch (erro) {
     aviso("Não foi possível ler a configuração: " + erro.message, "erro");
   }
   await Promise.allSettled([carregarPainel(), carregarProdutos(), carregarCampanhas(),
-    carregarConteudos(), carregarRegras(), carregarMotores(), carregarEstrategias()]);
+    carregarConteudos(), carregarRegras(), carregarMotores(), carregarEstrategias(),
+    carregarIntegracoes()]);
   const espera = Math.max(0, 1600 - (Date.now() - inicio));
   setTimeout(() => {
     if (splash) {

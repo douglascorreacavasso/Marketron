@@ -393,8 +393,9 @@ def _data(deslocamento: int) -> str:
 
 
 def _semear_exemplo() -> None:
-    if escalar("SELECT COUNT(*) FROM produtos") > 0:
+    if escalar("SELECT COUNT(*) FROM campanhas") > 0 or config_obter("dados_exemplo", False):
         return
+    config_definir("dados_exemplo", True)
     aleatorio = random.Random(42)
     agora_txt = agora()
 
@@ -414,14 +415,15 @@ def _semear_exemplo() -> None:
          "https://mercadolivre.com.br/", "Mercado Livre,Shopee", "relógio,smart,saúde",
          "Conta passos, mede batimentos e avisa as notificações do celular."),
     ]
+    ids_produtos: list[int] = []
     for nome, sku, categoria, marca, preco, promo, estoque, link, sites, tags, descricao in produtos:
-        inserir(
+        ids_produtos.append(inserir(
             "INSERT INTO produtos (nome, sku, tipo, categoria, marca, descricao, publico, preco,"
             " preco_promocional, estoque, link_compra, sites, tags, fotos, origem, criado_em, atualizado_em)"
             " VALUES (?, ?, 'produto', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'exemplo', ?, ?)",
             (nome, sku, categoria, marca, descricao, "quem compra online",
              preco, promo, estoque, link, sites, tags, agora_txt, agora_txt),
-        )
+        ))
 
     for nome, url, preco in [
         ("Loja de acessórios do centro", "https://shopee.com.br/", 0.0),
@@ -434,8 +436,9 @@ def _semear_exemplo() -> None:
         )
 
     campanhas = [
-        ("Ofertas da semana", 1, "vendas", "ativa", 2, 0.0, _data(5), _data(-9)),
-        ("Kit casa organizada", 3, "vendas", "planejada", 1, 0.0, _data(1), _data(-15)),
+        ("Ofertas da semana", ids_produtos[0], "vendas", "ativa", 2, 0.0, _data(5), _data(-9)),
+        ("Kit casa organizada", ids_produtos[2] if len(ids_produtos) > 2 else ids_produtos[0],
+         "vendas", "planejada", 1, 0.0, _data(1), _data(-15)),
     ]
     for nome, produto_id, objetivo, status, nivel, orcamento, inicio, fim in campanhas:
         inserir(
@@ -458,7 +461,8 @@ def _semear_exemplo() -> None:
         inserir(
             "INSERT INTO leads (contato_id, produto_id, etapa, pontuacao, ultima_interacao, criado_em)"
             " VALUES (?, ?, ?, ?, ?, ?)",
-            (indice + 1, (indice % 4) + 1, ["novo", "contatado", "interessado", "negociando"][indice % 4],
+            (indice + 1, ids_produtos[indice % len(ids_produtos)],
+             ["novo", "contatado", "interessado", "negociando"][indice % 4],
              35 + indice * 9, agora_txt, agora_txt),
         )
 
@@ -591,6 +595,13 @@ def inicializar(com_exemplo: bool = True) -> None:
         conexao.commit()
     _migrar()
     if com_exemplo:
-        _semear_exemplo()
+        try:
+            _semear_exemplo()
+        except sqlite3.Error as erro:
+            # Nunca impedir a abertura do programa por causa de dados de exemplo.
+            try:
+                registrar_evento("alerta", "banco", f"Dados de exemplo não carregados: {erro}")
+            except sqlite3.Error:
+                pass
     from . import produtos as _produtos  # campos de marketing do Marketron
     _produtos.migrar()
