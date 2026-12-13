@@ -17,10 +17,12 @@ if (Test-Path ".venv-build\Scripts\python.exe") {
     $python = ".venv-build\Scripts\python.exe"
 }
 
+Write-Host "Ambiente de build: $python"
 Write-Host "Instalando dependências de build..."
-& $python -m pip install --upgrade pip --quiet
-& $python -m pip install pillow pywebview pyinstaller --quiet
-if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar as dependências." }
+& $python -m pip install --upgrade pip
+& $python -m pip install pillow pywebview pyinstaller
+& $python -c "import PIL, webview, PyInstaller; print('dependencias ok')"
+if ($LASTEXITCODE -ne 0) { throw "Dependências de build indisponíveis neste Python." }
 
 Write-Host "Gerando o executável..."
 $argumentos = @(
