@@ -722,6 +722,44 @@ class Aplicacao:
             return {"ok": True, "formato": formato, "previas": previas}
         return {"ok": True, **previas[0]}
 
+    def previa_roteiro_video(self, dados: dict) -> dict:
+        """Gera somente cartões em memória, com o briefing e a semente do M06."""
+        from ..motores.m05_designer import aplicar_briefing, montar_anuncio
+        from ..motores.m06_videomaker import opcoes_video, roteiro_video, preparar_cena
+        produto = db.um("SELECT * FROM produtos WHERE id = ?", (_numero(dados.get("produto_id")),))
+        if not produto:
+            return {"erro": "Escolha um produto existente."}
+        try:
+            opcoes = opcoes_video(dados)
+            duracao = opcoes["duracao_video"]
+            cenas = opcoes.get("cenas_video") or roteiro_video(duracao)
+            formato = opcoes["formato_video"]
+            produto = dict(produto)
+            produto["fotos_lista"] = _lista(produto.get("fotos"))
+            produto = aplicar_briefing(produto, dados)
+            produtos_cenas = [preparar_cena(produto, cena) for cena in cenas]
+            semente = int(produto["id"] or 1) * 17 + 3
+            quadros = []
+            inicio = 0
+            for indice, (cena, dados_cena) in enumerate(zip(cenas, produtos_cenas)):
+                imagem = montar_anuncio(dados_cena, formato, semente, indice)
+                try:
+                    imagem.thumbnail((480, 720))
+                    with io.BytesIO() as buffer:
+                        imagem.convert("RGB").save(buffer, "JPEG", quality=82)
+                        codigo = base64.b64encode(buffer.getvalue()).decode("ascii")
+                finally:
+                    imagem.close()
+                quadros.append({"imagem": "data:image/jpeg;base64," + codigo,
+                                "inicio": inicio / 10, "duracao": cena["duracao"],
+                                "cena": indice + 1})
+                inicio += round(cena["duracao"] * 10)
+        except (ValueError, OSError) as erro:
+            return {"erro": str(erro)}
+        return {"ok": True, "quadros": quadros, "duracao": duracao,
+                "formato": formato, "movimento": opcoes["movimento_video"],
+                "audio": False}
+
     def estudio(self, dados: dict) -> dict:
         """Monta o anúncio do produto: texto, imagem em cada formato e vídeo."""
         produto_id = _numero(dados.get("produto_id")) or None
@@ -925,6 +963,7 @@ class Aplicacao:
             ("GET", r"/api/aprendizado$", lambda m: self.aprendizado()),
             ("POST", r"/api/estudio$", lambda m: self.estudio(dados)),
             ("POST", r"/api/estudio/previa$", lambda m: self.previa_anuncio(dados)),
+            ("POST", r"/api/estudio/previa-video$", lambda m: self.previa_roteiro_video(dados)),
             ("GET", r"/api/motores$", lambda m: self.listar_motores()),
             ("POST", r"/api/motores/(?P<id>M\d\d)/executar$",
              lambda m: self.executar_motor(m["id"], dados)),

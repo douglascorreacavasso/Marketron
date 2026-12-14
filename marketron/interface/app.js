@@ -716,6 +716,7 @@ let estudioOcupado = false;
 function bloquearEstudio(bloquear) {
   estudioOcupado = bloquear;
   document.getElementById("botao-previa-anuncio").disabled = bloquear;
+  document.getElementById("previa-roteiro-video").disabled = bloquear;
   document.querySelector('#form-anuncio button[type="submit"]').disabled = bloquear;
 }
 
@@ -892,6 +893,115 @@ document.getElementById("lista-cenas-video").addEventListener("click", evento =>
   }
 });
 renderCenasVideo([2,2,2.4].map(duracao => ({duracao, cta: ""})));
+
+function indiceCenaNoTempo(quadros, tempo) {
+  if (!quadros.length) return -1;
+  const t = Math.max(0, tempo);
+  for (let i = 0; i < quadros.length; i++) {
+    if (t < quadros[i].inicio + quadros[i].duracao - 1e-8) return i;
+  }
+  return quadros.length - 1;
+}
+function efeitoPreviaVideo(movimento, tempo, duracao) {
+  const t = Math.max(0, Math.min(duracao, tempo));
+  return {
+    escala: movimento === "zoom" ? 1 + .025 * (1 - Math.cos(2 * Math.PI * t / 3)) / 2 : 1,
+    opacidade: movimento === "fade" ? Math.max(0, Math.min(1, t / .35, (duracao - t) / .35)) : 1,
+  };
+}
+function quadrosPreviaValidos(quadros, duracao) {
+  if (!Array.isArray(quadros) || quadros.length < 2 || quadros.length > 6 || ![6.4,9,15,30].includes(duracao)) return false;
+  let inicio = 0;
+  for (const q of quadros) {
+    if (!q || !Number.isFinite(q.inicio) || Math.abs(q.inicio - inicio) > 1e-6 ||
+        !Number.isFinite(q.duracao) || q.duracao < 1 ||
+        !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(q.imagem || "")) return false;
+    inicio += q.duracao;
+  }
+  return Math.abs(inicio - duracao) < 1e-6;
+}
+
+function abrirPlayerRoteiro(resultado) {
+  const quadros = resultado.quadros, duracao = resultado.duracao;
+  if (!quadrosPreviaValidos(quadros, duracao)) throw new Error("Roteiro de prévia inválido.");
+  modal("Prévia do vídeo — sem áudio", `<div class="player-roteiro" id="player-roteiro"><div class="player-roteiro-palco"><img alt="Cena da propaganda"></div>
+    <div class="player-roteiro-controles"><button type="button" class="botao primario" id="play-roteiro">Reproduzir</button>
+    <button type="button" class="botao" id="reiniciar-roteiro">Reiniciar</button>
+    <span id="tempo-previa-roteiro" aria-live="off"></span></div>
+    <input id="progresso-roteiro" type="range" min="0" max="${duracao}" step="0.1" value="0" aria-label="Posição do vídeo">
+    <div id="navegacao-roteiro" class="player-roteiro-controles"></div>
+    <p class="sub">Simulação silenciosa do roteiro. Os efeitos e a qualidade do MP4 final podem variar. Nada será salvo ou publicado.</p></div>`, "900px");
+  const player = document.getElementById("player-roteiro");
+  const img = player.querySelector("img"), play = player.querySelector("#play-roteiro");
+  const barra = player.querySelector("#progresso-roteiro"), legenda = player.querySelector("#tempo-previa-roteiro");
+  const nav = player.querySelector("#navegacao-roteiro");
+  let tempo = 0, tocando = false, anterior = null, frame = 0, ultima = -1;
+  const botoes = quadros.map((q,i) => {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "botao pequeno"; btn.textContent = "Cena " + (i+1);
+    btn.addEventListener("click", () => { tempo = q.inicio; anterior = null; desenhar(); });
+    nav.appendChild(btn);
+    return btn;
+  });
+  // Pré-carrega os cartões já recebidos para reduzir atrasos nas trocas.
+  const imagens = quadros.map(q => { const i = new Image(); i.src = q.imagem; return i; });
+  function desenhar() {
+    const indice = indiceCenaNoTempo(quadros, tempo);
+    if (indice !== ultima) {
+      img.src = imagens[indice].src;
+      img.alt = "Cena " + (indice+1) + " de " + quadros.length;
+      botoes.forEach((b,i) => b.setAttribute("aria-pressed", String(i === indice)));
+      ultima = indice;
+    }
+    const efeito = efeitoPreviaVideo(resultado.movimento, tempo, duracao);
+    img.style.transform = "scale(" + efeito.escala + ")";
+    img.style.opacity = String(efeito.opacidade);
+    barra.value = String(tempo);
+    legenda.textContent = tempo.toFixed(1) + " / " + duracao.toFixed(1) + " s · Cena " + (indice+1);
+  }
+  function pausar() {
+    tocando = false; anterior = null;
+    cancelAnimationFrame(frame);
+    play.textContent = "Reproduzir";
+  }
+  function tick(agora) {
+    if (!player.isConnected || !tocando) { pausar(); return; }
+    if (anterior !== null) tempo = Math.min(duracao, tempo + (agora - anterior) / 1000);
+    anterior = agora;
+    desenhar();
+    if (tempo >= duracao) { pausar(); return; }
+    frame = requestAnimationFrame(tick);
+  }
+  play.addEventListener("click", () => {
+    if (tocando) return pausar();
+    if (tempo >= duracao) tempo = 0;
+    anterior = null; tocando = true; play.textContent = "Pausar";
+    frame = requestAnimationFrame(tick);
+  });
+  player.querySelector("#reiniciar-roteiro").addEventListener("click", () => { pausar(); tempo = 0; desenhar(); });
+  barra.addEventListener("input", () => { tempo = Number(barra.value); anterior = null; desenhar(); });
+  desenhar();
+}
+document.getElementById("previa-roteiro-video").addEventListener("click", async () => {
+  if (estudioOcupado) return;
+  const form = new FormData(document.getElementById("form-anuncio"));
+  const cenas = cenasVideo(), duracao = Number(form.get("duracao_video"));
+  if (!form.get("produto_id")) return aviso("Escolha um produto.", "erro");
+  if (!roteiroVideoValido(cenas, duracao) || cenas.some(c => c.foto && !fotosProdutoVideo().includes(c.foto))) {
+    return aviso("Revise os tempos e as fotos do roteiro.", "erro");
+  }
+  bloquearEstudio(true);
+  try {
+    const resultado = await api("/api/estudio/previa-video", {method:"POST", body:JSON.stringify({
+      produto_id:form.get("produto_id"), formato_video:form.get("formato_video"),
+      duracao_video:duracao, movimento_video:form.get("movimento_video"), cenas_video:cenas,
+      ...briefingAnuncio(form)
+    })});
+    if (resultado.erro) throw new Error(resultado.erro);
+    abrirPlayerRoteiro(resultado);
+  } catch (erro) { aviso(erro.message,"erro"); }
+  finally { bloquearEstudio(false); }
+});
 
 document.getElementById("form-anuncio").addEventListener("submit", async (evento) => {
   evento.preventDefault();

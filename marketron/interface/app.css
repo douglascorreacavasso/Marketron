@@ -413,3 +413,11 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 .foto-cena-video { grid-column:1/-1; color:var(--texto-fraco); font-size:12px; }
 .foto-cena-video:empty { display:none; }
 .foto-cena-video img { display:block; width:100%; max-width:220px; height:110px; object-fit:contain; background:#10182e; border:1px solid var(--borda); border-radius:8px; }
+
+/* Player temporário de roteiro: palco contido, controles e navegação responsivos. */
+.player-roteiro { display:grid; gap:12px; }
+.player-roteiro-palco { background:#000; overflow:hidden; display:grid; place-items:center; height:min(58vh,560px); }
+.player-roteiro-palco img { max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; }
+.player-roteiro-controles { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.player-roteiro input[type=range] { width:100%; }
+.player-roteiro-controles [aria-pressed=true] { outline:2px solid var(--ciano); }
