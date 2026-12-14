@@ -34,20 +34,22 @@ class Agenda(Motor):
                 )
                 while data.weekday() != dia_semana:
                     data += timedelta(days=1)
-                chave = f"{canal}:{data.isoformat()}:{data.hour}"
+                chave = f"{canal}:{data.date().isoformat()}:{data.hour}"
                 if chave not in ocupados:
                     ocupados.add(chave)
                     return data
         return None
 
     def executar(self, contexto: dict | None = None) -> dict:
-        limite = int(contexto.get("limite") or 6)
+        contexto = contexto or {}
+        limite = max(0, min(100, int(contexto.get("limite", 6))))
         pendentes = db.consultar(
-            "SELECT * FROM conteudos WHERE status IN ('rascunho', 'aprovado') "
-            "ORDER BY id LIMIT ?", (limite,)
+            "SELECT * FROM conteudos c WHERE c.status = 'aprovado' "
+            "AND NOT EXISTS (SELECT 1 FROM publicacoes p WHERE p.conteudo_id = c.id "
+            "AND p.status NOT IN ('cancelado', 'falhou')) ORDER BY c.id LIMIT ?", (limite,)
         )
         if not pendentes:
-            return {"resumo": "Nenhum conteúdo pendente para agendar."}
+            return {"resumo": "Nenhum conteúdo aprovado pendente para agendar."}
 
         ocupados = {
             f"{linha['canal']}:{str(linha['quando'])[:10]}:{str(linha['quando'])[11:13].lstrip('0') or '0'}"
@@ -55,10 +57,12 @@ class Agenda(Motor):
         }
         canais_preferidos = [linha["canal"] for linha in db.consultar(
             "SELECT canal, SUM(cliques) AS c FROM metricas GROUP BY canal ORDER BY c DESC"
-        )]
+        ) if linha["canal"] in config.CANAIS] or list(config.CANAIS)
         agendados = []
         for indice, conteudo in enumerate(pendentes):
-            canal = conteudo["canal"] or canais_preferidos[indice % len(canais_preferidos or config.CANAIS)]
+            canal = conteudo["canal"] or canais_preferidos[indice % len(canais_preferidos)]
+            if canal not in config.CANAIS:
+                continue
             dia_semana = indice % 6  # segunda a sábado
             quando = self._melhor_janela(canal, dia_semana, ocupados)
             if quando is None:

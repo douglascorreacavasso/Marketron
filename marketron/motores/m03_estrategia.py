@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
+from .. import config
 from ..core import db
 from ..core.util import media
 from .base import Motor
@@ -39,6 +40,7 @@ class Estrategia(Motor):
         return int(linha["hora"]) if linha else 20
 
     def executar(self, contexto: dict | None = None) -> dict:
+        contexto = contexto or {}
         produto_id = contexto.get("produto_id")
         produto = db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) if produto_id else db.um(
             "SELECT * FROM produtos ORDER BY id LIMIT 1"
@@ -46,7 +48,19 @@ class Estrategia(Motor):
         if produto is None:
             return {"resumo": "Cadastre um produto antes de planejar."}
 
-        canais = self._desempenho_por_canal()[:4]
+        permitidos = set(config.CANAIS)
+        solicitados = contexto.get("canais")
+        if isinstance(solicitados, str):
+            solicitados = [solicitados]
+        if solicitados:
+            permitidos.intersection_update(solicitados)
+        canais = [c for c in self._desempenho_por_canal()
+                  if c["canal"] in permitidos and float(c["alcance"] or 0) > 0][:4]
+        if not canais:
+            canais = [{"canal": c, "ctr": None} for c in config.CANAIS if c in permitidos][:4]
+        if not canais:
+            return {"resumo": "Nenhum canal válido selecionado.", "plano": []}
+        campanha_id = contexto.get("campanha_id") or None
         formatos = ["Carrossel", "Vídeo curto", "Tutorial", "Artigo educativo", "Stories"]
         inicio = date.today() + timedelta(days=1)
         plano = []
@@ -59,18 +73,17 @@ class Estrategia(Motor):
             formato = formatos[indice % len(formatos)]
             db.inserir(
                 "INSERT INTO agenda (campanha_id, canal, quando, status, criado_em) VALUES (?, ?, ?, 'planejado', ?)",
-                (None, canal["canal"], quando.isoformat(), db.agora()),
+                (campanha_id, canal["canal"], quando.isoformat(), db.agora()),
             )
             plano.append({
                 "data": dia.isoformat(),
                 "hora": f"{quando.hour:02d}:00",
                 "canal": canal["canal"],
                 "formato": formato,
-                "ctr_historico_pct": round(canal["ctr"], 2),
+                "ctr_historico_pct": round(canal["ctr"], 2) if canal["ctr"] is not None else None,
             })
 
         melhor_estrategia = db.um("SELECT * FROM estrategias ORDER BY pontuacao DESC LIMIT 1")
-        campanha_id = contexto.get("campanha_id")
         if campanha_id:
             db.atualizar(
                 "UPDATE campanhas SET status = 'planejada', inicio = ? WHERE id = ?",

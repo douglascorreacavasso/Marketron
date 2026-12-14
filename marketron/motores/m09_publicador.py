@@ -6,7 +6,12 @@ aqui o trabalho é deixar tudo montado e conferido.
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import shutil
 from pathlib import Path
+
+from .. import config
 
 from ..core import db
 from ..core.util import slug
@@ -32,7 +37,7 @@ INSTRUCOES = {
 class Publicador(Motor):
     identificador = "M09"
     nome = "Publicador"
-    responsabilidade = "Distribuição automática de conteúdo."
+    responsabilidade = "Preparação de pacotes de anúncios para CMP ou publicação assistida."
     categoria = "publicacao"
 
     def executar(self, contexto: dict | None = None) -> dict:
@@ -45,6 +50,7 @@ class Publicador(Motor):
             return {"resumo": "Nenhuma publicação na fila."}
 
         pacotes = []
+        falhas = []
         for publicacao in fila:
             pasta = db.config.DIR_SAIDAS / "publicacoes" / f"{publicacao['id']:04d}_{slug(publicacao['titulo'] or 'material')}"
             pasta.mkdir(parents=True, exist_ok=True)
@@ -53,9 +59,13 @@ class Publicador(Motor):
                 INSTRUCOES.get(publicacao["canal"], "Publicar manualmente seguindo as regras da plataforma."),
                 encoding="utf-8",
             )
-            imagem = publicacao["arquivo"]
-            if imagem and Path(imagem).exists() and Path(imagem).suffix.lower() in {".png", ".jpg", ".jpeg"}:
-                (pasta / "imagem.txt").write_text(Path(imagem).name, encoding="utf-8")
+            try:
+                manifest = self._manifesto(publicacao, pasta)
+            except (OSError, ValueError) as erro:
+                falhas.append({"id": publicacao["id"], "erro": str(erro)})
+                db.atualizar("UPDATE publicacoes SET status = 'na_fila', resultado = ? WHERE id = ?",
+                             (f"Pacote incompleto: {erro}", publicacao["id"]))
+                continue
             db.atualizar(
                 "UPDATE publicacoes SET status = 'pronto', resultado = ? WHERE id = ?",
                 (f"Pacote em {pasta}", publicacao["id"]),
@@ -66,10 +76,67 @@ class Publicador(Motor):
                 "quando": publicacao["agendado_para"],
                 "titulo": publicacao["titulo"],
                 "pasta": str(pasta),
+                "manifesto": str(manifest),
                 "instrucao": INSTRUCOES.get(publicacao["canal"], ""),
             })
 
         return {
             "resumo": f"{len(pacotes)} pacotes de publicação prontos para envio assistido.",
             "pacotes": pacotes,
+            "falhas": falhas,
         }
+
+    @staticmethod
+    def _manifesto(publicacao: dict, pasta: Path) -> Path:
+        """Exporta arquivos locais reais; não envia dados nem declara publicação."""
+        manifesto = pasta / "manifesto.json"
+        manifesto.unlink(missing_ok=True)
+        if publicacao["canal"] not in config.CANAIS:
+            raise ValueError("Canal não suportado.")
+        arquivos = []
+        raiz = config.DIR_SAIDAS.resolve()
+        origem = publicacao.get("arquivo")
+        tipo = str(publicacao.get("tipo") or "").lower()
+        if origem:
+            fonte = Path(origem).resolve()
+            if not fonte.is_relative_to(raiz) or not fonte.is_file():
+                raise ValueError("Arquivo ausente ou fora da pasta de saídas.")
+            extensao = fonte.suffix.lower()
+            if extensao not in {".png", ".jpg", ".jpeg", ".webp", ".mp4", ".mov", ".webm",
+                               ".wav", ".mp3", ".ogg", ".txt", ".srt", ".html", ".svg", ".gif"}:
+                raise ValueError("Formato de arquivo não permitido.")
+            if tipo == "video" and extensao not in {".mp4", ".mov", ".webm"}:
+                raise ValueError("Vídeo ainda não renderizado.")
+            destino = pasta / ("material" + extensao)
+            if fonte != destino.resolve():
+                shutil.copyfile(fonte, destino)
+            arquivos.append(destino)
+        elif tipo in {"video", "imagem", "banner", "carrossel", "story", "audio"}:
+            raise ValueError("Material visual ou sonoro ainda não foi produzido.")
+        for nome in ("texto.txt", "instrucoes.txt"):
+            arquivos.append(pasta / nome)
+        itens = []
+        for arquivo in arquivos:
+            digest = hashlib.sha256()
+            with arquivo.open("rb") as entrada:
+                for bloco in iter(lambda: entrada.read(1024 * 1024), b""):
+                    digest.update(bloco)
+            itens.append({"arquivo": arquivo.name, "bytes": arquivo.stat().st_size,
+                          "sha256": digest.hexdigest()})
+        dados = {
+            "versao_contrato": 1,
+            "publicacao_id": publicacao["id"],
+            "conteudo_id": publicacao["conteudo_id"],
+            "canal": publicacao["canal"],
+            "titulo": publicacao.get("titulo"),
+            "agendado_para": publicacao.get("agendado_para"),
+            "estado": "exportado",
+            "chave_idempotencia": f"marketron:{publicacao['id']}",
+            "custo_publicitario": 0,
+            "publicado": False,
+            "arquivos": itens,
+        }
+        temporario = pasta / "manifesto.tmp"
+        temporario.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporario.replace(manifesto)
+        return manifesto

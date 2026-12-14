@@ -1,0 +1,5 @@
+# Rodada de correções — preparação orgânica (13/12/2026)
+
+Base: 61d226fc66d0b6fd6ee61a16cc91acc2822bf66f. Preserva catálogo/carrossel e identidade existentes. M03: seleção de canais válidos, planejamento sem histórico e CTR desconhecido representado por null. M08: só agenda conteúdos aprovados, evita reagendar publicações existentes e corrige chave de ocupação e fallback sem métricas. M09: exporta mídia real e manifesto JSON local com tamanho, hash SHA-256, chave de idempotência e estado exportado; não faz disparo externo nem confirma publicação. Falhas de arquivo permanecem na fila. O contrato é uma proposta de interoperabilidade com CMP; ainda não existe confirmação de consumo pelo CMP. Os hashes verificam transporte, não validade de codec ou conteúdo. Arquivos de fora da pasta de saídas são recusados.
+
+Regressões adicionadas em testes/test_preparacao_organica.py. Executar python -m unittest discover -s testes -v. A execução integral, interface desktop, integração CMP, instaladores e identidade oficial não foram homologados nesta rodada.
