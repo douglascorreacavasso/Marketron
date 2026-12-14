@@ -428,3 +428,12 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 .cena-arrastando { opacity:.5; }
 .cena-drop-antes { box-shadow:inset 0 3px 0 var(--ciano); }
 .cena-drop-depois { box-shadow:inset 0 -3px 0 var(--ciano); }
+
+/* Faixa de narração: onda mono e posição na duração total. */
+.editor-faixa-voz { padding:10px; border:1px solid var(--borda); border-radius:10px; min-width:0; }
+.trilho-voz-video { position:relative; height:70px; background:#111a30; overflow:hidden; border-radius:6px; border:1px solid var(--borda); }
+#faixa-voz-video { position:absolute; top:0; bottom:0; background:#163d49; border:1px solid var(--ciano); min-width:1px; }
+#faixa-voz-video[hidden] { display:none; }
+#faixa-voz-video.faixa-voz-invalida { background:#602c35; border-color:#ff9b8a; }
+#onda-voz-video { display:block; width:100%; height:100%; stroke:#6af0df; }
+#deslizar-voz-video { width:100%; }

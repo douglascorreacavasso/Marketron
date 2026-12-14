@@ -1017,38 +1017,165 @@ function atualizarVolumeTrilhaVideo() {
 volumeTrilhaVideo.addEventListener("input", atualizarVolumeTrilhaVideo);
 atualizarVolumeTrilhaVideo();
 
+/* BEGIN NARRACAO_PCM */
+function analisarWavNarracao(buffer) {
+  const dv = new DataView(buffer);
+  const tag = p => String.fromCharCode(dv.getUint8(p), dv.getUint8(p+1), dv.getUint8(p+2), dv.getUint8(p+3));
+  if (dv.byteLength < 44 || dv.byteLength > 6 * 1024 * 1024 || tag(0) !== "RIFF" || tag(8) !== "WAVE") {
+    throw new Error("Arquivo WAV inválido ou maior que 6 MiB.");
+  }
+  const fim = dv.getUint32(4,true) + 8;
+  if (fim > dv.byteLength || fim < 44) throw new Error("WAV incompleto.");
+  let formato = null, dados = null;
+  for (let p = 12; p + 8 <= fim;) {
+    const nome = tag(p), tamanho = dv.getUint32(p+4,true), inicio = p+8;
+    if (inicio + tamanho > fim) throw new Error("Bloco WAV incompleto.");
+    if (nome === "fmt " && !formato) {
+      if (tamanho < 16) throw new Error("Formato WAV incompleto.");
+      formato = {pcm:dv.getUint16(inicio,true), canais:dv.getUint16(inicio+2,true),
+        taxa:dv.getUint32(inicio+4,true), alinhamento:dv.getUint16(inicio+12,true),
+        bits:dv.getUint16(inicio+14,true)};
+    }
+    if (nome === "data" && !dados) { dados = {inicio, tamanho}; }
+    p = inicio + tamanho + (tamanho % 2);
+    if (formato && dados) break;
+  }
+  if (!formato || !dados || formato.pcm !== 1 || ![1,2].includes(formato.canais) ||
+      formato.taxa !== 44100 || formato.bits !== 16 || formato.alinhamento !== formato.canais*2) {
+    throw new Error("Use WAV PCM de 16 bits, 44.100 Hz, mono ou estéreo.");
+  }
+  const n = dados.tamanho / formato.alinhamento;
+  if (!Number.isInteger(n) || n < 1 || n > 44100*30) throw new Error("A narração deve ter até 30 segundos e conter amostras completas.");
+  const quantidade = Math.min(160,n), picos = [];
+  for (let b=0; b<quantidade; b++) {
+    let pico = 0;
+    for (let i=Math.floor(b*n/quantidade); i<Math.floor((b+1)*n/quantidade); i++) {
+      const p = dados.inicio+i*formato.alinhamento;
+      let amostra = dv.getInt16(p,true);
+      if (formato.canais===2) amostra = (amostra+dv.getInt16(p+2,true))/2;
+      pico = Math.max(pico, Math.abs(amostra)/32768);
+    }
+    picos.push(pico);
+  }
+  return {duracao:n/44100, amostras:n, canais:formato.canais, picos};
+}
+function limiteInicioNarracao(total, amostras) {
+  return Math.max(0, Math.floor((Math.round(total*44100)-amostras)/4410 + 1e-9)/10);
+}
+function narracaoCabe(total, inicio, amostras) {
+  return Number.isFinite(total) && Number.isFinite(inicio) && inicio>=0 && inicio<total &&
+    Math.abs(inicio*10-Math.round(inicio*10))<1e-6 &&
+    Math.round(inicio*44100)+amostras<=Math.round(total*44100);
+}
+/* END NARRACAO_PCM */
 const campoNarracaoVideo = document.getElementById("narracao-video");
 const volumeVozVideo = document.getElementById("volume-voz-video");
+const inicioVozVideo = document.getElementById("inicio-voz-video");
+const reducaoMusicaVideo = document.getElementById("reducao-musica-video");
+const deslizarVozVideo = document.getElementById("deslizar-voz-video");
+let arquivoAnalisado = null, analiseVoz = null, erroVoz = "", carregandoVoz = false, promessaVoz = null;
 volumeVozVideo.addEventListener("input", () => {
   document.getElementById("valor-volume-voz").textContent = volumeVozVideo.value + "%";
 });
-document.getElementById("limpar-narracao-video").addEventListener("click", () => { campoNarracaoVideo.value = ""; });
-const inicioVozVideo = document.getElementById("inicio-voz-video");
-const reducaoMusicaVideo = document.getElementById("reducao-musica-video");
 reducaoMusicaVideo.addEventListener("input", () => {
   document.getElementById("valor-reducao-musica").textContent = reducaoMusicaVideo.value + "%";
 });
-function ajustarInicioVozVideo() {
-  const maximo = Number(document.getElementById("duracao-video").value) - .1;
-  inicioVozVideo.max = maximo.toFixed(1);
-  if (Number(inicioVozVideo.value) > maximo) inicioVozVideo.value = inicioVozVideo.max;
+function atualizarFaixaVoz() {
+  const total = Number(document.getElementById("duracao-video").value);
+  const inicio = Number(inicioVozVideo.value);
+  const status = document.getElementById("status-faixa-voz");
+  const faixa = document.getElementById("faixa-voz-video");
+  const onda = document.getElementById("onda-voz-video");
+  const info = analiseVoz;
+  const maximo = info ? limiteInicioNarracao(total, info.amostras) : Math.max(0,total-.1);
+  inicioVozVideo.max = Math.max(0,total-.1).toFixed(1);
+  deslizarVozVideo.max = maximo.toFixed(1);
+  deslizarVozVideo.value = String(Math.min(maximo,Math.max(0,inicio||0)));
+  deslizarVozVideo.disabled = !info || info.duracao>total;
+  faixa.hidden = !info;
+  onda.replaceChildren();
+  const cabe = !!info && narracaoCabe(total,inicio,info.amostras);
+  status.classList.toggle("roteiro-invalido",!!erroVoz || (!!info && !cabe));
+  if (carregandoVoz) status.textContent = "Analisando WAV…";
+  else if (erroVoz) status.textContent = erroVoz;
+  else if (!info) status.textContent = "Nenhuma narração selecionada.";
+  else {
+    status.textContent = "Voz: " + info.duracao.toFixed(2).replace(".",",") + " s · início " +
+      inicio.toFixed(1).replace(".",",") + " s · fim " + (inicio+info.duracao).toFixed(2).replace(".",",") +
+      " s / vídeo " + total.toFixed(1).replace(".",",") + " s" +
+      (cabe ? "" : " — a narração não cabe; ajuste o início ou a duração.");
+    faixa.style.left = Math.max(0,Math.min(100,(inicio||0)/total*100))+"%";
+    faixa.style.width = Math.max(0,Math.min(100,info.duracao/total*100))+"%";
+    faixa.classList.toggle("faixa-voz-invalida",!cabe);
+    const ns = "http://www.w3.org/2000/svg";
+    const frag = document.createDocumentFragment();
+    const passo = 1000/info.picos.length;
+    info.picos.forEach((p,i) => {
+      const linha = document.createElementNS(ns,"line");
+      linha.setAttribute("x1",String((i+.5)*passo));
+      linha.setAttribute("x2",String((i+.5)*passo));
+      const altura = Math.max(1,p*48);
+      linha.setAttribute("y1",String(50-altura));
+      linha.setAttribute("y2",String(50+altura));
+      linha.setAttribute("stroke-width",String(Math.max(1,passo*.65)));
+      frag.appendChild(linha);
+    });
+    onda.appendChild(frag);
+  }
 }
-document.getElementById("duracao-video").addEventListener("change", ajustarInicioVozVideo);
-ajustarInicioVozVideo();
-async function lerNarracaoVideo() {
+function analisarArquivoVoz(arquivo) {
+  if (!arquivo) return Promise.resolve(null);
+  if (arquivo === arquivoAnalisado && promessaVoz) return promessaVoz;
+  arquivoAnalisado = arquivo;
+  analiseVoz = null; erroVoz = ""; carregandoVoz = true;
+  atualizarFaixaVoz();
+  promessaVoz = (async () => {
+    try {
+      if (!/\.wav$/i.test(arquivo.name) || arquivo.size>6*1024*1024) throw new Error("Selecione um WAV de até 6 MiB.");
+      const info = analisarWavNarracao(await arquivo.arrayBuffer());
+      if (arquivoAnalisado===arquivo) analiseVoz=info;
+      return info;
+    } catch (erro) {
+      if (arquivoAnalisado===arquivo) erroVoz=erro.message;
+      throw erro;
+    } finally {
+      if (arquivoAnalisado===arquivo) { carregandoVoz=false; atualizarFaixaVoz(); }
+    }
+  })();
+  return promessaVoz;
+}
+function limparAnaliseVoz() {
+  arquivoAnalisado=null; promessaVoz=null; analiseVoz=null; erroVoz=""; carregandoVoz=false;
+  atualizarFaixaVoz();
+}
+campoNarracaoVideo.addEventListener("change", () => {
+  if (!campoNarracaoVideo.files[0]) return limparAnaliseVoz();
+  analisarArquivoVoz(campoNarracaoVideo.files[0]).catch(() => {});
+});
+document.getElementById("limpar-narracao-video").addEventListener("click", () => {
+  campoNarracaoVideo.value=""; limparAnaliseVoz();
+});
+inicioVozVideo.addEventListener("input",atualizarFaixaVoz);
+deslizarVozVideo.addEventListener("input",() => {
+  inicioVozVideo.value=deslizarVozVideo.value; atualizarFaixaVoz();
+});
+document.getElementById("duracao-video").addEventListener("change",atualizarFaixaVoz);
+atualizarFaixaVoz();
+async function lerNarracaoVideo(formulario) {
   const arquivo = campoNarracaoVideo.files[0];
   if (!arquivo) return null;
-  if (!/\.wav$/i.test(arquivo.name) || arquivo.size > 6 * 1024 * 1024) {
-    throw new Error("Selecione um WAV de até 6 MiB.");
-  }
-  return new Promise((resolve, reject) => {
+  const info = await analisarArquivoVoz(arquivo);
+  const total = Number(formulario.get("duracao_video"));
+  const inicio = Number(formulario.get("inicio_voz") || 0);
+  if (!narracaoCabe(total,inicio,info.amostras)) throw new Error("A narração não cabe no tempo restante do vídeo.");
+  return new Promise((resolve,reject) => {
     const leitor = new FileReader();
     leitor.onload = () => {
-      const dados = String(leitor.result || "").split(",", 2)[1];
+      const dados = String(leitor.result||"").split(",",2)[1];
       if (!dados) return reject(new Error("Narração vazia."));
-      resolve("data:audio/wav;base64," + dados);
+      resolve("data:audio/wav;base64,"+dados);
     };
-    leitor.onerror = leitor.onabort = () => reject(new Error("Falha ao ler narração."));
+    leitor.onerror=leitor.onabort=()=>reject(new Error("Falha ao ler narração."));
     leitor.readAsDataURL(arquivo);
   });
 }
@@ -1183,7 +1310,7 @@ document.getElementById("previa-roteiro-video").addEventListener("click", async 
       duracao_transicao:Number(form.get("duracao_transicao") || .4), cenas_video:cenas,
       trilha:form.get("trilha") || "sem",
       volume_trilha:Number(form.get("volume_trilha") ?? 100),
-      volume_voz:Number(form.get("volume_voz") ?? 100), narracao_wav:await lerNarracaoVideo(),
+      volume_voz:Number(form.get("volume_voz") ?? 100), narracao_wav:await lerNarracaoVideo(form),
       inicio_voz:Number(form.get("inicio_voz") || 0), reducao_musica:Number(form.get("reducao_musica") ?? 0),
       ...briefingAnuncio(form)
     })});
@@ -1227,7 +1354,7 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
         volume_voz: Number(formulario.get("volume_voz") ?? 100),
         inicio_voz: Number(formulario.get("inicio_voz") || 0),
         reducao_musica: Number(formulario.get("reducao_musica") ?? 0),
-        narracao_wav: formulario.get("com_video") === "on" ? await lerNarracaoVideo() : null,
+        narracao_wav: formulario.get("com_video") === "on" ? await lerNarracaoVideo(formulario) : null,
         formato_video: formulario.get("formato_video") || "story",
         duracao_video: Number(formulario.get("duracao_video") || 6.4),
         movimento_video: formulario.get("movimento_video") || "estatico",
