@@ -1018,7 +1018,8 @@ volumeTrilhaVideo.addEventListener("input", atualizarVolumeTrilhaVideo);
 atualizarVolumeTrilhaVideo();
 
 /* BEGIN NARRACAO_PCM */
-function analisarWavNarracao(buffer) {
+function analisarWavNarracao(buffer, limiteSegundos = 30) {
+  if (![30,60].includes(limiteSegundos)) throw new Error("Limite de áudio inválido.");
   const dv = new DataView(buffer);
   const tag = p => String.fromCharCode(dv.getUint8(p), dv.getUint8(p+1), dv.getUint8(p+2), dv.getUint8(p+3));
   if (dv.byteLength < 44 || dv.byteLength > 6 * 1024 * 1024 || tag(0) !== "RIFF" || tag(8) !== "WAVE") {
@@ -1045,7 +1046,7 @@ function analisarWavNarracao(buffer) {
     throw new Error("Use WAV PCM de 16 bits, 44.100 Hz, mono ou estéreo.");
   }
   const n = dados.tamanho / formato.alinhamento;
-  if (!Number.isInteger(n) || n < 1 || n > 44100*30) throw new Error("A narração deve ter até 30 segundos e conter amostras completas.");
+  if (!Number.isInteger(n) || n < 1 || n > 44100*limiteSegundos) throw new Error("O áudio deve ter até " + limiteSegundos + " segundos e conter amostras completas.");
   const quantidade = Math.min(160,n), picos = [];
   for (let b=0; b<quantidade; b++) {
     let pico = 0;
@@ -1067,6 +1068,12 @@ function narracaoCabe(total, inicio, amostras) {
     Math.abs(inicio*10-Math.round(inicio*10))<1e-6 &&
     Math.round(inicio*44100)+amostras<=Math.round(total*44100);
 }
+function posicaoArrasteVoz(inicio, deslocamentoPx, larguraPx, total, amostras) {
+  if (![inicio,deslocamentoPx,larguraPx,total].every(Number.isFinite) || larguraPx<=0 ||
+      total<=0 || !Number.isInteger(amostras) || amostras<=0 || amostras>Math.round(total*44100)) return null;
+  const maximo = limiteInicioNarracao(total,amostras);
+  return Math.max(0,Math.min(maximo,Math.round((inicio+deslocamentoPx/larguraPx*total)*10)/10));
+}
 /* END NARRACAO_PCM */
 const campoNarracaoVideo = document.getElementById("narracao-video");
 const volumeVozVideo = document.getElementById("volume-voz-video");
@@ -1074,6 +1081,7 @@ const inicioVozVideo = document.getElementById("inicio-voz-video");
 const reducaoMusicaVideo = document.getElementById("reducao-musica-video");
 const deslizarVozVideo = document.getElementById("deslizar-voz-video");
 let arquivoAnalisado = null, analiseVoz = null, erroVoz = "", carregandoVoz = false, promessaVoz = null;
+let ondaRenderizada = null, arrasteVoz = null;
 volumeVozVideo.addEventListener("input", () => {
   document.getElementById("valor-volume-voz").textContent = volumeVozVideo.value + "%";
 });
@@ -1088,12 +1096,13 @@ function atualizarFaixaVoz() {
   const onda = document.getElementById("onda-voz-video");
   const info = analiseVoz;
   const maximo = info ? limiteInicioNarracao(total, info.amostras) : Math.max(0,total-.1);
-  inicioVozVideo.max = Math.max(0,total-.1).toFixed(1);
+  inicioVozVideo.max = maximo.toFixed(1);
   deslizarVozVideo.max = maximo.toFixed(1);
   deslizarVozVideo.value = String(Math.min(maximo,Math.max(0,inicio||0)));
   deslizarVozVideo.disabled = !info || info.duracao>total;
   faixa.hidden = !info;
-  onda.replaceChildren();
+  const redesenharOnda = ondaRenderizada !== info;
+  if (redesenharOnda) { onda.replaceChildren(); ondaRenderizada = info; }
   const cabe = !!info && narracaoCabe(total,inicio,info.amostras);
   status.classList.toggle("roteiro-invalido",!!erroVoz || (!!info && !cabe));
   if (carregandoVoz) status.textContent = "Analisando WAV…";
@@ -1107,6 +1116,7 @@ function atualizarFaixaVoz() {
     faixa.style.left = Math.max(0,Math.min(100,(inicio||0)/total*100))+"%";
     faixa.style.width = Math.max(0,Math.min(100,info.duracao/total*100))+"%";
     faixa.classList.toggle("faixa-voz-invalida",!cabe);
+    if (!redesenharOnda) return;
     const ns = "http://www.w3.org/2000/svg";
     const frag = document.createDocumentFragment();
     const passo = 1000/info.picos.length;
@@ -1126,6 +1136,7 @@ function atualizarFaixaVoz() {
 function analisarArquivoVoz(arquivo) {
   if (!arquivo) return Promise.resolve(null);
   if (arquivo === arquivoAnalisado && promessaVoz) return promessaVoz;
+  finalizarArrasteVoz(null);
   arquivoAnalisado = arquivo;
   analiseVoz = null; erroVoz = ""; carregandoVoz = true;
   atualizarFaixaVoz();
@@ -1145,6 +1156,7 @@ function analisarArquivoVoz(arquivo) {
   return promessaVoz;
 }
 function limparAnaliseVoz() {
+  finalizarArrasteVoz(null);
   arquivoAnalisado=null; promessaVoz=null; analiseVoz=null; erroVoz=""; carregandoVoz=false;
   atualizarFaixaVoz();
 }
@@ -1159,7 +1171,43 @@ inicioVozVideo.addEventListener("input",atualizarFaixaVoz);
 deslizarVozVideo.addEventListener("input",() => {
   inicioVozVideo.value=deslizarVozVideo.value; atualizarFaixaVoz();
 });
-document.getElementById("duracao-video").addEventListener("change",atualizarFaixaVoz);
+const faixaArrastavelVoz = document.getElementById("faixa-voz-video");
+function finalizarArrasteVoz(evento, cancelar = false) {
+  if (!arrasteVoz || (evento && evento.pointerId !== arrasteVoz.id)) return;
+  const anterior = arrasteVoz;
+  arrasteVoz = null;
+  faixaArrastavelVoz.classList.remove("voz-arrastando");
+  if (cancelar && analiseVoz === anterior.info) {
+    inicioVozVideo.value = anterior.valor;
+    atualizarFaixaVoz();
+  }
+  if (faixaArrastavelVoz.hasPointerCapture(anterior.id)) faixaArrastavelVoz.releasePointerCapture(anterior.id);
+}
+faixaArrastavelVoz.addEventListener("pointerdown", evento => {
+  if (evento.button !== 0 || !evento.isPrimary || arrasteVoz || !analiseVoz || estudoVozBloqueado()) return;
+  const total = Number(document.getElementById("duracao-video").value);
+  const largura = faixaArrastavelVoz.parentElement.getBoundingClientRect().width;
+  if (analiseVoz.amostras > Math.round(total*44100) || largura<=0) return;
+  const valor = inicioVozVideo.value;
+  arrasteVoz = {id:evento.pointerId, x:evento.clientX, valor, inicio:Math.min(limiteInicioNarracao(total,analiseVoz.amostras),Math.max(0,Number(valor)||0)),
+    info:analiseVoz, total, largura};
+  faixaArrastavelVoz.setPointerCapture(evento.pointerId);
+  faixaArrastavelVoz.classList.add("voz-arrastando");
+  evento.preventDefault();
+});
+function estudoVozBloqueado() { return estudioOcupado; }
+faixaArrastavelVoz.addEventListener("pointermove", evento => {
+  if (!arrasteVoz || evento.pointerId !== arrasteVoz.id) return;
+  if (analiseVoz !== arrasteVoz.info || Number(document.getElementById("duracao-video").value)!==arrasteVoz.total || estudoVozBloqueado()) {
+    finalizarArrasteVoz(evento); return;
+  }
+  const t = posicaoArrasteVoz(arrasteVoz.inicio,evento.clientX-arrasteVoz.x,arrasteVoz.largura,arrasteVoz.total,arrasteVoz.info.amostras);
+  if (t !== null) { inicioVozVideo.value=String(t); atualizarFaixaVoz(); }
+});
+faixaArrastavelVoz.addEventListener("pointerup",evento=>finalizarArrasteVoz(evento));
+faixaArrastavelVoz.addEventListener("pointercancel",evento=>finalizarArrasteVoz(evento,true));
+faixaArrastavelVoz.addEventListener("lostpointercapture",evento=>finalizarArrasteVoz(evento));
+document.getElementById("duracao-video").addEventListener("change",() => { finalizarArrasteVoz(null); atualizarFaixaVoz(); });
 atualizarFaixaVoz();
 function musicaCabe(inicio, amostras) {
   return Number.isFinite(inicio) && inicio >= 0 && inicio < 60 &&
@@ -1179,7 +1227,7 @@ async function analisarMusicaVideo() {
   if (!arquivo) { statusMusicaVideo.textContent = "Selecione um WAV PCM 16 bits, 44,1 kHz, de até 6 MiB e 60 s."; return; }
   try {
     if (!/\.wav$/i.test(arquivo.name) || arquivo.size > 6*1024*1024) throw new Error("Selecione um WAV de até 6 MiB.");
-    const info = analisarWavNarracao(await arquivo.arrayBuffer());
+    const info = analisarWavNarracao(await arquivo.arrayBuffer(), 60);
     if (!musicaCabe(Number(inicioMusicaVideo.value), info.amostras)) throw new Error("Duração ou ponto de início da música inválido.");
     if (versao === versaoMusicaVideo) statusMusicaVideo.textContent = "Música: " + (info.amostras/44100).toFixed(2) + " s. O trecho será ajustado ao vídeo.";
   } catch (erro) { if (versao === versaoMusicaVideo) statusMusicaVideo.textContent = erro.message; }
@@ -1192,7 +1240,7 @@ async function lerMusicaVideo(formulario) {
   if (formulario.get("trilha") !== "importada") return null;
   const arquivo = campoMusicaVideo.files[0];
   if (!arquivo || !/\.wav$/i.test(arquivo.name) || arquivo.size > 6*1024*1024) throw new Error("Selecione uma trilha WAV de até 6 MiB.");
-  const info = analisarWavNarracao(await arquivo.arrayBuffer());
+  const info = analisarWavNarracao(await arquivo.arrayBuffer(), 60);
   if (!musicaCabe(Number(formulario.get("inicio_musica")), info.amostras)) throw new Error("Revise o início ou a duração da música.");
   return new Promise((resolve,reject) => {
     const leitor = new FileReader();

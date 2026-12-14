@@ -437,3 +437,8 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 #faixa-voz-video.faixa-voz-invalida { background:#602c35; border-color:#ff9b8a; }
 #onda-voz-video { display:block; width:100%; height:100%; stroke:#6af0df; }
 #deslizar-voz-video { width:100%; }
+
+/* Arraste direto da voz, preservando navegação por teclado no slider. */
+#faixa-voz-video { cursor:grab; touch-action:none; user-select:none; }
+#faixa-voz-video.voz-arrastando { cursor:grabbing; outline:2px solid var(--ciano); outline-offset:-2px; }
+#onda-voz-video { pointer-events:none; }

@@ -4,7 +4,7 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 const fonte = fs.readFileSync(path.join(__dirname,"../marketron/interface/app.js"),"utf8");
 const codigo = fonte.split("/* BEGIN NARRACAO_PCM */")[1].split("/* END NARRACAO_PCM */")[0];
-const {analisarWavNarracao,limiteInicioNarracao,narracaoCabe} = new Function(codigo+";return {analisarWavNarracao,limiteInicioNarracao,narracaoCabe};")();
+const {analisarWavNarracao,limiteInicioNarracao,narracaoCabe,posicaoArrasteVoz} = new Function(codigo+";return {analisarWavNarracao,limiteInicioNarracao,narracaoCabe,posicaoArrasteVoz};")();
 function wav(canais=1,taxa=44100,n=4410,opostos=false) {
   const b = new ArrayBuffer(44+n*canais*2), d=new DataView(b);
   const tag=(p,s)=>[...s].forEach((c,i)=>d.setUint8(p+i,c.charCodeAt(0)));
@@ -30,4 +30,17 @@ for(const [total,inicio,n,ok] of [[6.4,6.3,4410,true],[6.4,6.3,4411,false],[9,1.
 }
 assert.equal(limiteInicioNarracao(6.4,4410),6.3);testes++;
 assert.equal(limiteInicioNarracao(6.4,4411),6.2);testes++;
+const longo = wav(1,44100,44100*45);
+assert.throws(()=>analisarWavNarracao(longo));testes++;
+assert.equal(analisarWavNarracao(longo,60).duracao,45);testes++;
+assert.equal(analisarWavNarracao(wav(1,44100,44100*60),60).duracao,60);testes++;
+assert.throws(()=>analisarWavNarracao(wav(1,44100,44100*60+1),60));testes++;
+assert.throws(()=>analisarWavNarracao(wav(),90));testes++;
+for (const [inicio,dx,w,total,n,esperado] of [
+  [0,100,1000,10,44100,1],[2,-500,1000,10,44100,0],
+  [2,999,1000,10,44100,9],[0,14,1000,10,44100,.1],
+  [0,100,0,10,44100,null],[0,100,1000,6.4,44100*7,null],
+  [0,1000,1000,6.4,4411,6.2],[0,NaN,1000,10,44100,null],
+  [0,100,1000,6.4,44100*6.4,0]
+]) { assert.equal(posicaoArrasteVoz(inicio,dx,w,total,n),esperado);testes++; }
 console.log(testes+" verificações aprovadas");
