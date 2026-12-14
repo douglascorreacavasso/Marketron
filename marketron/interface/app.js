@@ -658,9 +658,12 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
         com_imagem: formulario.get("com_imagem") === "on",
         com_video: formulario.get("com_video") === "on",
         trilha: formulario.get("trilha") || "sem",
+        estilo_anuncio: formulario.get("estilo_anuncio") || "neon",
+        variantes: Number(formulario.get("variantes") || 1),
+        exibir_preco: formulario.get("exibir_preco") === "on",
       }),
     });
-    if (resultado.erro) return aviso(resultado.erro, "erro");
+    if (resultado.erro) { alvo.innerHTML = vazio(resultado.erro); return aviso(resultado.erro, "erro"); }
     alvo.innerHTML = galeria(resultado.resultados) || vazio("Nada gerado.");
     const avisos = resultado.avisos || [];
     if (avisos.length) {

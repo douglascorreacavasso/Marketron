@@ -693,12 +693,20 @@ class Aplicacao:
         trilha = dados.get("trilha") or "sem"
         if trilha != "sem" and trilha not in ESTILOS:
             return {"erro": "Escolha uma trilha disponível."}
-        formatos = [chave for chave in _lista(dados.get("formatos"))
-                    if chave in config.FORMATOS_ANUNCIO] or ["feed"]
+        from ..motores.m05_designer import ESTILOS_ANUNCIO
+        estilo_anuncio = dados.get("estilo_anuncio") or "neon"
+        if not isinstance(estilo_anuncio, str) or estilo_anuncio not in ESTILOS_ANUNCIO:
+            return {"erro": "Escolha um estilo de anúncio disponível."}
+        variantes = _numero(dados.get("variantes", 1))
+        if variantes not in (1, 2, 3):
+            return {"erro": "Escolha de 1 a 3 variantes."}
+        formatos = list(dict.fromkeys(chave for chave in _lista(dados.get("formatos"))
+                    if chave in config.FORMATOS_ANUNCIO)) or ["feed"]
         canais = _lista(dados.get("canais")) or None
         contexto = {"produto_id": produto_id, "formatos": formatos,
                     "tipos": ["post"], "canais": canais, "quantidade": 1,
-                    "trilha": trilha}
+                    "trilha": trilha, "estilo_anuncio": estilo_anuncio,
+                    "variantes": variantes, "exibir_preco": dados.get("exibir_preco", True) is not False}
         resultados = {}
         redator = obter("M04")
         designer = obter("M05")

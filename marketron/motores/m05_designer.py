@@ -24,7 +24,16 @@ LARGURAS = {chave: (dado["largura"], dado["altura"]) for chave, dado in config.F
 LARGURAS.setdefault("banner", (1200, 628))
 LARGURAS.setdefault("story", (1080, 1920))
 
-CHAMADAS = ["Compre aqui", "Aproveite a oferta", "Peça o seu", "Link na bio"]
+# Paletas de campanha independentes da interface e sem imagens externas.
+ESTILOS_ANUNCIO = {
+    "neon": {"fundo": "#05060F", "fim": "#101B39", "painel": "#10182E",
+             "texto": "#F2F6FF", "destaque": "#22E5FF", "botao": "#164DB8"},
+    "clean": {"fundo": "#F7F8FA", "fim": "#DDE5EC", "painel": "#FFFFFF",
+              "texto": "#182538", "destaque": "#145B72", "botao": "#145B72"},
+    "premium": {"fundo": "#17151A", "fim": "#332735", "painel": "#241E28",
+                "texto": "#FFF7E6", "destaque": "#EACB85", "botao": "#685025"},
+}
+CHAMADAS = ["Saiba mais", "Veja os detalhes", "Conheça o produto"]
 
 
 def _fonte(tamanho: int, negrito: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -133,13 +142,17 @@ def _preco_do_produto(produto: dict) -> tuple[float, float]:
     return (promo or preco), preco
 
 
-def _foto_do_produto(produto: dict) -> Image.Image | None:
-    for foto in produto.get("fotos_lista") or []:
+def _foto_do_produto(produto: dict, variante: int = 0) -> Image.Image | None:
+    fotos = list(produto.get("fotos_lista") or [])
+    if fotos:
+        deslocamento = variante % len(fotos)
+        fotos = fotos[deslocamento:] + fotos[:deslocamento]
+    for foto in fotos:
         arquivo = (config.DIR_FOTOS / str(foto)).resolve()
         if arquivo.is_relative_to(config.DIR_FOTOS.resolve()) and arquivo.is_file():
             try:
                 with Image.open(arquivo) as entrada:
-                    return ImageOps.exif_transpose(entrada).convert("RGB")
+                    return ImageOps.exif_transpose(entrada).convert("RGBA")
             except (OSError, ValueError):
                 continue
     return None
@@ -162,112 +175,123 @@ def _selo(desenho: ImageDraw.ImageDraw, x: int, y: int, texto: str, cor: str,
     return largura, altura
 
 
+def _texto_limitado(desenho, texto: str, fonte, largura: int, max_linhas: int) -> list[str]:
+    """Quebra inclusive palavras longas, com reticência dentro da caixa."""
+    linhas, atual = [], ""
+    for palavra in str(texto or "").split():
+        teste = (atual + " " + palavra).strip()
+        if desenho.textlength(teste, font=fonte) <= largura:
+            atual = teste
+            continue
+        if atual:
+            linhas.append(atual)
+            atual = ""
+        for letra in palavra:
+            if atual and desenho.textlength(atual + letra, font=fonte) > largura:
+                linhas.append(atual)
+                atual = ""
+            atual += letra
+    if atual:
+        linhas.append(atual)
+    if len(linhas) > max_linhas:
+        linhas = linhas[:max_linhas]
+        ultima = linhas[-1]
+        while ultima and desenho.textlength(ultima + "…", font=fonte) > largura:
+            ultima = ultima[:-1]
+        linhas[-1] = ultima + "…"
+    return linhas
+
+
+def _bloco(desenho, caixa, texto: str, tamanho: int, cor: str, max_linhas: int = 2,
+           negrito: bool = True) -> None:
+    """Ajusta o texto às duas dimensões do retângulo, sem invadir outra camada."""
+    x, y, direita, baixo = caixa
+    largura, altura = direita - x, baixo - y
+    if largura <= 0 or altura <= 0 or not texto:
+        return
+    for pontos in range(max(12, tamanho), 11, -1):
+        fonte = _fonte(pontos, negrito)
+        linhas = _texto_limitado(desenho, texto, fonte, largura, max_linhas)
+        caixas = [desenho.textbbox((0, 0), l, font=fonte) for l in linhas]
+        if not caixas:
+            return
+        alturas = [b[3] - b[1] for b in caixas]
+        espaco = max(3, pontos // 5)
+        if (sum(alturas) + espaco * (len(linhas) - 1) <= altura
+                and all(b[2] - b[0] <= largura for b in caixas)):
+            for linha, b, medida in zip(linhas, caixas, alturas):
+                desenho.text((x - b[0], y - b[1]), linha, font=fonte, fill=cor)
+                y += medida + espaco
+            return
+
+
 def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0) -> Image.Image:
-    """Monta uma peça de anúncio no formato pedido."""
+    """Composição de foto, texto e CTA em regiões distintas e reproduzíveis."""
     largura, altura = LARGURAS.get(formato, (1080, 1080))
-    formato_info = config.FORMATOS_ANUNCIO.get(formato, {"nome": formato})
-    foto = _foto_do_produto(produto)
-    if foto is not None:
-        fundo = _recortar_preencher(foto, (largura, altura)).filter(ImageFilter.GaussianBlur(38))
-        fundo = Image.blend(fundo, Image.new("RGB", (largura, altura), config.PALETA["fundo"]), 0.55)
-        imagem = _brilhos(fundo, semente + variante)
-    else:
-        imagem = _brilhos(_gradiente((largura, altura), config.PALETA["fundo"],
-                                     config.PALETA["fundo_2"]), semente + variante)
-
+    estilo = produto.get("estilo_anuncio") or "neon"
+    cores = ESTILOS_ANUNCIO.get(estilo, ESTILOS_ANUNCIO["neon"])
+    foto = _foto_do_produto(produto, variante)
+    imagem = _gradiente((largura, altura), cores["fundo"], cores["fim"])
+    if estilo == "neon":
+        imagem = _brilhos(imagem, semente + variante)
     desenho = ImageDraw.Draw(imagem)
-    margem = int(min(largura, altura) * 0.07)
-    largura_util = largura - margem * 2
-    preco, preco_antigo = _preco_do_produto(produto)
-    tem_promo = preco_antigo > preco > 0
+    unidade = min(largura, altura)
+    margem = int(unidade * .065)
+    # Margem adicional no topo/rodapé vertical: área útil para sobreposições da interface.
+    topo = int(altura * .12) if formato == "story" else margem
+    chao = int(altura * .83) if formato == "story" else altura - margem
     horizontal = largura / altura > 1.3
-
-    # área da foto: à direita no formato largo, no alto nos demais
     if horizontal:
-        area_foto = (int(largura * 0.52), margem, largura - margem, altura - margem)
+        painel = (margem, topo, int(largura * .49), chao)
+        area_foto = (int(largura * .53), topo, largura - margem, chao)
+    elif foto is not None:
+        corte = topo + int((chao - topo) * .50)
+        area_foto = (margem, topo, largura - margem, corte - margem // 3)
+        painel = (margem, corte, largura - margem, chao)
     else:
-        altura_foto = int(altura * (0.46 if formato == "story" else 0.5))
-        area_foto = (margem, int(altura * 0.14), largura - margem, int(altura * 0.14) + altura_foto)
-
-    if foto is not None:
-        encaixada = _caber(foto, (area_foto[2] - area_foto[0], area_foto[3] - area_foto[1]))
-        mascara = Image.new("L", encaixada.size, 0)
-        ImageDraw.Draw(mascara).rounded_rectangle(
-            [0, 0, encaixada.width - 1, encaixada.height - 1],
-            radius=int(min(encaixada.size) * 0.05), fill=255,
-        )
-        mascara = ImageChops.multiply(mascara, encaixada.getchannel("A"))
-        imagem.paste(encaixada, (area_foto[0], area_foto[1]), mascara)
-        desenho = ImageDraw.Draw(imagem)
-
-    # nome da loja no topo
-    loja = _marca_loja(produto)
-    fonte_loja = _fonte(max(20, int(min(largura, altura) * 0.032)), True)
-    desenho.text((margem, margem - int(fonte_loja.size * 0.6)), loja.upper(),
-                 font=fonte_loja, fill=config.PALETA["ciano"])
-
-    if tem_promo and preco_antigo > 0:
-        desconto = round((1 - preco / preco_antigo) * 100)
-        if desconto >= 5:
-            _selo(desenho, largura - margem - int(largura * 0.24), margem - int(fonte_loja.size * 0.9),
-                  f"-{desconto}%", config.PALETA["magenta"], max(18, int(min(largura, altura) * 0.03)))
-
-    # textos empilhados de baixo para cima, para nunca se sobreporem
-    if horizontal:
-        x_texto = margem
-        largura_texto = int(largura * 0.46)
-        chao = altura - margem
-    else:
-        x_texto = margem
-        largura_texto = largura_util
-        chao = altura - margem
-
-    fonte_cta = _fonte(max(20, int(min(largura, altura) * 0.036)), True)
-    chamada = (CHAMADAS[variante % len(CHAMADAS)] if formato != "carrossel"
-               else ["Compre aqui", "Veja os detalhes", "Aproveite hoje"][variante % 3])
-    largura_cta = int(desenho.textlength(chamada, font=fonte_cta)) + int(fonte_cta.size * 2.4)
-    altura_cta = int(fonte_cta.size * 2.3)
-    y_cta = chao - altura_cta
-
-    fonte_preco = _fonte(max(30, int(min(largura, altura) * 0.075)), True)
-    fonte_antigo = _fonte(max(18, int(fonte_preco.size * 0.46)))
-    altura_preco = int(fonte_preco.size * 1.2)
-    y_preco = y_cta - 18 - altura_preco
-    y_antigo = y_preco - int(fonte_antigo.size * 1.35) if tem_promo else y_preco
-    if tem_promo:
-        desenho.text((x_texto, y_antigo), _reais(preco_antigo), font=fonte_antigo,
-                     fill=config.PALETA["texto_fraco"])
-        meio = y_antigo + int(fonte_antigo.size * 0.55)
-        largura_risco = desenho.textlength(_reais(preco_antigo), font=fonte_antigo)
-        desenho.line([(x_texto, meio), (x_texto + largura_risco, meio)],
-                     fill=config.PALETA["erro"], width=3)
-
-    fonte_nome = _fonte(max(26, int(min(largura, altura) * 0.05)), True)
-    altura_nome = int(fonte_nome.size * 1.25)
-    nome = (produto.get("nome") or "Produto").strip()
-    todas_as_linhas = _quebrar_por_pixels(desenho, nome, fonte_nome, largura_texto)
-    linhas_nome = todas_as_linhas[:2]
-    if len(todas_as_linhas) > 2:
-        linhas_nome[1] = linhas_nome[1].rstrip(" .,;") + "…"
-    y_nome = y_antigo - 14 - altura_nome * len(linhas_nome)
-    for indice, linha in enumerate(linhas_nome):
-        desenho.text((x_texto, y_nome + indice * altura_nome), linha, font=fonte_nome,
-                     fill=config.PALETA["texto"])
-
-    desenho.rounded_rectangle([x_texto, y_cta, x_texto + largura_cta, y_cta + altura_cta],
-                              radius=altura_cta // 2, fill=config.PALETA["azul"])
-    desenho.text((x_texto + int(fonte_cta.size * 1.2), y_cta + int(fonte_cta.size * 0.58)),
-                 chamada, font=fonte_cta, fill="#FFFFFF")
-    desenho.text((x_texto, y_preco),
-                 _reais(preco) if preco > 0 else "Sob consulta",
-                 font=fonte_preco, fill=config.PALETA["ciano"])
-
-    # rodapé: site de compra (o link completo vai no texto do anúncio)
-    if produto.get("sites"):
-        rodape = "Compre em " + str(produto["sites"]).split(",")[0]
-        fonte_rodape = _fonte(max(16, int(min(largura, altura) * 0.024)))
-        desenho.text((x_texto, altura - margem + int(fonte_rodape.size * 0.2)), rodape,
-                     font=fonte_rodape, fill=config.PALETA["texto_fraco"])
+        painel = (margem, topo, largura - margem, chao)
+        area_foto = None
+    if foto is not None and area_foto:
+        x, y, r, b = area_foto
+        desenho.rounded_rectangle(area_foto, radius=max(8, margem // 3), fill=cores["painel"])
+        encaixe = _caber(foto, (r - x, b - y))
+        imagem.paste(encaixe, (x, y), encaixe.getchannel("A"))
+    desenho.rounded_rectangle(painel, radius=max(8, margem // 3), fill=cores["painel"])
+    x, y, r, b = painel
+    folga = max(12, margem // 3)
+    x += folga
+    r -= folga
+    y += folga
+    b -= folga
+    area = b - y
+    preco, antigo = _preco_do_produto(produto)
+    exibir_preco = produto.get("exibir_preco", True)
+    chamada = CHAMADAS[variante % len(CHAMADAS)]
+    # Não sugerir oferta quando não há desconto válido.
+    if preco > 0 and antigo > preco:
+        chamada = "Confira a oferta"
+    marca = str(produto.get("marca") or "").strip()
+    if marca.lower() in ("genérico", "generico", "sem marca", "semmarca", "n/a"):
+        marca = ""
+    if marca:
+        _bloco(desenho, (x, y, r, y + int(area * .16)), marca, int(unidade * .034),
+               cores["destaque"], 1)
+    _bloco(desenho, (x, y + int(area * .19), r, y + int(area * .48)),
+           str(produto.get("nome") or "Produto"), int(unidade * .052), cores["texto"], 2)
+    if exibir_preco:
+        valor = _reais(preco) if preco > 0 else "Sob consulta"
+        if antigo > preco > 0:
+            valor = _reais(preco) + " | Antes: " + _reais(antigo)
+        _bloco(desenho, (x, y + int(area * .51), r, y + int(area * .72)),
+               valor, int(unidade * .052), cores["destaque"], 2)
+    elif produto.get("descricao"):
+        _bloco(desenho, (x, y + int(area * .51), r, y + int(area * .72)),
+               str(produto["descricao"]), int(unidade * .032), cores["texto"], 2, False)
+    botao = (x, y + int(area * .77), r, b)
+    desenho.rounded_rectangle(botao, radius=max(8, folga // 2), fill=cores["botao"])
+    bx, by, br, bb = botao
+    _bloco(desenho, (bx + folga, by + folga // 2, br - folga, bb - folga // 3),
+           chamada, int(unidade * .034), "#FFFFFF", 1)
     return imagem
 
 
@@ -295,6 +319,12 @@ class Designer(Motor):
         from ..core.servidor import _lista
 
         produto["fotos_lista"] = _lista(produto.get("fotos"))
+        estilo = contexto.get("estilo_anuncio") or "neon"
+        if estilo not in ESTILOS_ANUNCIO:
+            raise ValueError("Estilo de anúncio inválido.")
+        produto["estilo_anuncio"] = estilo
+        produto["exibir_preco"] = contexto.get("exibir_preco", True) is not False
+        quantidade = max(1, min(3, int(contexto.get("variantes") or 1)))
         formatos = [chave for chave in (contexto.get("formatos") or ["feed", "story"])
                     if chave in config.FORMATOS_ANUNCIO]
         semente = int(produto["id"] or 1) * 13 + 7
@@ -304,14 +334,15 @@ class Designer(Motor):
 
         pecas: list[dict] = []
         for formato in formatos:
-            cartoes = 3 if formato == "carrossel" else 1
+            cartoes = 3 if formato == "carrossel" else quantidade
             for indice in range(1, cartoes + 1):
                 imagem = montar_anuncio(produto, formato, semente, indice - 1)
                 arquivo = self._salvar(imagem, produto, formato, pasta, indice)
                 largura, altura = LARGURAS[formato]
                 pecas.append({"arquivo": arquivo, "formato": formato,
                               "nome_formato": config.FORMATOS_ANUNCIO[formato]["nome"],
-                              "largura": largura, "altura": altura})
+                              "largura": largura, "altura": altura,
+                              "estilo": estilo, "variante": indice})
 
         # Cada formato tem seu próprio rascunho. Nunca substituir a mídia
         # de um conteúdo aprovado ou de um anúncio de outra campanha.

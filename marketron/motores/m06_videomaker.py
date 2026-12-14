@@ -15,7 +15,7 @@ from .. import config
 from ..core import db
 from ..core.util import slug
 from .base import Motor
-from .m05_designer import montar_anuncio
+from .m05_designer import ESTILOS_ANUNCIO, montar_anuncio
 from .audio_local import ESTILOS, criar_trilha
 
 
@@ -55,6 +55,11 @@ class Videomaker(Motor):
         from ..core.servidor import _lista
 
         produto["fotos_lista"] = _lista(produto.get("fotos"))
+        estilo_anuncio = contexto.get("estilo_anuncio") or "neon"
+        if estilo_anuncio not in ESTILOS_ANUNCIO:
+            raise ValueError("Estilo de anúncio inválido.")
+        produto["estilo_anuncio"] = estilo_anuncio
+        produto["exibir_preco"] = contexto.get("exibir_preco", True) is not False
         pasta = (config.DIR_SAIDAS / "anuncios" / f"{slug(produto['nome'])}_{produto['id']}"
                  / f"video_{uuid.uuid4().hex}")
         pasta.mkdir(parents=True, exist_ok=False)
