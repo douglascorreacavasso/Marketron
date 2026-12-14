@@ -1017,6 +1017,30 @@ function atualizarVolumeTrilhaVideo() {
 volumeTrilhaVideo.addEventListener("input", atualizarVolumeTrilhaVideo);
 atualizarVolumeTrilhaVideo();
 
+const campoNarracaoVideo = document.getElementById("narracao-video");
+const volumeVozVideo = document.getElementById("volume-voz-video");
+volumeVozVideo.addEventListener("input", () => {
+  document.getElementById("valor-volume-voz").textContent = volumeVozVideo.value + "%";
+});
+document.getElementById("limpar-narracao-video").addEventListener("click", () => { campoNarracaoVideo.value = ""; });
+async function lerNarracaoVideo() {
+  const arquivo = campoNarracaoVideo.files[0];
+  if (!arquivo) return null;
+  if (!/\.wav$/i.test(arquivo.name) || arquivo.size > 6 * 1024 * 1024) {
+    throw new Error("Selecione um WAV de até 6 MiB.");
+  }
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onload = () => {
+      const dados = String(leitor.result || "").split(",", 2)[1];
+      if (!dados) return reject(new Error("Narração vazia."));
+      resolve("data:audio/wav;base64," + dados);
+    };
+    leitor.onerror = leitor.onabort = () => reject(new Error("Falha ao ler narração."));
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
 function abrirPlayerRoteiro(resultado) {
   const quadros = resultado.quadros, duracao = resultado.duracao;
   if (!quadrosPreviaValidos(quadros, duracao)) throw new Error("Roteiro de prévia inválido.");
@@ -1030,7 +1054,7 @@ function abrirPlayerRoteiro(resultado) {
     <div class="player-roteiro-controles" ${temAudio ? "" : "hidden"}><label for="volume-roteiro">Volume de escuta</label><input id="volume-roteiro" type="range" min="0" max="1" step="0.05" value="1"><button type="button" class="botao pequeno" id="mudo-roteiro">Silenciar</button></div>
     <input id="progresso-roteiro" type="range" min="0" max="${duracao}" step="0.1" value="0" aria-label="Posição do vídeo">
     <div id="navegacao-roteiro" class="player-roteiro-controles"></div>
-    <p class="sub">Simulação do roteiro ${temAudio ? "com a trilha instrumental a " + numero(resultado.volume_trilha ?? 100) + "%" : "sem áudio"}. Os efeitos e a qualidade do MP4 final podem variar. Nada será salvo ou publicado.</p></div>`, "900px");
+    <p class="sub">Simulação do roteiro ${temAudio ? (resultado.narracao ? "com narração e mixagem de áudio" : "com a trilha instrumental a " + numero(resultado.volume_trilha ?? 100) + "%") : "sem áudio"}. Os efeitos e a qualidade do MP4 final podem variar. Nada será salvo ou publicado.</p></div>`, "900px");
   const player = document.getElementById("player-roteiro");
   const img = player.querySelector("img"), play = player.querySelector("#play-roteiro");
   const barra = player.querySelector("#progresso-roteiro"), legenda = player.querySelector("#tempo-previa-roteiro");
@@ -1147,6 +1171,7 @@ document.getElementById("previa-roteiro-video").addEventListener("click", async 
       duracao_transicao:Number(form.get("duracao_transicao") || .4), cenas_video:cenas,
       trilha:form.get("trilha") || "sem",
       volume_trilha:Number(form.get("volume_trilha") ?? 100),
+      volume_voz:Number(form.get("volume_voz") ?? 100), narracao_wav:await lerNarracaoVideo(),
       ...briefingAnuncio(form)
     })});
     if (resultado.erro) throw new Error(resultado.erro);
@@ -1186,6 +1211,8 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
         com_video: formulario.get("com_video") === "on",
         trilha: formulario.get("trilha") || "sem",
         volume_trilha: Number(formulario.get("volume_trilha") ?? 100),
+        volume_voz: Number(formulario.get("volume_voz") ?? 100),
+        narracao_wav: formulario.get("com_video") === "on" ? await lerNarracaoVideo() : null,
         formato_video: formulario.get("formato_video") || "story",
         duracao_video: Number(formulario.get("duracao_video") || 6.4),
         movimento_video: formulario.get("movimento_video") || "estatico",

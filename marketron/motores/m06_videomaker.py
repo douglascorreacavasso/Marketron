@@ -18,7 +18,8 @@ from ..core import db
 from ..core.util import slug
 from .base import Motor
 from .m05_designer import aplicar_briefing, montar_anuncio
-from .audio_local import ESTILOS, criar_trilha, validar_volume
+from .audio_local import ESTILOS, validar_volume
+from .audio_mix import ler_narracao, mixar_audio
 
 FORMATOS_VIDEO = {"story": "vertical", "horizontal": "horizontal"}
 DURACOES_VIDEO = (6.4, 9, 15, 30)
@@ -178,6 +179,9 @@ class Videomaker(Motor):
         volume = opcoes.get("volume_trilha", 100)
         if not isinstance(estilo, str) or (estilo != "sem" and estilo not in ESTILOS):
             raise ValueError("Escolha uma trilha disponível.")
+        volume_voz = validar_volume(contexto.get("volume_voz", 100))
+        narracao = ler_narracao(contexto.get("narracao_wav"), duracao)
+        audio = mixar_audio(estilo, duracao, volume, narracao, volume_voz)
         produto_id = contexto.get("produto_id")
         produto = db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) if produto_id else db.um(
             "SELECT * FROM produtos ORDER BY id LIMIT 1"
@@ -218,10 +222,13 @@ class Videomaker(Motor):
             "movimento": movimento, "transicao": transicao,
             "duracao_transicao": tempo_transicao if transicao != "corte" else 0,
             "trilha": estilo, "volume_trilha": volume if estilo != "sem" else 0,
+            "narracao": narracao is not None, "volume_voz": volume_voz if narracao is not None else 0,
             "cenas": metadados,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
 
-        trilha = criar_trilha(pasta / "trilha.wav", estilo, duracao=duracao, volume=volume) if estilo != "sem" else None
+        trilha = pasta / "trilha.wav" if audio is not None else None
+        if trilha is not None:
+            trilha.write_bytes(audio)
         ffmpeg = _achar_ffmpeg()
         video: str | None = None
         erro_render = "FFmpeg não encontrado."
@@ -278,14 +285,16 @@ class Videomaker(Motor):
                 "trilha": str(trilha) if trilha else None,
                 "estilo_trilha": estilo,
                 "audio_no_video": bool(video and trilha),
-                "volume_trilha": volume if trilha else 0,
+                "volume_trilha": volume if estilo != "sem" else 0,
+                "narracao": narracao is not None,
+                "volume_voz": volume_voz if narracao is not None else 0,
                 "opcoes_video": opcoes,
                 "pecas": ([{"arquivo": video, "formato": formato, "nome_formato": f"Vídeo {orientacao}",
                             "largura": largura, "altura": altura, "duracao": duracao,
                             "conteudo_id": conteudo_id}] if video else
                           [{"arquivo": str(q), "formato": formato, "nome_formato": f"Storyboard — cena {i + 1} ({duracoes[i]:g} s)",
                             "largura": largura, "altura": altura} for i, q in enumerate(quadros)])
-                         + ([{"arquivo": str(trilha), "formato": "audio", "nome_formato": "Trilha instrumental"}] if trilha else []),
+                         + ([{"arquivo": str(trilha), "formato": "audio", "nome_formato": "Áudio mixado" if narracao is not None else "Trilha instrumental"}] if trilha else []),
                 "quadros": [str(quadro) for quadro in quadros],
                 "roteiro": metadados,
                 "arquivo_roteiro": str(arquivo_roteiro),

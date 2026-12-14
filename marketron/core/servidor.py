@@ -726,7 +726,8 @@ class Aplicacao:
         """Gera cartões e trilha opcional em memória, com o briefing do M06."""
         from ..motores.m05_designer import aplicar_briefing, montar_anuncio
         from ..motores.m06_videomaker import opcoes_video, roteiro_video, preparar_cena
-        from ..motores.audio_local import ESTILOS, trilha_em_memoria
+        from ..motores.audio_local import ESTILOS, validar_volume
+        from ..motores.audio_mix import ler_narracao, mixar_audio
         estilo_trilha = dados.get("trilha") or "sem"
         if not isinstance(estilo_trilha, str) or (estilo_trilha != "sem" and estilo_trilha not in ESTILOS):
             return {"erro": "Escolha uma trilha disponível."}
@@ -737,6 +738,8 @@ class Aplicacao:
             opcoes = opcoes_video(dados)
             duracao = opcoes["duracao_video"]
             cenas = opcoes.get("cenas_video") or roteiro_video(duracao)
+            volume_voz = validar_volume(dados.get("volume_voz", 100))
+            narracao = ler_narracao(dados.get("narracao_wav"), duracao)
             formato = opcoes["formato_video"]
             produto = dict(produto)
             produto["fotos_lista"] = _lista(produto.get("fotos"))
@@ -758,10 +761,8 @@ class Aplicacao:
                                 "inicio": inicio / 10, "duracao": cena["duracao"],
                                 "cena": indice + 1})
                 inicio += round(cena["duracao"] * 10)
-            trilha = None
-            if estilo_trilha != "sem":
-                wav = trilha_em_memoria(estilo_trilha, duracao, volume=opcoes.get("volume_trilha", 100))
-                trilha = "data:audio/wav;base64," + base64.b64encode(wav).decode("ascii")
+            wav = mixar_audio(estilo_trilha, duracao, opcoes.get("volume_trilha", 100), narracao, volume_voz)
+            trilha = "data:audio/wav;base64," + base64.b64encode(wav).decode("ascii") if wav is not None else None
         except (ValueError, OSError) as erro:
             return {"erro": str(erro)}
         return {"ok": True, "quadros": quadros, "duracao": duracao,
@@ -770,14 +771,16 @@ class Aplicacao:
                 "duracao_transicao": opcoes.get("duracao_transicao", 0.4),
                 "audio": bool(trilha), "trilha_audio": trilha,
                 "estilo_trilha": estilo_trilha,
-                "volume_trilha": opcoes.get("volume_trilha", 100) if trilha else 0}
+                "volume_trilha": opcoes.get("volume_trilha", 100) if estilo_trilha != "sem" else 0,
+                "narracao": narracao is not None, "volume_voz": volume_voz if narracao is not None else 0}
 
     def estudio(self, dados: dict) -> dict:
         """Monta o anúncio do produto: texto, imagem em cada formato e vídeo."""
         produto_id = _numero(dados.get("produto_id")) or None
         if not produto_id or not db.um("SELECT id FROM produtos WHERE id = ?", (produto_id,)):
             return {"erro": "Escolha um produto existente do anúncio."}
-        from ..motores.audio_local import ESTILOS
+        from ..motores.audio_local import ESTILOS, validar_volume
+        from ..motores.audio_mix import ler_narracao
         trilha = dados.get("trilha") or "sem"
         if not isinstance(trilha, str) or (trilha != "sem" and trilha not in ESTILOS):
             return {"erro": "Escolha uma trilha disponível."}
@@ -785,6 +788,9 @@ class Aplicacao:
         from ..motores.m06_videomaker import opcoes_video
         try:
             video_opcoes = opcoes_video(dados) if dados.get("com_video") else {}
+            if video_opcoes:
+                validar_volume(dados.get("volume_voz", 100))
+                ler_narracao(dados.get("narracao_wav"), video_opcoes["duracao_video"])
             briefing = aplicar_briefing(db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) or {}, dados)
         except ValueError as erro:
             return {"erro": str(erro)}
@@ -807,7 +813,8 @@ class Aplicacao:
         if designer and dados.get("com_imagem", True):
             resultados["imagens"] = designer.rodar(contexto)
         if videomaker and dados.get("com_video"):
-            resultados["video"] = videomaker.rodar(contexto)
+            resultados["video"] = videomaker.rodar({**contexto,
+                "narracao_wav": dados.get("narracao_wav"), "volume_voz": dados.get("volume_voz", 100)})
         avisos = []
         for nome, resultado in resultados.items():
             if resultado.get("status") != "ok":
