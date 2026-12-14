@@ -1161,6 +1161,50 @@ deslizarVozVideo.addEventListener("input",() => {
 });
 document.getElementById("duracao-video").addEventListener("change",atualizarFaixaVoz);
 atualizarFaixaVoz();
+function musicaCabe(inicio, amostras) {
+  return Number.isFinite(inicio) && inicio >= 0 && inicio < 60 &&
+    Number.isInteger(amostras) && amostras > 0 && amostras <= 60*44100 &&
+    Math.round(inicio*44100) < amostras;
+}
+const campoMusicaVideo = document.getElementById("musica-video");
+const estiloMusicaVideo = document.getElementById("estilo-trilha");
+const inicioMusicaVideo = document.getElementById("inicio-musica-video");
+const statusMusicaVideo = document.getElementById("status-musica-video");
+let versaoMusicaVideo = 0;
+function atualizarPainelMusica() {
+  document.getElementById("painel-musica-importada").hidden = estiloMusicaVideo.value !== "importada";
+}
+async function analisarMusicaVideo() {
+  const versao = ++versaoMusicaVideo, arquivo = campoMusicaVideo.files[0];
+  if (!arquivo) { statusMusicaVideo.textContent = "Selecione um WAV PCM 16 bits, 44,1 kHz, de até 6 MiB e 60 s."; return; }
+  try {
+    if (!/\.wav$/i.test(arquivo.name) || arquivo.size > 6*1024*1024) throw new Error("Selecione um WAV de até 6 MiB.");
+    const info = analisarWavNarracao(await arquivo.arrayBuffer());
+    if (!musicaCabe(Number(inicioMusicaVideo.value), info.amostras)) throw new Error("Duração ou ponto de início da música inválido.");
+    if (versao === versaoMusicaVideo) statusMusicaVideo.textContent = "Música: " + (info.amostras/44100).toFixed(2) + " s. O trecho será ajustado ao vídeo.";
+  } catch (erro) { if (versao === versaoMusicaVideo) statusMusicaVideo.textContent = erro.message; }
+}
+estiloMusicaVideo.addEventListener("change", atualizarPainelMusica);
+campoMusicaVideo.addEventListener("change", analisarMusicaVideo);
+inicioMusicaVideo.addEventListener("change", analisarMusicaVideo);
+atualizarPainelMusica();
+async function lerMusicaVideo(formulario) {
+  if (formulario.get("trilha") !== "importada") return null;
+  const arquivo = campoMusicaVideo.files[0];
+  if (!arquivo || !/\.wav$/i.test(arquivo.name) || arquivo.size > 6*1024*1024) throw new Error("Selecione uma trilha WAV de até 6 MiB.");
+  const info = analisarWavNarracao(await arquivo.arrayBuffer());
+  if (!musicaCabe(Number(formulario.get("inicio_musica")), info.amostras)) throw new Error("Revise o início ou a duração da música.");
+  return new Promise((resolve,reject) => {
+    const leitor = new FileReader();
+    leitor.onload = () => {
+      const dados = String(leitor.result||"").split(",",2)[1];
+      if (!dados) return reject(new Error("Música vazia."));
+      resolve("data:audio/wav;base64,"+dados);
+    };
+    leitor.onerror=leitor.onabort=()=>reject(new Error("Falha ao ler música."));
+    leitor.readAsDataURL(arquivo);
+  });
+}
 async function lerNarracaoVideo(formulario) {
   const arquivo = campoNarracaoVideo.files[0];
   if (!arquivo) return null;
@@ -1309,6 +1353,7 @@ document.getElementById("previa-roteiro-video").addEventListener("click", async 
       transicao_video:form.get("transicao_video") || "corte",
       duracao_transicao:Number(form.get("duracao_transicao") || .4), cenas_video:cenas,
       trilha:form.get("trilha") || "sem",
+      musica_wav:await lerMusicaVideo(form), inicio_musica:Number(form.get("inicio_musica") || 0),
       volume_trilha:Number(form.get("volume_trilha") ?? 100),
       volume_voz:Number(form.get("volume_voz") ?? 100), narracao_wav:await lerNarracaoVideo(form),
       inicio_voz:Number(form.get("inicio_voz") || 0), reducao_musica:Number(form.get("reducao_musica") ?? 0),
@@ -1350,6 +1395,8 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
         com_imagem: formulario.get("com_imagem") === "on",
         com_video: formulario.get("com_video") === "on",
         trilha: formulario.get("trilha") || "sem",
+        musica_wav: formulario.get("com_video") === "on" ? await lerMusicaVideo(formulario) : null,
+        inicio_musica: Number(formulario.get("inicio_musica") || 0),
         volume_trilha: Number(formulario.get("volume_trilha") ?? 100),
         volume_voz: Number(formulario.get("volume_voz") ?? 100),
         inicio_voz: Number(formulario.get("inicio_voz") || 0),

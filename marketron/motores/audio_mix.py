@@ -52,6 +52,33 @@ def ler_narracao(referencia, duracao: float) -> array | None:
     return _ler_pcm(bruto, duracao)
 
 
+def ler_musica_importada(referencia, estilo: str, inicio: float = 0) -> array | None:
+    """Importa WAV autorizado, sem caminhos externos; valida ponto de corte."""
+    if estilo != "importada":
+        return None
+    if type(inicio) not in (int, float) or not math.isfinite(inicio) or inicio < 0 or inicio >= 60:
+        raise ValueError("Início da música inválido.")
+    pcm = ler_narracao(referencia, 60)
+    if pcm is None:
+        raise ValueError("Selecione a trilha musical WAV.")
+    if round(inicio * TAXA) >= len(pcm):
+        raise ValueError("O início da música está fora do arquivo.")
+    return pcm[round(inicio * TAXA):]
+
+
+def ajustar_musica(pcm: array, duracao: float, volume: int) -> array:
+    """Recorta ou completa com silêncio, com rampas curtas contra estalos."""
+    n = round(TAXA * duracao)
+    ganho = validar_volume(volume) / 100
+    trecho = min(n, len(pcm))
+    rampa = max(1, min(round(.1 * TAXA), trecho // 2))
+    saida = array("h", (round(pcm[i] * ganho *
+        min(1, i / rampa, (trecho - 1 - i) / rampa))
+        for i in range(trecho)))
+    saida.extend(array("h", [0]) * (n - trecho))
+    return saida
+
+
 def opcoes_narracao(contexto: dict, duracao: float) -> dict:
     inicio = contexto.get("inicio_voz", 0)
     reducao = contexto.get("reducao_musica", 0)
@@ -97,18 +124,24 @@ def misturar_pcm(musica: array, narracao: array, inicio_amostra: int,
 
 def mixar_audio(estilo: str, duracao: float, volume_trilha: int = 100,
                 narracao: array | None = None, volume_voz: int = 100,
-                inicio_voz: float = 0, reducao_musica: int = 0) -> bytes | None:
+                inicio_voz: float = 0, reducao_musica: int = 0,
+                musica_importada: array | None = None) -> bytes | None:
     opcoes = opcoes_narracao({"inicio_voz": inicio_voz, "reducao_musica": reducao_musica}, duracao)
     inicio_amostra = round(opcoes["inicio_voz"] * TAXA)
     ganho = validar_volume(volume_voz) / 100
     validar_volume(volume_trilha)
-    if narracao is None:
-        return None if estilo == "sem" else trilha_em_memoria(estilo, duracao, volume_trilha)
     n = round(TAXA * duracao)
-    if inicio_amostra + len(narracao) > n:
+    if estilo == "importada":
+        if musica_importada is None:
+            raise ValueError("Selecione a trilha musical WAV.")
+        musica = ajustar_musica(musica_importada, duracao, volume_trilha)
+    elif narracao is None:
+        return None if estilo == "sem" else trilha_em_memoria(estilo, duracao, volume_trilha)
+    else:
+        musica = _ler_pcm(trilha_em_memoria(estilo, duracao, volume_trilha), duracao) if estilo != "sem" else array("h", [0]) * n
+    if narracao is not None and inicio_amostra + len(narracao) > n:
         raise ValueError("A narração deve caber na duração do vídeo.")
-    musica = _ler_pcm(trilha_em_memoria(estilo, duracao, volume_trilha), duracao) if estilo != "sem" else array("h", [0]) * n
-    mistura = misturar_pcm(musica, narracao, inicio_amostra, ganho, reducao_musica)
+    mistura = misturar_pcm(musica, narracao, inicio_amostra, ganho, reducao_musica) if narracao is not None else musica
     pico = max((abs(v) for v in mistura), default=0)
     escala = min(1, 32767 / pico) if pico else 1
     pcm = array("h", (round(v * escala) for v in mistura))

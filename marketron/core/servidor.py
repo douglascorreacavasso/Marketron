@@ -727,9 +727,9 @@ class Aplicacao:
         from ..motores.m05_designer import aplicar_briefing, montar_anuncio
         from ..motores.m06_videomaker import opcoes_video, roteiro_video, preparar_cena
         from ..motores.audio_local import ESTILOS, validar_volume
-        from ..motores.audio_mix import ler_narracao, mixar_audio, opcoes_narracao
+        from ..motores.audio_mix import ler_narracao, mixar_audio, opcoes_narracao, ler_musica_importada
         estilo_trilha = dados.get("trilha") or "sem"
-        if not isinstance(estilo_trilha, str) or (estilo_trilha != "sem" and estilo_trilha not in ESTILOS):
+        if not isinstance(estilo_trilha, str) or (estilo_trilha not in ("sem", "importada") and estilo_trilha not in ESTILOS):
             return {"erro": "Escolha uma trilha disponível."}
         produto = db.um("SELECT * FROM produtos WHERE id = ?", (_numero(dados.get("produto_id")),))
         if not produto:
@@ -762,7 +762,9 @@ class Aplicacao:
                                 "inicio": inicio / 10, "duracao": cena["duracao"],
                                 "cena": indice + 1})
                 inicio += round(cena["duracao"] * 10)
-            wav = mixar_audio(estilo_trilha, duracao, opcoes.get("volume_trilha", 100), narracao, volume_voz, **voz_opcoes)
+            musica = ler_musica_importada(dados.get("musica_wav"), estilo_trilha, dados.get("inicio_musica", 0))
+            wav = mixar_audio(estilo_trilha, duracao, opcoes.get("volume_trilha", 100),
+                              narracao, volume_voz, musica_importada=musica, **voz_opcoes)
             trilha = "data:audio/wav;base64," + base64.b64encode(wav).decode("ascii") if wav is not None else None
         except (ValueError, OSError) as erro:
             return {"erro": str(erro)}
@@ -782,9 +784,9 @@ class Aplicacao:
         if not produto_id or not db.um("SELECT id FROM produtos WHERE id = ?", (produto_id,)):
             return {"erro": "Escolha um produto existente do anúncio."}
         from ..motores.audio_local import ESTILOS, validar_volume
-        from ..motores.audio_mix import ler_narracao, opcoes_narracao
+        from ..motores.audio_mix import ler_narracao, opcoes_narracao, ler_musica_importada
         trilha = dados.get("trilha") or "sem"
-        if not isinstance(trilha, str) or (trilha != "sem" and trilha not in ESTILOS):
+        if not isinstance(trilha, str) or (trilha not in ("sem", "importada") and trilha not in ESTILOS):
             return {"erro": "Escolha uma trilha disponível."}
         from ..motores.m05_designer import aplicar_briefing
         from ..motores.m06_videomaker import opcoes_video
@@ -794,6 +796,7 @@ class Aplicacao:
                 validar_volume(dados.get("volume_voz", 100))
                 voz_opcoes = opcoes_narracao(dados, video_opcoes["duracao_video"])
                 ler_narracao(dados.get("narracao_wav"), video_opcoes["duracao_video"] - voz_opcoes["inicio_voz"])
+                ler_musica_importada(dados.get("musica_wav"), trilha, dados.get("inicio_musica", 0))
             briefing = aplicar_briefing(db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) or {}, dados)
         except ValueError as erro:
             return {"erro": str(erro)}
@@ -818,6 +821,7 @@ class Aplicacao:
         if videomaker and dados.get("com_video"):
             resultados["video"] = videomaker.rodar({**contexto,
                 "narracao_wav": dados.get("narracao_wav"), "volume_voz": dados.get("volume_voz", 100),
+                "musica_wav": dados.get("musica_wav"), "inicio_musica": dados.get("inicio_musica", 0),
                 **voz_opcoes})
         avisos = []
         for nome, resultado in resultados.items():
@@ -1060,7 +1064,13 @@ class Manipulador(BaseHTTPRequestHandler):
 
     def do_POST(self):  # noqa: N802
         caminho = urllib.parse.urlparse(self.path).path
-        tamanho = int(self.headers.get("Content-Length") or 0)
+        try:
+            tamanho = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self._json(400, {"erro": "Tamanho de requisição inválido."})
+        if not 0 <= tamanho <= 40 * 1024 * 1024:
+            self.close_connection = True
+            return self._json(413, {"erro": "Requisição excede o limite de 40 MiB."})
         bruto = self.rfile.read(tamanho) if tamanho else b"{}"
         try:
             dados = json.loads(bruto or b"{}")

@@ -237,7 +237,15 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
                 <option value="sem">Sem áudio</option>
                 <option value="suave">Instrumental suave</option>
                 <option value="dinamica">Instrumental dinâmica</option>
+                <option value="importada">Importar música WAV</option>
               </select>
+              <div id="painel-musica-importada" hidden>
+                <label for="musica-video">Trilha musical própria ou autorizada</label>
+                <input type="file" id="musica-video" accept=".wav,audio/wav">
+                <label for="inicio-musica-video">Começar a música a partir de (segundos no arquivo)</label>
+                <input type="number" id="inicio-musica-video" name="inicio_musica" min="0" max="59.9" step="0.1" value="0">
+                <p class="sub" id="status-musica-video" role="status">WAV PCM 16 bits, 44,1 kHz, mono ou estéreo, até 6 MiB e 60 s. A música é recortada ou completada com silêncio; a voz permanece independente.</p>
+              </div>
               <label for="volume-trilha-video">Volume da trilha na exportação: <output id="valor-volume-trilha" for="volume-trilha-video">100%</output></label>
               <input type="range" name="volume_trilha" id="volume-trilha-video" min="0" max="100" step="1" value="100">
               <p class="sub">Ajusta o volume da música no WAV, na prévia e no MP4. O volume do player é somente para escuta. Trilhas sintetizadas pelo próprio Marketron, sem IA ou serviços externos.</p>
