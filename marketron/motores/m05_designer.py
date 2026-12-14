@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import random
+import re
 import uuid
 from pathlib import Path
 
@@ -32,9 +33,55 @@ ESTILOS_ANUNCIO = {
               "texto": "#182538", "destaque": "#145B72", "botao": "#145B72"},
     "premium": {"fundo": "#17151A", "fim": "#332735", "painel": "#241E28",
                 "texto": "#FFF7E6", "destaque": "#EACB85", "botao": "#685025"},
+    "natural": {"fundo": "#E5EDE0", "fim": "#C5D8C4", "painel": "#F8FAF5",
+                "texto": "#203B2E", "destaque": "#286347", "botao": "#286347"},
+    "varejo": {"fundo": "#FFF0D5", "fim": "#FFD0B5", "painel": "#FFFFFF",
+               "texto": "#34211B", "destaque": "#A33B16", "botao": "#A33B16"},
+    "servicos": {"fundo": "#DBE6F5", "fim": "#B7CBDF", "painel": "#FFFFFF",
+                 "texto": "#14283D", "destaque": "#1D5279", "botao": "#1D5279"},
 }
 CHAMADAS = ["Saiba mais", "Veja os detalhes", "Conheça o produto"]
 COMPOSICOES = ("equilibrada", "foto", "texto")
+
+
+def _luminancia(cor: str) -> float:
+    canais = [int(cor[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in canais]
+    return sum(v * peso for v, peso in zip(linear, (.2126, .7152, .0722)))
+
+
+def _contraste(a: str, b: str) -> float:
+    claro, escuro = sorted((_luminancia(a), _luminancia(b)), reverse=True)
+    return (claro + .05) / (escuro + .05)
+
+
+def _texto_contraste(fundo: str) -> str:
+    return max(("#000000", "#FFFFFF"), key=lambda cor: _contraste(cor, fundo))
+
+
+def validar_paleta(paleta) -> dict:
+    """Somente duas cores hexadecimais; não aceita CSS, caminhos ou campos arbitrários."""
+    if paleta is None or paleta == {}:
+        return {}
+    if not isinstance(paleta, dict) or set(paleta) != {"fundo", "destaque"}:
+        raise ValueError("Paleta: informe fundo e destaque.")
+    if any(not isinstance(v, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", v)
+           for v in paleta.values()):
+        raise ValueError("Cores devem usar o formato #RRGGBB.")
+    return {k: v.upper() for k, v in paleta.items()}
+
+
+def cores_anuncio(produto: dict) -> dict:
+    estilo = produto.get("estilo_anuncio") or "neon"
+    cores = dict(ESTILOS_ANUNCIO.get(estilo, ESTILOS_ANUNCIO["neon"]))
+    personalizada = validar_paleta(produto.get("paleta_anuncio"))
+    if personalizada:
+        fundo, destaque = personalizada["fundo"], personalizada["destaque"]
+        texto = _texto_contraste(fundo)
+        cores.update(fundo=fundo, fim=fundo, painel=fundo, texto=texto, botao=destaque,
+                     destaque=destaque if _contraste(destaque, fundo) >= 4.5 else texto)
+    cores["texto_botao"] = _texto_contraste(cores["botao"])
+    return cores
 
 
 def aplicar_briefing(produto: dict, contexto: dict) -> dict:
@@ -47,7 +94,8 @@ def aplicar_briefing(produto: dict, contexto: dict) -> dict:
     if not isinstance(composicao, str) or composicao not in COMPOSICOES:
         raise ValueError("Composição de anúncio inválida.")
     novo.update(estilo_anuncio=estilo, composicao=composicao,
-                exibir_preco=contexto.get("exibir_preco", True) is not False)
+                exibir_preco=contexto.get("exibir_preco", True) is not False,
+                paleta_anuncio=validar_paleta(contexto.get("paleta_anuncio")))
     for campo, limite in (("slogan", 100), ("cta", 60)):
         valor = contexto.get(campo, novo.get(campo) or "")
         if not isinstance(valor, str) or len(valor) > limite:
@@ -249,10 +297,10 @@ def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0)
     """Composição de foto, texto e CTA em regiões distintas e reproduzíveis."""
     largura, altura = LARGURAS.get(formato, (1080, 1080))
     estilo = produto.get("estilo_anuncio") or "neon"
-    cores = ESTILOS_ANUNCIO.get(estilo, ESTILOS_ANUNCIO["neon"])
+    cores = cores_anuncio(produto)
     foto = _foto_do_produto(produto, variante)
     imagem = _gradiente((largura, altura), cores["fundo"], cores["fim"])
-    if estilo == "neon":
+    if estilo == "neon" and not produto.get("paleta_anuncio"):
         imagem = _brilhos(imagem, semente + variante)
     desenho = ImageDraw.Draw(imagem)
     unidade = min(largura, altura)
@@ -316,7 +364,7 @@ def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0)
     desenho.rounded_rectangle(botao, radius=max(8, folga // 2), fill=cores["botao"])
     bx, by, br, bb = botao
     _bloco(desenho, (bx + folga, by + folga // 2, br - folga, bb - folga // 3),
-           chamada, int(unidade * .034), "#FFFFFF", 1)
+           chamada, int(unidade * .034), cores["texto_botao"], 1)
     return imagem
 
 

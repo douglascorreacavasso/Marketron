@@ -646,8 +646,70 @@ function briefingAnuncio(formulario) {
     slogan: formulario.get("slogan") || "",
     cta: formulario.get("cta") || "",
     exibir_preco: formulario.get("exibir_preco") === "on",
+    paleta_anuncio: formulario.get("paleta_personalizada") === "on"
+      ? {fundo: formulario.get("cor_fundo"), destaque: formulario.get("cor_destaque")} : {},
   };
 }
+
+const CHAVE_MODELOS_ANUNCIO = "marketron.modelos.anuncio.v1";
+function modelosAnuncio() {
+  try {
+    const dados = JSON.parse(localStorage.getItem(CHAVE_MODELOS_ANUNCIO) || "[]");
+    return Array.isArray(dados) ? dados.filter(m => m && typeof m.nome === "string" && m.briefing && typeof m.briefing === "object").slice(0, 50) : [];
+  } catch (erro) { return []; }
+}
+function atualizarModelosAnuncio(selecionado = "") {
+  const lista = document.getElementById("lista-modelos-anuncio");
+  lista.replaceChildren(new Option("Escolha um modelo", ""));
+  for (const modelo of modelosAnuncio()) lista.add(new Option(modelo.nome, modelo.nome));
+  lista.value = selecionado;
+}
+function persistirModelosAnuncio(modelos) {
+  try { localStorage.setItem(CHAVE_MODELOS_ANUNCIO, JSON.stringify(modelos)); return true; }
+  catch (erro) { aviso("Não foi possível salvar modelos neste dispositivo.", "erro"); return false; }
+}
+function atualizarCoresAnuncio() {
+  document.getElementById("cores-anuncio").hidden = !document.getElementById("paleta-personalizada").checked;
+}
+document.getElementById("paleta-personalizada").addEventListener("change", atualizarCoresAnuncio);
+document.getElementById("salvar-modelo-anuncio").addEventListener("click", () => {
+  const nome = document.getElementById("nome-modelo-anuncio").value.trim();
+  if (!nome || nome.length > 60) return aviso("Informe um nome de até 60 caracteres.", "erro");
+  const modelos = modelosAnuncio();
+  const indice = modelos.findIndex(m => m.nome === nome);
+  if (indice >= 0 && !confirm("Substituir este modelo?")) return;
+  if (indice < 0 && modelos.length >= 50) return aviso("Limite de 50 modelos. Remova um antes.", "erro");
+  const novo = {nome, briefing: briefingAnuncio(new FormData(document.getElementById("form-anuncio")))};
+  if (indice >= 0) modelos[indice] = novo; else modelos.push(novo);
+  if (persistirModelosAnuncio(modelos)) { atualizarModelosAnuncio(nome); aviso("Modelo salvo neste dispositivo."); }
+});
+document.getElementById("aplicar-modelo-anuncio").addEventListener("click", () => {
+  const nome = document.getElementById("lista-modelos-anuncio").value;
+  const modelo = modelosAnuncio().find(m => m.nome === nome);
+  if (!modelo) return aviso("Escolha um modelo.", "erro");
+  const b = modelo.briefing, form = document.getElementById("form-anuncio");
+  for (const campo of ["estilo_anuncio", "composicao"]) {
+    const el = form.elements[campo];
+    if ([...el.options].some(o => o.value === b[campo])) el.value = b[campo];
+  }
+  form.elements.slogan.value = String(b.slogan || "").slice(0, 100);
+  form.elements.cta.value = String(b.cta || "").slice(0, 60);
+  form.elements.exibir_preco.checked = b.exibir_preco !== false;
+  const p = b.paleta_anuncio || {};
+  const valida = /^#[0-9a-f]{6}$/i.test(p.fundo || "") && /^#[0-9a-f]{6}$/i.test(p.destaque || "");
+  form.elements.paleta_personalizada.checked = valida;
+  if (valida) { form.elements.cor_fundo.value = p.fundo; form.elements.cor_destaque.value = p.destaque; }
+  atualizarCoresAnuncio();
+  document.getElementById("nome-modelo-anuncio").value = nome;
+  aviso("Modelo aplicado; revise a campanha antes de gerar.");
+});
+document.getElementById("remover-modelo-anuncio").addEventListener("click", () => {
+  const nome = document.getElementById("lista-modelos-anuncio").value;
+  if (!nome || !confirm("Remover este modelo salvo?")) return;
+  if (persistirModelosAnuncio(modelosAnuncio().filter(m => m.nome !== nome))) atualizarModelosAnuncio();
+});
+atualizarModelosAnuncio();
+atualizarCoresAnuncio();
 
 let estudioOcupado = false;
 function bloquearEstudio(bloquear) {

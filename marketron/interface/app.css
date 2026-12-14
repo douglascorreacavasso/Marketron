@@ -380,3 +380,11 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 /* Comparador responsivo de anúncios; mantém proporções originais. */
 .comparacao-anuncios { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:14px; align-items:start; margin:14px 0; }
 .comparacao-anuncios .peca img { max-height:58vh; object-fit:contain; }
+
+/* Personalização comercial sem alterar o tema da aplicação. */
+.cores-anuncio { display:flex; flex-wrap:wrap; gap:16px; padding:8px 0; }
+.cores-anuncio[hidden] { display:none; }
+.cores-anuncio label { display:flex; align-items:center; gap:8px; }
+.cores-anuncio input[type=color] { width:48px; min-height:32px; padding:2px; cursor:pointer; }
+.acoes-modelo-anuncio { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center; }
+.acoes-modelo-anuncio select { flex:1 1 150px; min-width:0; }

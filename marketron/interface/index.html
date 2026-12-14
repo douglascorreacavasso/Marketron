@@ -185,12 +185,27 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
             <div class="campo" style="grid-column:1/-1"><label>Formatos</label>
               <div class="formatos" id="lista-formatos"></div>
             </div>
-            <div class="campo"><label for="estilo-anuncio">Estilo visual</label><select name="estilo_anuncio" id="estilo-anuncio"><option value="neon">Tecnológico neon</option><option value="clean">Comercial claro</option><option value="premium">Premium escuro / dourado</option></select></div>
+            <div class="campo"><label for="estilo-anuncio">Estilo visual</label><select name="estilo_anuncio" id="estilo-anuncio"><option value="neon">Tecnológico neon</option><option value="clean">Comercial claro</option><option value="premium">Premium escuro / dourado</option><option value="natural">Natural / bem-estar</option><option value="varejo">Varejo / ofertas</option><option value="servicos">Serviços profissionais</option></select></div>
+            <div class="campo" style="grid-column:1/-1"><label class="linha-check"><input type="checkbox" name="paleta_personalizada" id="paleta-personalizada"> Personalizar cores da marca</label>
+              <div id="cores-anuncio" class="cores-anuncio" hidden>
+                <label for="cor-fundo-anuncio">Fundo <input id="cor-fundo-anuncio" name="cor_fundo" type="color" value="#10182e"></label>
+                <label for="cor-destaque-anuncio">Destaque e botão <input id="cor-destaque-anuncio" name="cor_destaque" type="color" value="#22e5ff"></label>
+              </div>
+              <p class="sub">O motor escolhe texto claro ou escuro para preservar o contraste. Se desmarcar, usa o estilo original.</p>
+            </div>
             <div class="campo"><label for="variantes-anuncio">Variações por formato</label><select name="variantes" id="variantes-anuncio"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
             <div class="campo" style="grid-column:1/-1"><label class="linha-check"><input name="exibir_preco" type="checkbox" checked> Mostrar preço nas peças visuais</label><p class="sub">O carrossel gera três cartões, usando as fotos disponíveis em sequência. A legenda textual pode conter preço.</p></div>
             <div class="campo"><label for="composicao-anuncio">Composição</label><select name="composicao" id="composicao-anuncio"><option value="equilibrada">Equilibrada</option><option value="foto">Destaque para a foto</option><option value="texto">Destaque para o texto</option></select></div>
             <div class="campo"><label for="slogan-anuncio">Slogan (opcional)</label><input name="slogan" id="slogan-anuncio" maxlength="100" placeholder="Frase de campanha"></div>
             <div class="campo" style="grid-column:1/-1"><label for="cta-anuncio">Chamada para ação (opcional)</label><input name="cta" id="cta-anuncio" maxlength="60" placeholder="Ex.: Conheça a coleção"><p class="sub">Confira as alegações antes de aprovar. Estes campos valem para a peça, sem mudar o cadastro do VA.</p></div>
+            <div class="campo" style="grid-column:1/-1"><label for="nome-modelo-anuncio">Modelos de campanha neste dispositivo</label>
+              <input id="nome-modelo-anuncio" maxlength="60" placeholder="Nome do modelo (ex.: campanha de verão)">
+              <div class="acoes-modelo-anuncio"><button type="button" class="botao pequeno" id="salvar-modelo-anuncio">Salvar modelo</button>
+                <select id="lista-modelos-anuncio" aria-label="Modelo salvo"><option value="">Escolha um modelo</option></select>
+                <button type="button" class="botao pequeno" id="aplicar-modelo-anuncio">Aplicar</button>
+                <button type="button" class="botao pequeno" id="remover-modelo-anuncio">Remover</button></div>
+              <p class="sub">Salva estilo, cores, composição, slogan, CTA e exibição de preço. Não guarda produto, fotos, credenciais nem autorização de envio.</p>
+            </div>
             <div class="campo" style="grid-column:1/-1"><label>Peças</label>
               <label class="linha-check"><input type="checkbox" name="com_imagem" checked> Imagem em cada formato</label>
               <label class="linha-check"><input type="checkbox" name="com_video"> Vídeo vertical (FFmpeg)</label>

@@ -745,7 +745,7 @@ class Aplicacao:
         contexto = {"produto_id": produto_id, "formatos": formatos,
                     "tipos": ["post"], "canais": canais, "quantidade": 1,
                     "trilha": trilha, "variantes": variantes,
-                    **{k: briefing[k] for k in ("estilo_anuncio", "composicao", "exibir_preco", "slogan", "cta")}}
+                    **{k: briefing[k] for k in ("estilo_anuncio", "composicao", "exibir_preco", "slogan", "cta", "paleta_anuncio")}}
         resultados = {}
         redator = obter("M04")
         designer = obter("M05")
