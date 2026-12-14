@@ -955,38 +955,66 @@ async function abrirLojaNoNavegador(url) {
   } catch (erro) { aviso(erro.message, "erro"); return { erro: erro.message }; }
 }
 
+function linhaTentativas(estado) {
+  const tentativas = estado.tentativas || [];
+  if (!tentativas.length) return "";
+  const texto = tentativas.map(t => `${texto_(t.caminho)}: ${texto_(t.resultado)}`).join(" · ");
+  return `<div class="meta">Tentei — ${texto}</div>`;
+}
+
+function texto_(valor) { return String(valor == null ? "" : valor); }
+
+async function acompanharLoja() {
+  const alvo = document.getElementById("resultado-loja");
+  for (let tentativa = 0; tentativa < 900; tentativa++) {
+    await new Promise(espera => setTimeout(espera, 1000));
+    let estado;
+    try { estado = await api("/api/catalogo/loja"); } catch (erro) { continue; }
+    if (alvo) {
+      if (estado.estado === "lendo") {
+        const fase = estado.fase === "salvando" ? "Salvando os produtos" : "Detectando a plataforma";
+        alvo.innerHTML = `<div class="item-lista"><div><div class="titulo">${fase}…</div>
+          <div class="meta">${estado.plataforma ? texto_(estado.plataforma) + " · " : ""}${estado.feitos || 0} de ${estado.total || "?"}</div></div>
+          <span class="etiqueta">lendo</span></div>`;
+      } else if (estado.estado === "pronto") {
+        alvo.innerHTML = `<div class="item-lista"><div><div class="titulo">${texto(estado.resumo || "Produtos da loja")}</div>
+          ${linhaTentativas(estado)}</div><span class="etiqueta ok">pronto</span></div>`;
+      } else if (estado.estado === "erro") {
+        alvo.innerHTML = `<div class="vazio">${texto(estado.erro || "Não consegui ler a loja.")}
+          <br><small>${texto(estado.dica || "")}</small>${linhaTentativas(estado)}</div>`;
+      }
+    }
+    if (estado.estado === "lendo" || estado.estado === "parado") continue;
+    aviso(estado.resumo || estado.erro || "Coleta encerrada.", estado.estado === "erro" ? "erro" : "");
+    if (estado.estado === "pronto") await carregarProdutos();
+    return;
+  }
+  aviso("A loja demorou demais; confira os produtos na lista.", "erro");
+}
+
 document.getElementById("form-loja")?.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const url = String(new FormData(evento.target).get("url") || "");
+  if (!url.trim()) { aviso("Informe o link da loja.", "erro"); return; }
   if (/shopee/i.test(url)) {
     avisoShopee();
     await abrirLojaNoNavegador(url);
     const alvo = document.getElementById("resultado-loja");
     if (alvo) {
-      alvo.innerHTML = `<div class="vazio">Leitura automática da vitrine não funciona na Shopee.
-        Use a tabela exportada (Meus Produtos → Exportar) ou cole os links dos produtos.</div>`;
+      alvo.innerHTML = `<div class="vazio">A vitrine da Shopee não abre para o programa (login do Google + captcha).
+        Para trazer os produtos: salve a página da loja no navegador (Ctrl+S) e use
+        “Escolher página salva do navegador”, ou cole a tabela exportada.</div>`;
     }
     return;
   }
-  const alvo = document.getElementById("resultado-loja");
-  alvo.innerHTML = `<div class="item-lista"><div class="titulo">Lendo a loja…</div></div>`;
-  const controle = new AbortController();
-  const limite = setTimeout(() => controle.abort(), 25000);
   try {
-    const resultado = await api("/api/catalogo/loja", {
-      method: "POST", body: JSON.stringify({ url }), signal: controle.signal,
+    const inicio = await api("/api/catalogo/loja", {
+      method: "POST", body: JSON.stringify({ url }),
     });
-    if (resultado.erro) {
-      alvo.innerHTML = `<div class="vazio">${texto(resultado.erro)}<br><small>${texto(resultado.dica || "")}</small></div>`;
-      return;
-    }
-    alvo.innerHTML = `<div class="item-lista"><div><div class="titulo">${texto(resultado.resumo)}</div>
-      <div class="meta">${texto(resultado.origem)} · ${resultado.links || 0} links</div></div>
-      <span class="etiqueta ok">coletado</span></div>`;
-    await carregarProdutos();
-  } catch (erro) {
-    alvo.innerHTML = `<div class="vazio">${texto(erro.name === "AbortError" ? "A loja demorou demais para responder." : erro.message)}</div>`;
-  } finally { clearTimeout(limite); }
+    if (inicio.erro) { aviso(inicio.erro, "erro"); return; }
+    aviso(inicio.resumo || "Lendo a loja…");
+    await acompanharLoja();
+  } catch (erro) { aviso(erro.message, "erro"); }
 });
 
 document.getElementById("botao-janela-loja")?.addEventListener("click", async () => {
@@ -1111,6 +1139,15 @@ document.getElementById("botao-pagina-loja")?.addEventListener("click", async ()
     const resultado = await api("/api/catalogo/pagina", {
       method: "POST", body: JSON.stringify({ texto: pagina }),
     });
+    await acompanharPagina(resultado);
+  } catch (erro) { aviso(erro.message, "erro"); }
+});
+
+document.getElementById("botao-pagina-recente")?.addEventListener("click", async () => {
+  try {
+    const resultado = await api("/api/loja/pagina-recente", { method: "POST", body: "{}" });
+    if (resultado.erro) { aviso(resultado.erro, "erro"); if (resultado.dica) aviso(resultado.dica, "erro"); return; }
+    if (resultado.arquivo) aviso(`Lendo a página salva: ${resultado.arquivo}`);
     await acompanharPagina(resultado);
   } catch (erro) { aviso(erro.message, "erro"); }
 });

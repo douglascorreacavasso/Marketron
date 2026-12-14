@@ -355,17 +355,79 @@ class Aplicacao:
         return {"ok": True}
 
     def coletar_anuncio(self, dados: dict) -> dict:
-        resultado = catalogo.coletar(dados.get("url") or "", dados)
-        if resultado.get("ok"):
-            resultado["produtos"] = self.listar_produtos().get("produtos", [])
-        return resultado
+        texto = dados.get("url") or dados.get("codigo") or ""
+        candidatos = catalogo.resolver_anuncio(texto)
+        if not candidatos:
+            return {"erro": "Não entendi o código do anúncio.",
+                    "dica": "Cole o link completo do anúncio (https://…) ou o código i.123.456."}
+        tentativas: list[str] = []
+        for candidato in candidatos:
+            try:
+                resultado = catalogo.coletar(candidato["url"], dados)
+            except Exception as erro:  # noqa: BLE001 - tenta o próximo formato
+                resultado = {"erro": str(erro)}
+            if resultado.get("ok"):
+                resultado["produtos"] = self.listar_produtos().get("produtos", [])
+                resultado["tentativas"] = tentativas + [f"{candidato['rotulo']}: funcionou"]
+                resultado["resumo"] = (f"Anúncio lido por {candidato['rotulo']}: "
+                                       f"“{resultado.get('titulo', '')}”.")
+                return resultado
+            tentativas.append(f"{candidato['rotulo']}: {resultado.get('erro') or 'nada'}")
+        return {"erro": "Não consegui ler esse anúncio em nenhum formato.",
+                "dica": ("Tentei " + " | ".join(tentativas) +
+                         ". Abra o anúncio no navegador e cole o link completo."),
+                "tentativas": tentativas}
+
+    def estado_loja(self) -> dict:
+        estado = getattr(Aplicacao, "loja_estado", None) or {"estado": "parado"}
+        if estado.get("estado") == "pronto":
+            estado = dict(estado)
+            estado["produtos"] = self.listar_produtos().get("produtos", [])
+        return estado
 
     def coletar_loja(self, dados: dict) -> dict:
-        resultado = catalogo.coletar_loja(dados.get("url") or "",
-                                          int(dados.get("limite") or 60))
-        if resultado.get("ok"):
-            resultado["produtos"] = self.listar_produtos().get("produtos", [])
-        return resultado
+        """Detecta a plataforma e tenta os caminhos em cadeia, em segundo plano."""
+        url = dados.get("url") or ""
+        if not url.strip():
+            return {"erro": "Informe o link da loja."}
+        if getattr(Aplicacao, "loja_estado", {}).get("estado") == "lendo":
+            return {"ok": True, "estado": "lendo", "resumo": "Ainda lendo a loja…"}
+        Aplicacao.loja_estado = {"estado": "lendo", "fase": "detectando", "feitos": 0,
+                                 "total": 0, "criados": 0, "inicio": db.agora()}
+
+        def progresso(feitos: int, total: int, criados: int, repetidos: int) -> None:
+            estado = dict(Aplicacao.loja_estado)
+            estado.update({"feitos": feitos, "total": total, "criados": criados,
+                           "repetidos": repetidos})
+            Aplicacao.loja_estado = estado
+
+        def rodar() -> None:
+            try:
+                leitura = catalogo.coletar_loja_auto(url, limite=int(dados.get("limite") or 200))
+                if not leitura.get("ok"):
+                    Aplicacao.loja_estado = {"estado": "erro", **leitura}
+                    return
+                Aplicacao.loja_estado = {**Aplicacao.loja_estado, "fase": "salvando",
+                                         "plataforma": leitura.get("plataforma"),
+                                         "caminho": leitura.get("caminho"),
+                                         "tentativas": leitura.get("tentativas"),
+                                         "total": len(leitura["itens"])}
+                salvo = catalogo.salvar_itens(leitura["itens"], progresso=progresso)
+                Aplicacao.loja_estado = {
+                    "estado": "pronto", **salvo,
+                    "plataforma": leitura.get("plataforma"), "caminho": leitura.get("caminho"),
+                    "tentativas": leitura.get("tentativas"), "total": len(leitura["itens"]),
+                    "feitos": len(leitura["itens"]),
+                    "resumo": (f"{salvo.get('criados', 0)} produto(s) da loja "
+                               f"({leitura.get('plataforma')} · {leitura.get('caminho')}); "
+                               f"{salvo.get('repetidos', 0)} já existiam."),
+                }
+            except Exception as erro:  # noqa: BLE001 - nunca deixa a tela girando
+                Aplicacao.loja_estado = {"estado": "erro", "erro": f"A coleta parou: {erro}"}
+
+        threading.Thread(target=rodar, daemon=True).start()
+        return {"ok": True, "estado": "lendo",
+                "resumo": "Detectando a plataforma e tentando os caminhos da loja…"}
 
     def coletar_links(self, dados: dict) -> dict:
         lista = dados.get("urls") or []
@@ -426,6 +488,20 @@ class Aplicacao:
         resultado = catalogo.importar_pagina(texto)
         if resultado.get("ok"):
             resultado["produtos"] = self.listar_produtos().get("produtos", [])
+        return resultado
+
+    def pagina_recente(self, dados: dict) -> dict:
+        """Usa o HTML mais recente que o navegador salvou (Ctrl+S), sem seletor de arquivo."""
+        caminho = catalogo.pagina_salva_recente(int(dados.get("minutos") or 90))
+        if not caminho:
+            return {"erro": "Não achei uma página salva agora.",
+                    "dica": "No navegador, abra a loja e salve com Ctrl+S (vai para Downloads)."}
+        try:
+            html = Path(caminho).read_text(encoding="utf-8", errors="ignore")
+        except OSError as erro:
+            return {"erro": f"Não consegui ler {Path(caminho).name} ({erro})."}
+        resultado = self.importar_pagina({"texto": html})
+        resultado["arquivo"] = Path(caminho).name
         return resultado
 
     def abrir_arquivo_loja(self, dados: dict) -> dict:
@@ -774,11 +850,13 @@ class Aplicacao:
              lambda m: self.decidir_conteudo(int(m["id"]), dados)),
             ("POST", r"/api/catalogo/coletar$", lambda m: self.coletar_anuncio(dados)),
             ("POST", r"/api/catalogo/loja$", lambda m: self.coletar_loja(dados)),
+            ("GET", r"/api/catalogo/loja$", lambda m: self.estado_loja()),
             ("POST", r"/api/catalogo/links$", lambda m: self.coletar_links(dados)),
             ("POST", r"/api/catalogo/tabela$", lambda m: self.importar_tabela(dados)),
             ("POST", r"/api/catalogo/pagina$", lambda m: self.importar_pagina(dados)),
             ("GET", r"/api/catalogo/pagina$", lambda m: self.estado_pagina()),
             ("POST", r"/api/loja/arquivo$", lambda m: self.abrir_arquivo_loja(dados)),
+            ("POST", r"/api/loja/pagina-recente$", lambda m: self.pagina_recente(dados)),
             ("POST", r"/api/loja/janela$", lambda m: self.abrir_janela_loja(dados)),
             ("POST", r"/api/loja/navegador$", lambda m: self.abrir_navegador_loja(dados)),
             ("POST", r"/api/loja/capturar$", lambda m: self.capturar_loja(dados)),

@@ -572,3 +572,294 @@ def importar_tabela(texto: str) -> dict:
         criados += 1
     return {"ok": True, "criados": criados, "repetidos": repetidos,
             "resumo": f"{criados} produto(s) importados da tabela; {repetidos} repetidos."}
+
+
+# ---------------------------------------------------------------- lojas (genérico)
+CABECALHOS_LOJA = {
+    "User-Agent": NAVEGADOR,
+    "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+    "Accept-Language": "pt-BR,pt;q=0.9",
+}
+TEMPO_LOJA = 12
+
+
+def _buscar(url: str, tempo: int = TEMPO_LOJA, limite: int = LIMITE_BYTES) -> str:
+    pedido = urllib.request.Request(url, headers=CABECALHOS_LOJA)
+    with urllib.request.urlopen(pedido, timeout=tempo) as resposta:
+        return resposta.read(limite).decode("utf-8", "ignore")
+
+
+def _item(nome: str, preco, link: str, imagem: str = "") -> dict:
+    try:
+        valor = float(str(preco).replace(".", "").replace(",", ".")) if "," in str(preco) else float(preco or 0)
+    except (TypeError, ValueError):
+        valor = 0.0
+    return {"nome": _limpar(nome)[:120], "preco": valor, "link": link, "imagem": imagem or ""}
+
+
+def _itens_shopify(base: str) -> list[dict]:
+    for caminho in ("/products.json?limit=250", "/collections/all/products.json?limit=250"):
+        try:
+            dados = json.loads(_buscar(base + caminho, limite=8_000_000))
+        except Exception:  # noqa: BLE001
+            continue
+        itens = []
+        for produto in dados.get("products") or []:
+            variantes = produto.get("variants") or [{}]
+            imagens = produto.get("images") or []
+            itens.append(_item(
+                produto.get("title", ""),
+                variantes[0].get("price", 0),
+                f"{base}/products/{produto.get('handle', '')}",
+                (imagens[0] or {}).get("src", "") if imagens else "",
+            ))
+        if itens:
+            return itens
+    return []
+
+
+def _itens_woocommerce(base: str) -> list[dict]:
+    try:
+        dados = json.loads(_buscar(base + "/wp-json/wc/store/products?per_page=100", limite=4_000_000))
+    except Exception:  # noqa: BLE001
+        return []
+    if not isinstance(dados, list):
+        return []
+    itens = []
+    for produto in dados:
+        precos = produto.get("prices") or {}
+        unidade = int(precos.get("currency_minor_unit", 2) or 0)
+        try:
+            valor = float(precos.get("price") or 0) / (10 ** unidade)
+        except (TypeError, ValueError):
+            valor = 0.0
+        imagens = produto.get("images") or []
+        itens.append(_item(produto.get("name", ""), valor, produto.get("permalink", ""),
+                           (imagens[0] or {}).get("src", "") if imagens else ""))
+    return itens
+
+
+def _itens_nuvemshop(base: str) -> list[dict]:
+    """Nuvemshop/Tiendanube: a vitrine costuma trazer os produtos em JSON-LD ou no HTML."""
+    try:
+        html = _buscar(base + "/produtos")
+    except Exception:  # noqa: BLE001
+        html = ""
+    itens = _itens_json_ld(html, base) or _itens_html(html, base)
+    return itens
+
+
+def _itens_json_ld(html: str, base: str = "") -> list[dict]:
+    itens: list[dict] = []
+    for bloco in re.findall(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>',
+                            html or "", re.IGNORECASE | re.DOTALL):
+        try:
+            dados = json.loads(bloco.strip())
+        except json.JSONDecodeError:
+            continue
+        for objeto in (dados if isinstance(dados, list) else [dados]):
+            if not isinstance(objeto, dict):
+                continue
+            tipo = str(objeto.get("@type", "")).lower()
+            if tipo in ("itemlist", "listitem"):
+                for elemento in objeto.get("itemListElement") or []:
+                    if isinstance(elemento, dict) and isinstance(elemento.get("item"), dict):
+                        itens.extend(_itens_json_ld(json.dumps(elemento["item"]), base))
+            if tipo == "product":
+                oferta = objeto.get("offers") or {}
+                if isinstance(oferta, list):
+                    oferta = oferta[0] if oferta else {}
+                imagem = objeto.get("image") or ""
+                if isinstance(imagem, list):
+                    imagem = imagem[0] if imagem else ""
+                itens.append(_item(str(objeto.get("name", "")), oferta.get("price", 0),
+                                   str(objeto.get("url") or base), str(imagem)))
+    return [item for item in itens if item["nome"] and item["link"]]
+
+
+def _itens_html(html: str, base: str = "") -> list[dict]:
+    cartoes = cartoes_da_pagina(html)
+    if cartoes:
+        return [_item(cartao["nome"], cartao["preco"], cartao["link"], cartao["imagem"])
+                for cartao in cartoes if cartao.get("nome")]
+    itens = []
+    for link in links_da_pagina(html):
+        itens.append(_item(_titulo_do_link(link), 0, link))
+    return itens
+
+
+def _itens_sitemap(base: str) -> list[dict]:
+    try:
+        xml = _buscar(base + "/sitemap.xml")
+    except Exception:  # noqa: BLE001
+        return []
+    enderecos = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", xml, re.IGNORECASE)
+    produtos = []
+    for endereco in enderecos:
+        if re.search(r"/products?/|/produtos?/|/p/|-i\.\d+\.\d+|MLB-?\d+", endereco, re.IGNORECASE):
+            produtos.append(_item(_titulo_do_link(endereco), 0, endereco))
+    return produtos
+
+
+def detectar_plataforma(host: str, html: str = "") -> str:
+    endereco = (host or "").lower()
+    corpo = (html or "").lower()
+    if "shopee" in endereco:
+        return "Shopee"
+    if "mercadolivre" in endereco or "mercadolibre" in endereco:
+        return "Mercado Livre"
+    if "cdn.shopify.com" in corpo or "shopify" in corpo:
+        return "Shopify"
+    if "woocommerce" in corpo or "wp-content" in corpo:
+        return "WooCommerce"
+    if "nuvemshop" in corpo or "tiendanube" in corpo:
+        return "Nuvemshop"
+    return "Site próprio"
+
+
+def coletar_loja_auto(url: str, limite: int = 200) -> dict:
+    """Tenta, em cadeia, os caminhos de cada plataforma e devolve os produtos do que funcionou."""
+    url = normalizar(url)
+    if not re.match(r"^https?://", url or "", re.IGNORECASE):
+        return {"erro": "Cole o link da loja (começa com https://)."}
+    partes = urllib.parse.urlparse(url)
+    base = f"{partes.scheme}://{partes.netloc}"
+    host = partes.netloc
+
+    tentativas: list[dict] = []
+    html_inicial = ""
+    try:
+        html_inicial = _buscar(url, tempo=8)
+    except Exception as erro:  # noqa: BLE001
+        tentativas.append({"caminho": "página inicial", "resultado": f"não abriu ({erro})"})
+
+    plataforma = detectar_plataforma(host, html_inicial)
+    caminhos = [
+        ("Shopify", lambda: _itens_shopify(base)),
+        ("WooCommerce", lambda: _itens_woocommerce(base)),
+        ("JSON-LD da página", lambda: _itens_json_ld(html_inicial, base)),
+        ("cartões da página", lambda: _itens_html(html_inicial, base)),
+        ("sitemap", lambda: _itens_sitemap(base)),
+    ]
+    if plataforma in ("Shopee", "Mercado Livre", "Nuvemshop"):
+        caminhos.insert(0, (f"{plataforma} (vitrine)", lambda: _itens_html(html_inicial, base)))
+
+    escolhido, itens = "", []
+    for nome, funcao in caminhos:
+        try:
+            encontrados = funcao()
+        except Exception as erro:  # noqa: BLE001 - um caminho quebrado passa para o próximo
+            tentativas.append({"caminho": nome, "resultado": f"falhou ({erro})"})
+            continue
+        if encontrados:
+            tentativas.append({"caminho": nome, "resultado": f"{len(encontrados)} produto(s)"})
+            escolhido, itens = nome, encontrados
+            break
+        tentativas.append({"caminho": nome, "resultado": "nada"})
+
+    vistos, limpos = set(), []
+    for item in itens:
+        chave = (item.get("link") or item.get("nome", "")).lower()
+        if not chave or chave in vistos:
+            continue
+        vistos.add(chave)
+        limpos.append(item)
+        if len(limpos) >= limite:
+            break
+
+    if limpos and escolhido in ("Shopify", "WooCommerce") and plataforma == "Site próprio":
+        plataforma = escolhido
+
+    if not limpos:
+        return {"ok": False, "plataforma": plataforma, "tentativas": tentativas,
+                "erro": "Nenhum caminho conseguiu ler essa loja.",
+                "dica": ("Se a loja pede login (Shopee, por exemplo), abra no seu navegador, "
+                         "salve a página (Ctrl+S) e use “Escolher página salva do navegador”.")}
+    return {"ok": True, "plataforma": plataforma, "caminho": escolhido,
+            "itens": limpos, "tentativas": tentativas,
+            "resumo": (f"{len(limpos)} produto(s) por {escolhido}"
+                       + (f" ({plataforma})." if plataforma != escolhido else "."))}
+
+
+def salvar_itens(itens: list[dict], progresso=None, limite: int = 200) -> dict:
+    """Cria os produtos dos itens coletados, baixando a foto quando houver."""
+    criados = repetidos = sem_foto = 0
+    total = min(len(itens), limite)
+    for indice, item in enumerate(itens[:limite]):
+        link = item.get("link") or ""
+        nome = item.get("nome") or _titulo_do_link(link)
+        if link and db.um("SELECT id FROM produtos WHERE link_compra = ?", (link,)):
+            repetidos += 1
+        elif db.um("SELECT id FROM produtos WHERE lower(nome) = lower(?)", (nome,)):
+            repetidos += 1
+        else:
+            foto = _baixar_imagem(item.get("imagem", ""), nome) if item.get("imagem") else ""
+            if not foto:
+                sem_foto += 1
+            _salvar_simples(link, nome[:120], item.get("preco") or 0.0, foto)
+            criados += 1
+        if progresso:
+            try:
+                progresso(indice + 1, total, criados, repetidos)
+            except Exception:  # noqa: BLE001
+                pass
+    return {"ok": True, "criados": criados, "repetidos": repetidos, "sem_foto": sem_foto,
+            "resumo": (f"{criados} produto(s) criados; {repetidos} já existiam"
+                       + (f"; {sem_foto} sem foto." if sem_foto else "."))}
+
+
+def resolver_anuncio(texto: str) -> list[dict]:
+    """Aceita link completo, código i.123.456, número do anúncio ou código MLB."""
+    bruto = (texto or "").strip()
+    if not bruto:
+        return []
+    if re.match(r"^[a-z][a-z0-9+.-]*://", bruto, re.IGNORECASE):
+        return [{"rotulo": "link completo", "url": normalizar(bruto)}]
+    achado = re.search(r"(\d{4,})\s*[.\-/]\s*(\d{4,})", bruto)
+    if achado and ("i." in bruto.lower() or "shopee" in bruto.lower() or bruto.strip().startswith("i")):
+        return [{"rotulo": "código Shopee", "url": f"https://shopee.com.br/i.{achado.group(1)}.{achado.group(2)}"}]
+    codigo_ml = re.search(r"MLB-?\d+", bruto, re.IGNORECASE)
+    if codigo_ml:
+        numero = re.search(r"(\d+)", codigo_ml.group(0)).group(1)
+        return [{"rotulo": "código Mercado Livre", "url": f"https://www.mercadolivre.com.br/p/MLB{numero}"}]
+    numeros = re.findall(r"\d{3,}", bruto)
+    candidatos = []
+    if len(numeros) >= 2:
+        candidatos.append({"rotulo": "código Shopee",
+                           "url": f"https://shopee.com.br/i.{numeros[0]}.{numeros[1]}"})
+    if numeros:
+        candidatos.append({"rotulo": "código Mercado Livre",
+                           "url": f"https://www.mercadolivre.com.br/p/MLB{numeros[-1]}"})
+    if not candidatos and "." in bruto:
+        candidatos.append({"rotulo": "link sem https", "url": normalizar(bruto)})
+    return candidatos
+
+
+PASTAS_BAIXADAS = ("Downloads", "Desktop", "Área de Trabalho", "Documentos", "Documents")
+
+
+def pagina_salva_recente(minutos: int = 90) -> str:
+    """Acha o HTML mais recente salvo pelo navegador nas pastas de costume."""
+    import time
+    from pathlib import Path as _Caminho
+
+    casa = _Caminho.home()
+    limite = time.time() - minutos * 60
+    melhores = []
+    for nome in PASTAS_BAIXADAS:
+        pasta = casa / nome
+        if not pasta.is_dir():
+            continue
+        for arquivo in pasta.iterdir():
+            if not arquivo.is_file() or arquivo.suffix.lower() not in (".html", ".htm"):
+                continue
+            try:
+                momento = arquivo.stat().st_mtime
+            except OSError:
+                continue
+            if momento >= limite:
+                melhores.append((momento, arquivo))
+    if not melhores:
+        return ""
+    melhores.sort(key=lambda par: par[0], reverse=True)
+    return str(melhores[0][1])

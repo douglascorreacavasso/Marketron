@@ -322,6 +322,79 @@ class TesteColetaDosLinks(TesteBase):
         self.assertIn("erro", corpo)
 
 
+class TesteDeteccaoDeLoja(TesteBase):
+    def test_reconhece_plataformas(self):
+        from marketron.integracoes import catalogo
+
+        self.assertEqual(catalogo.detectar_plataforma("shopee.com.br"), "Shopee")
+        self.assertEqual(catalogo.detectar_plataforma("lista.mercadolivre.com.br"), "Mercado Livre")
+        self.assertEqual(catalogo.detectar_plataforma("loja.com", "cdn.shopify.com"), "Shopify")
+        self.assertEqual(catalogo.detectar_plataforma("loja.com", "wp-content/plugins/woocommerce"), "WooCommerce")
+
+    def test_cadeia_cai_no_shopify_quando_os_outros_falham(self):
+        from unittest.mock import patch
+
+        from marketron.integracoes import catalogo
+
+        resposta = json.dumps({"products": [
+            {"title": "Capa Azul", "handle": "capa-azul",
+             "variants": [{"price": "39.90"}], "images": [{"src": "https://cdn/img.jpg"}]},
+            {"title": "Fone TWS", "handle": "fone-tws",
+             "variants": [{"price": "129.90"}], "images": []},
+        ]})
+
+        def buscar(url, tempo=12, limite=900000):
+            if "/products.json" in url:
+                return resposta
+            raise OSError("sem página")
+
+        with patch.object(catalogo, "_buscar", side_effect=buscar):
+            resultado = catalogo.coletar_loja_auto("https://loja-teste.com")
+        self.assertTrue(resultado.get("ok"))
+        self.assertEqual(resultado["plataforma"], "Shopify")
+        self.assertEqual(len(resultado["itens"]), 2)
+        self.assertAlmostEqual(resultado["itens"][0]["preco"], 39.9, places=2)
+        self.assertEqual(resultado["itens"][0]["link"], "https://loja-teste.com/products/capa-azul")
+        self.assertTrue(any(t["caminho"] == "Shopify" for t in resultado["tentativas"]))
+
+    def test_loja_bloqueada_explica_o_que_tentou(self):
+        from unittest.mock import patch
+
+        from marketron.integracoes import catalogo
+
+        with patch.object(catalogo, "_buscar", side_effect=OSError("bloqueado")):
+            resultado = catalogo.coletar_loja_auto("https://shopee.com.br/minha-loja")
+        self.assertFalse(resultado.get("ok"))
+        self.assertIn("dica", resultado)
+        self.assertGreaterEqual(len(resultado["tentativas"]), 3)
+
+    def test_resolver_codigos_de_anuncio(self):
+        from marketron.integracoes import catalogo
+
+        self.assertEqual(catalogo.resolver_anuncio("https://shopee.com.br/x-i.1.2")[0]["url"],
+                         "https://shopee.com.br/x-i.1.2")
+        self.assertEqual(catalogo.resolver_anuncio("i.123.456")[0]["url"],
+                         "https://shopee.com.br/i.123.456")
+        ml = catalogo.resolver_anuncio("MLB3456789012")[0]["url"]
+        self.assertEqual(ml, "https://www.mercadolivre.com.br/p/MLB3456789012")
+        self.assertEqual(len(catalogo.resolver_anuncio("123 456")), 2)
+        self.assertEqual(catalogo.resolver_anuncio(""), [])
+
+    def test_salvar_itens_cria_produto_com_link(self):
+        from unittest.mock import patch
+
+        from marketron.integracoes import catalogo
+
+        with patch.object(catalogo, "_baixar_imagem", return_value=""):
+            resultado = catalogo.salvar_itens([
+                {"nome": "Produto da Loja X", "preco": 19.9,
+                 "link": "https://loja-x.com/products/produto", "imagem": ""},
+            ])
+        self.assertEqual(resultado["criados"], 1)
+        self.assertTrue(db.um("SELECT id FROM produtos WHERE link_compra = ?",
+                              ("https://loja-x.com/products/produto",)))
+
+
 class TesteServidor(TesteBase):
     def test_rotas_principais(self):
         from marketron.core.servidor import Aplicacao
