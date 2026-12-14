@@ -238,7 +238,9 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
                 <option value="suave">Instrumental suave</option>
                 <option value="dinamica">Instrumental dinâmica</option>
               </select>
-              <p class="sub">Trilhas sintetizadas pelo próprio Marketron, sem IA ou serviços externos.</p>
+              <label for="volume-trilha-video">Volume da trilha na exportação: <output id="valor-volume-trilha" for="volume-trilha-video">100%</output></label>
+              <input type="range" name="volume_trilha" id="volume-trilha-video" min="0" max="100" step="1" value="100">
+              <p class="sub">Ajusta o volume da música no WAV, na prévia e no MP4. O volume do player é somente para escuta. Trilhas sintetizadas pelo próprio Marketron, sem IA ou serviços externos.</p>
             </div>
             <div class="campo" style="grid-column:1/-1"><label>Onde vai publicar</label><select name="canais" id="select-canais" multiple size="4"></select></div>
             <div style="grid-column:1/-1;display:flex;gap:10px">

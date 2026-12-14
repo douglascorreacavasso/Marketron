@@ -760,7 +760,7 @@ class Aplicacao:
                 inicio += round(cena["duracao"] * 10)
             trilha = None
             if estilo_trilha != "sem":
-                wav = trilha_em_memoria(estilo_trilha, duracao)
+                wav = trilha_em_memoria(estilo_trilha, duracao, volume=opcoes.get("volume_trilha", 100))
                 trilha = "data:audio/wav;base64," + base64.b64encode(wav).decode("ascii")
         except (ValueError, OSError) as erro:
             return {"erro": str(erro)}
@@ -769,7 +769,8 @@ class Aplicacao:
                 "transicao": opcoes.get("transicao_video", "corte"),
                 "duracao_transicao": opcoes.get("duracao_transicao", 0.4),
                 "audio": bool(trilha), "trilha_audio": trilha,
-                "estilo_trilha": estilo_trilha}
+                "estilo_trilha": estilo_trilha,
+                "volume_trilha": opcoes.get("volume_trilha", 100) if trilha else 0}
 
     def estudio(self, dados: dict) -> dict:
         """Monta o anúncio do produto: texto, imagem em cada formato e vídeo."""
@@ -778,7 +779,7 @@ class Aplicacao:
             return {"erro": "Escolha um produto existente do anúncio."}
         from ..motores.audio_local import ESTILOS
         trilha = dados.get("trilha") or "sem"
-        if trilha != "sem" and trilha not in ESTILOS:
+        if not isinstance(trilha, str) or (trilha != "sem" and trilha not in ESTILOS):
             return {"erro": "Escolha uma trilha disponível."}
         from ..motores.m05_designer import aplicar_briefing
         from ..motores.m06_videomaker import opcoes_video

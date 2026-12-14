@@ -1010,6 +1010,13 @@ function quadrosPreviaValidos(quadros, duracao) {
   return Math.abs(inicio - duracao) < 1e-6;
 }
 
+const volumeTrilhaVideo = document.getElementById("volume-trilha-video");
+function atualizarVolumeTrilhaVideo() {
+  document.getElementById("valor-volume-trilha").textContent = volumeTrilhaVideo.value + "%";
+}
+volumeTrilhaVideo.addEventListener("input", atualizarVolumeTrilhaVideo);
+atualizarVolumeTrilhaVideo();
+
 function abrirPlayerRoteiro(resultado) {
   const quadros = resultado.quadros, duracao = resultado.duracao;
   if (!quadrosPreviaValidos(quadros, duracao)) throw new Error("Roteiro de prévia inválido.");
@@ -1020,10 +1027,10 @@ function abrirPlayerRoteiro(resultado) {
     <div class="player-roteiro-controles"><button type="button" class="botao primario" id="play-roteiro">Reproduzir</button>
     <button type="button" class="botao" id="reiniciar-roteiro">Reiniciar</button>
     <span id="tempo-previa-roteiro" aria-live="off"></span></div>
-    <div class="player-roteiro-controles" ${temAudio ? "" : "hidden"}><label for="volume-roteiro">Volume</label><input id="volume-roteiro" type="range" min="0" max="1" step="0.05" value="0.7"><button type="button" class="botao pequeno" id="mudo-roteiro">Silenciar</button></div>
+    <div class="player-roteiro-controles" ${temAudio ? "" : "hidden"}><label for="volume-roteiro">Volume de escuta</label><input id="volume-roteiro" type="range" min="0" max="1" step="0.05" value="1"><button type="button" class="botao pequeno" id="mudo-roteiro">Silenciar</button></div>
     <input id="progresso-roteiro" type="range" min="0" max="${duracao}" step="0.1" value="0" aria-label="Posição do vídeo">
     <div id="navegacao-roteiro" class="player-roteiro-controles"></div>
-    <p class="sub">Simulação do roteiro ${temAudio ? "com a trilha instrumental selecionada" : "sem áudio"}. Os efeitos e a qualidade do MP4 final podem variar. Nada será salvo ou publicado.</p></div>`, "900px");
+    <p class="sub">Simulação do roteiro ${temAudio ? "com a trilha instrumental a " + numero(resultado.volume_trilha ?? 100) + "%" : "sem áudio"}. Os efeitos e a qualidade do MP4 final podem variar. Nada será salvo ou publicado.</p></div>`, "900px");
   const player = document.getElementById("player-roteiro");
   const img = player.querySelector("img"), play = player.querySelector("#play-roteiro");
   const barra = player.querySelector("#progresso-roteiro"), legenda = player.querySelector("#tempo-previa-roteiro");
@@ -1139,6 +1146,7 @@ document.getElementById("previa-roteiro-video").addEventListener("click", async 
       transicao_video:form.get("transicao_video") || "corte",
       duracao_transicao:Number(form.get("duracao_transicao") || .4), cenas_video:cenas,
       trilha:form.get("trilha") || "sem",
+      volume_trilha:Number(form.get("volume_trilha") ?? 100),
       ...briefingAnuncio(form)
     })});
     if (resultado.erro) throw new Error(resultado.erro);
@@ -1177,6 +1185,7 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
         com_imagem: formulario.get("com_imagem") === "on",
         com_video: formulario.get("com_video") === "on",
         trilha: formulario.get("trilha") || "sem",
+        volume_trilha: Number(formulario.get("volume_trilha") ?? 100),
         formato_video: formulario.get("formato_video") || "story",
         duracao_video: Number(formulario.get("duracao_video") || 6.4),
         movimento_video: formulario.get("movimento_video") || "estatico",

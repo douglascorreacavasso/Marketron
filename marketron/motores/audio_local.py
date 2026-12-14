@@ -13,12 +13,20 @@ ESTILOS = {"suave": (80, (60, 64, 67, 72, 69, 67, 64, 62)),
 TAXA = 44100
 
 
-def _escrever_trilha(destino, estilo: str, duracao: float) -> None:
+def validar_volume(volume) -> int:
+    """Volume da trilha exportada em porcentagem; nunca amplifica acima do original."""
+    if type(volume) is not int or not 0 <= volume <= 100:
+        raise ValueError("Volume da trilha deve ser um inteiro de 0 a 100.")
+    return volume
+
+
+def _escrever_trilha(destino, estilo: str, duracao: float, volume: int = 100) -> None:
     """PCM mono de 16 bits, sem amostras externas, modelos ou rede."""
     if estilo not in ESTILOS:
         raise ValueError("Estilo de trilha inválido.")
     if not math.isfinite(duracao) or not 0.5 <= duracao <= 60:
         raise ValueError("Duração fora do intervalo de 0,5 a 60 segundos.")
+    ganho = validar_volume(volume) / 100
     bpm, notas = ESTILOS[estilo]
     passo = 60 / bpm / 2
     quantidade = round(TAXA * duracao)
@@ -33,7 +41,7 @@ def _escrever_trilha(destino, estilo: str, duracao: float) -> None:
         melodia = math.sin(2 * math.pi * freq * local) + 0.18 * math.sin(4 * math.pi * freq * local)
         baixo = math.sin(2 * math.pi * 130.8128 * t) * 0.25
         pulso = 0.25 * math.sin(2 * math.pi * 65 * local) * math.exp(-local * 20) if estilo == "dinamica" else 0
-        pcm.append(round(32767 * 0.19 * fade * (envelope * (melodia + pulso) + baixo)))
+        pcm.append(round(32767 * 0.19 * fade * (envelope * (melodia + pulso) + baixo) * ganho))
     if sys.byteorder != "little":
         pcm.byteswap()
     with wave.open(destino, "wb") as saida:
@@ -43,13 +51,13 @@ def _escrever_trilha(destino, estilo: str, duracao: float) -> None:
         saida.writeframes(pcm.tobytes())
 
 
-def criar_trilha(destino: Path, estilo: str, duracao: float = 6.4) -> Path:
-    _escrever_trilha(str(destino), estilo, duracao)
+def criar_trilha(destino: Path, estilo: str, duracao: float = 6.4, volume: int = 100) -> Path:
+    _escrever_trilha(str(destino), estilo, duracao, volume)
     return destino
 
 
-def trilha_em_memoria(estilo: str, duracao: float = 6.4) -> bytes:
+def trilha_em_memoria(estilo: str, duracao: float = 6.4, volume: int = 100) -> bytes:
     """WAV idêntico à exportação, sem criar arquivos temporários."""
     with io.BytesIO() as buffer:
-        _escrever_trilha(buffer, estilo, duracao)
+        _escrever_trilha(buffer, estilo, duracao, volume)
         return buffer.getvalue()

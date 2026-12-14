@@ -53,3 +53,19 @@ class TestePreviaRoteiro(unittest.TestCase):
     def test_trilha_invalida(self):
         r = Aplicacao.__new__(Aplicacao).previa_roteiro_video({"trilha": "inexistente"})
         self.assertIn("erro", r)
+
+    def test_previa_volume_zero(self):
+        import base64
+        import io
+        import wave
+        with patch("marketron.core.servidor.db") as banco, \
+             patch("marketron.motores.m05_designer.montar_anuncio",
+                   side_effect=lambda *a: Image.new("RGB", (108, 192))):
+            banco.um.return_value = {"id": 2, "nome": "Produto", "fotos": "[]"}
+            r = Aplicacao.__new__(Aplicacao).previa_roteiro_video(
+                {"produto_id": 2, "trilha": "suave", "volume_trilha": 0})
+            self.assertTrue(r["audio"])
+            self.assertEqual(r["volume_trilha"], 0)
+            with wave.open(io.BytesIO(base64.b64decode(r["trilha_audio"].split(",")[1]))) as wav:
+                self.assertEqual(wav.getnframes(), round(44100 * 6.4))
+                self.assertFalse(any(wav.readframes(wav.getnframes())))

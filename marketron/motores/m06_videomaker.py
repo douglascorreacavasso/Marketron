@@ -18,7 +18,7 @@ from ..core import db
 from ..core.util import slug
 from .base import Motor
 from .m05_designer import aplicar_briefing, montar_anuncio
-from .audio_local import ESTILOS, criar_trilha
+from .audio_local import ESTILOS, criar_trilha, validar_volume
 
 FORMATOS_VIDEO = {"story": "vertical", "horizontal": "horizontal"}
 DURACOES_VIDEO = (6.4, 9, 15, 30)
@@ -52,6 +52,8 @@ def opcoes_video(contexto: dict) -> dict:
         opcoes["transicao_video"] = transicao
     if "duracao_transicao" in contexto:
         opcoes["duracao_transicao"] = float(tempo_transicao)
+    if "volume_trilha" in contexto:
+        opcoes["volume_trilha"] = validar_volume(contexto["volume_trilha"])
     if "cenas_video" in contexto:
         opcoes["cenas_video"] = roteiro_video(float(duracao), contexto["cenas_video"])
     return opcoes
@@ -173,7 +175,8 @@ class Videomaker(Motor):
         cenas = opcoes.get("cenas_video") or roteiro_video(duracao)
         duracoes = [cena["duracao"] for cena in cenas]
         estilo = contexto.get("trilha") or "sem"
-        if estilo != "sem" and estilo not in ESTILOS:
+        volume = opcoes.get("volume_trilha", 100)
+        if not isinstance(estilo, str) or (estilo != "sem" and estilo not in ESTILOS):
             raise ValueError("Escolha uma trilha disponível.")
         produto_id = contexto.get("produto_id")
         produto = db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) if produto_id else db.um(
@@ -214,10 +217,11 @@ class Videomaker(Motor):
             "versao": 1, "formato": formato, "duracao": duracao,
             "movimento": movimento, "transicao": transicao,
             "duracao_transicao": tempo_transicao if transicao != "corte" else 0,
+            "trilha": estilo, "volume_trilha": volume if estilo != "sem" else 0,
             "cenas": metadados,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
 
-        trilha = criar_trilha(pasta / "trilha.wav", estilo, duracao=duracao) if estilo != "sem" else None
+        trilha = criar_trilha(pasta / "trilha.wav", estilo, duracao=duracao, volume=volume) if estilo != "sem" else None
         ffmpeg = _achar_ffmpeg()
         video: str | None = None
         erro_render = "FFmpeg não encontrado."
@@ -274,6 +278,7 @@ class Videomaker(Motor):
                 "trilha": str(trilha) if trilha else None,
                 "estilo_trilha": estilo,
                 "audio_no_video": bool(video and trilha),
+                "volume_trilha": volume if trilha else 0,
                 "opcoes_video": opcoes,
                 "pecas": ([{"arquivo": video, "formato": formato, "nome_formato": f"Vídeo {orientacao}",
                             "largura": largura, "altura": altura, "duracao": duracao,
