@@ -38,3 +38,25 @@ class TesteBriefing(unittest.TestCase):
             self.assertLessEqual(imagem.height, 960)
             banco.inserir.assert_not_called()
             banco.atualizar.assert_not_called()
+
+    def test_comparar_variantes_sem_gravar(self):
+        with patch("marketron.core.servidor.db") as banco, \
+             patch("marketron.motores.m05_designer.montar_anuncio",
+                   side_effect=lambda *args: Image.new("RGB", (1080, 1350))) as render:
+            banco.um.return_value = {"id": 2, "nome": "Caneca", "fotos": "[]"}
+            app = Aplicacao.__new__(Aplicacao)
+            r = app.previa_anuncio({"produto_id": 2, "formato": "carrossel",
+                                    "comparar": True, "variantes": 1})
+            self.assertEqual([p["variante"] for p in r["previas"]], [1, 2, 3])
+            self.assertEqual([c.args[3] for c in render.call_args_list], [0, 1, 2])
+            render.reset_mock()
+            r = app.previa_anuncio({"produto_id": 2, "formato": "feed",
+                                    "comparar": True, "variantes": 2})
+            self.assertEqual(len(r["previas"]), 2)
+            self.assertEqual(render.call_count, 2)
+            r = app.previa_anuncio({"produto_id": 2, "formato": "feed",
+                                    "comparar": True, "variantes": 999})
+            self.assertIn("erro", r)
+            self.assertEqual(render.call_count, 2)
+            banco.inserir.assert_not_called()
+            banco.atualizar.assert_not_called()

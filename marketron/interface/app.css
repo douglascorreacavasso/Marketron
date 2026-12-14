@@ -376,3 +376,7 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 .filtros-catalogo .sub { margin:0 0 8px; }
 .produto .dados .botao { width:100%; }
 .carrossel:focus-visible { outline:2px solid var(--ciano); outline-offset:2px; }
+
+/* Comparador responsivo de anúncios; mantém proporções originais. */
+.comparacao-anuncios { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:14px; align-items:start; margin:14px 0; }
+.comparacao-anuncios .peca img { max-height:58vh; object-fit:contain; }

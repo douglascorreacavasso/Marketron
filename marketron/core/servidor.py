@@ -702,14 +702,25 @@ class Aplicacao:
             produto = aplicar_briefing(produto, dados)
         except ValueError as erro:
             return {"erro": str(erro)}
-        imagem = montar_anuncio(produto, formato, int(produto["id"] or 1) * 13 + 7, variante)
-        dimensoes = imagem.size
-        imagem.thumbnail((768, 960))
-        with io.BytesIO() as buffer:
-            imagem.convert("RGB").save(buffer, "JPEG", quality=88)
-            codificado = base64.b64encode(buffer.getvalue()).decode("ascii")
-        return {"ok": True, "imagem": "data:image/jpeg;base64," + codificado,
-                "largura": dimensoes[0], "altura": dimensoes[1], "formato": formato}
+        comparar = dados.get("comparar", False) is True
+        quantidade = dados.get("variantes", 1)
+        if comparar and (type(quantidade) is not int or quantidade not in (1, 2, 3)):
+            return {"erro": "Escolha de 1 a 3 variantes."}
+        indices = range(3 if formato == "carrossel" else quantidade) if comparar else (variante,)
+        previas = []
+        for indice in indices:
+            imagem = montar_anuncio(produto, formato, int(produto["id"] or 1) * 13 + 7, indice)
+            dimensoes = imagem.size
+            imagem.thumbnail((768, 960))
+            with io.BytesIO() as buffer:
+                imagem.convert("RGB").save(buffer, "JPEG", quality=88)
+                codificado = base64.b64encode(buffer.getvalue()).decode("ascii")
+            previas.append({"imagem": "data:image/jpeg;base64," + codificado,
+                            "largura": dimensoes[0], "altura": dimensoes[1],
+                            "formato": formato, "variante": indice + 1})
+        if comparar:
+            return {"ok": True, "formato": formato, "previas": previas}
+        return {"ok": True, **previas[0]}
 
     def estudio(self, dados: dict) -> dict:
         """Monta o anúncio do produto: texto, imagem em cada formato e vídeo."""

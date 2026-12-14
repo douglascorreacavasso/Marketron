@@ -423,7 +423,7 @@ function galeria(resultados) {
       ${video ? `<video src="${url}" controls preload="metadata"></video>`
               : audio ? `<audio src="${url}" controls preload="none" style="width:100%"></audio>`
               : `<img src="${url}" alt="${texto(peca.nome_formato || peca.formato || "peça")}">`}
-      <figcaption>${texto(peca.nome_formato || peca.formato || "")}${peca.largura ? ` · ${peca.largura}×${peca.altura}` : ""}</figcaption>
+      <figcaption>${texto(peca.nome_formato || peca.formato || "")}${peca.largura ? ` · ${peca.largura}×${peca.altura}` : ""}${peca.variante ? ` · Variante ${texto(peca.variante)}` : ""}</figcaption>
     </figure>`;
   }).join("");
 }
@@ -649,27 +649,55 @@ function briefingAnuncio(formulario) {
   };
 }
 
-document.getElementById("botao-previa-anuncio").addEventListener("click", async () => {
+let estudioOcupado = false;
+function bloquearEstudio(bloquear) {
+  estudioOcupado = bloquear;
+  document.getElementById("botao-previa-anuncio").disabled = bloquear;
+  document.querySelector('#form-anuncio button[type="submit"]').disabled = bloquear;
+}
+
+document.getElementById("botao-previa-anuncio").addEventListener("click", () => {
+  if (estudioOcupado) return;
   const form = document.getElementById("form-anuncio");
   const formulario = new FormData(form);
-  const formato = form.querySelector("#lista-formatos input:checked")?.value;
-  if (!formulario.get("produto_id") || !formato) return aviso("Escolha um produto e formato.", "erro");
-  const botao = document.getElementById("botao-previa-anuncio");
-  botao.disabled = true;
-  try {
-    const resultado = await api("/api/estudio/previa", {
-      method: "POST",
-      body: JSON.stringify({produto_id: formulario.get("produto_id"), formato, ...briefingAnuncio(formulario)}),
-    });
-    if (resultado.erro) throw new Error(resultado.erro);
-    if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(resultado.imagem || "")) throw new Error("Prévia inválida.");
-    modal("Prévia — sem salvar", `<p class="sub">${texto(resultado.formato)} · ${numero(resultado.largura)} × ${numero(resultado.altura)} · primeira variante</p><img src="${resultado.imagem}" alt="Prévia da propaganda" style="display:block;max-width:100%;max-height:65vh;margin:auto;object-fit:contain"><p class="sub">Nenhuma peça foi cadastrada ou enviada. Feche para ajustar ou gerar.</p>`, "900px");
-  } catch (erro) { aviso(erro.message, "erro"); }
-  finally { botao.disabled = false; }
+  const formatos = [...form.querySelectorAll("#lista-formatos input:checked")].map(c => c.value);
+  if (!formulario.get("produto_id") || !formatos.length) return aviso("Escolha um produto e formato.", "erro");
+  const briefing = {produto_id: formulario.get("produto_id"), comparar: true,
+    variantes: Number(formulario.get("variantes") || 1), ...briefingAnuncio(formulario)};
+  const opcoes = formatos.map(f => `<option value="${texto(f)}">${texto(estado.config?.formatos?.[f]?.nome || f)}</option>`).join("");
+  modal("Comparação — sem salvar", `<div class="campo"><label for="formato-comparacao">Formato</label><select id="formato-comparacao">${opcoes}</select></div><p class="sub">Compare os cartões antes de gerar. O carrossel tem três cartões; os outros formatos respeitam a quantidade escolhida.</p><div id="painel-comparacao" class="comparacao-anuncios" aria-live="polite"></div><p class="sub">Nenhum material será cadastrado ou enviado nesta prévia.</p>`, "1100px");
+  const seletor = document.getElementById("formato-comparacao");
+  const painel = document.getElementById("painel-comparacao");
+  let pedido = 0;
+  async function mostrar() {
+    const atual = ++pedido;
+    seletor.disabled = true;
+    painel.textContent = "Renderizando prévias…";
+    bloquearEstudio(true);
+    try {
+      const resultado = await api("/api/estudio/previa", {method: "POST",
+        body: JSON.stringify({...briefing, formato: seletor.value})});
+      if (resultado.erro) throw new Error(resultado.erro);
+      const previas = resultado.previas;
+      if (!Array.isArray(previas) || !previas.length || previas.length > 3 ||
+          previas.some(p => !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.imagem || ""))) {
+        throw new Error("Prévia inválida.");
+      }
+      if (atual !== pedido || !painel.isConnected) return;
+      painel.innerHTML = previas.map(p => `<figure class="peca"><img src="${p.imagem}" alt="Variante ${texto(p.variante)}"><figcaption>Variante ${texto(p.variante)} · ${numero(p.largura)} × ${numero(p.altura)}</figcaption></figure>`).join("");
+    } catch (erro) {
+      if (painel.isConnected && atual === pedido) painel.textContent = erro.message;
+    } finally {
+      if (atual === pedido) { seletor.disabled = false; bloquearEstudio(false); }
+    }
+  }
+  seletor.addEventListener("change", mostrar);
+  mostrar();
 });
 
 document.getElementById("form-anuncio").addEventListener("submit", async (evento) => {
   evento.preventDefault();
+  if (estudioOcupado) return;
   const formulario = new FormData(evento.target);
   const formatos = [...evento.target.querySelectorAll("#lista-formatos input:checked")].map(c => c.value);
   const canais = [...document.getElementById("select-canais").selectedOptions].map(o => o.value);
@@ -677,6 +705,7 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
   if (!formatos.length) return aviso("Escolha pelo menos um formato.", "erro");
   const alvo = document.getElementById("resultado-anuncio");
   alvo.innerHTML = `<div class="vazio">Montando as peças…</div>`;
+  bloquearEstudio(true);
   try {
     const resultado = await api("/api/estudio", {
       method: "POST",
@@ -702,6 +731,7 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
     }
     await carregarConteudos();
   } catch (erro) { aviso(erro.message, "erro"); alvo.innerHTML = vazio(erro.message); }
+  finally { bloquearEstudio(false); }
 });
 
 document.getElementById("botao-vitrine").addEventListener("click", () => rodarMotor("M20"));
