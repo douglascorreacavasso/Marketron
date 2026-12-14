@@ -314,6 +314,65 @@ def links_da_pagina(texto: str) -> list[str]:
     return links
 
 
+PADRAO_HREF_PRODUTO = re.compile(
+    r'href=["\']([^"\']*(?:-i\.\d+\.\d+|MLB-?\d+)[^"\']*)["\']', re.IGNORECASE)
+PADRAO_IMG_TAG = re.compile(r"<img[^>]+>", re.IGNORECASE)
+PADRAO_IMG_SRC = re.compile(r'(?:data-src|data-lazy-src|src)=["\']([^"\']+)["\']', re.IGNORECASE)
+PADRAO_IMG_ALT = re.compile(r'alt=["\']([^"\']{3,200})["\']', re.IGNORECASE)
+
+
+def cartoes_da_pagina(html: str) -> list[dict]:
+    """Separa a página salva da loja em cartões: link, nome, preço e foto de cada produto."""
+    bruto = html or ""
+    achados = [(m.start(), m.group(1)) for m in PADRAO_HREF_PRODUTO.finditer(bruto)]
+    cartoes: list[dict] = []
+    vistos: set[str] = set()
+    for posicao, href in achados:
+        link = normalizar(href)
+        if not link or link in vistos:
+            continue
+        vistos.add(link)
+        janela_inicio = max(0, posicao - 1500)
+        janela = bruto[janela_inicio:posicao + 1500]
+
+        imagem, nome = "", ""
+        melhor_distancia = None
+        for tag in PADRAO_IMG_TAG.finditer(janela):
+            centro = janela_inicio + tag.start()
+            distancia = abs(centro - posicao)
+            if melhor_distancia is not None and distancia >= melhor_distancia:
+                continue
+            achado_src = PADRAO_IMG_SRC.search(tag.group(0))
+            if not achado_src:
+                continue
+            candidato = normalizar(achado_src.group(1))
+            if not candidato.startswith("http"):
+                continue
+            melhor_distancia = distancia
+            imagem = candidato
+            achado_alt = PADRAO_IMG_ALT.search(tag.group(0))
+            nome = _limpar(achado_alt.group(1)) if achado_alt else ""
+
+        preco = 0.0
+        trecho_depois = _texto_visivel(bruto[posicao:posicao + 900])
+        achado_preco = PADRAO_PRECO_PAGINA.search(trecho_depois)
+        if achado_preco:
+            preco = _preco(achado_preco.group(1))
+
+        if not nome or _ruido_pagina(nome):
+            for linha in trecho_depois.splitlines():
+                linha = _limpar(linha)
+                if (len(linha) >= 3 and not _ruido_pagina(linha)
+                        and not PADRAO_PRECO_PAGINA.search(linha)
+                        and not PADRAO_HREF_PRODUTO.search(linha)):
+                    nome = linha[:120]
+                    break
+        if not nome:
+            nome = _titulo_do_link(link)
+        cartoes.append({"link": link, "nome": nome, "preco": preco, "imagem": imagem})
+    return cartoes
+
+
 def _texto_visivel(texto: str) -> str:
     """De uma página salva em HTML, sobra o texto que o usuário vê."""
     bruto = texto or ""
@@ -377,7 +436,8 @@ def importar_pagina(texto: str, coletar_dados: bool = False) -> dict:
 
     if coletar_dados and links:
         nomes = [nome for nome, _ in itens]
-        return coletar_pagina(links, nomes, precos=[preco for _, preco in itens])
+        return coletar_pagina(links, nomes, precos=[preco for _, preco in itens],
+                              cartoes=cartoes_da_pagina(bruto))
 
     criados, repetidos = 0, 0
     usados: set[str] = set()
@@ -418,10 +478,12 @@ def importar_pagina(texto: str, coletar_dados: bool = False) -> dict:
 
 def coletar_pagina(links: list[str], nomes: list[str] | None = None,
                    precos: list[float] | None = None, progresso=None,
-                   limite: int = 200) -> dict:
-    """Abre cada link de produto sem abrir janela e cria o produto com os dados reais."""
+                   cartoes: list[dict] | None = None, limite: int = 200) -> dict:
+    """Cria os produtos dos links: usa o cartão da página (nome, preço, foto) e,
+    quando ele não traz a foto, abre o link por trás para buscar os dados."""
     nomes = nomes or []
     precos = precos or []
+    mapa = {cartao["link"]: cartao for cartao in (cartoes or [])}
     links = list(dict.fromkeys(links))[:limite]
     criados = repetidos = sem_dados = 0
     total = len(links)
@@ -431,16 +493,28 @@ def coletar_pagina(links: list[str], nomes: list[str] | None = None,
         else:
             nome = nomes[indice] if indice < len(nomes) else ""
             preco = precos[indice] if indice < len(precos) else 0.0
-            try:
-                resultado = coletar(link, {"titulo": nome, "preco": preco})
-            except Exception:  # noqa: BLE001 - link quebrado não para a lista
-                resultado = {}
-            if resultado.get("ok"):
+            cartao = mapa.get(link) or {}
+            if cartao.get("nome") and not nome:
+                nome = cartao["nome"]
+            if cartao.get("preco") and not preco:
+                preco = cartao["preco"]
+            foto = ""
+            if cartao.get("imagem"):
+                foto = _baixar_imagem(cartao["imagem"], nome or cartao.get("nome") or "produto")
+            if foto:
+                _salvar_simples(link, nome[:120], preco, foto)
                 criados += 1
             else:
-                _salvar_simples(link, nome or _titulo_do_link(link), preco)
-                criados += 1
-                sem_dados += 1
+                try:
+                    resultado = coletar(link, {"titulo": nome, "preco": preco})
+                except Exception:  # noqa: BLE001 - link quebrado não para a lista
+                    resultado = {}
+                if resultado.get("ok"):
+                    criados += 1
+                else:
+                    _salvar_simples(link, nome or _titulo_do_link(link), preco)
+                    criados += 1
+                    sem_dados += 1
         if progresso:
             try:
                 progresso(indice + 1, total, criados, repetidos)

@@ -246,6 +246,33 @@ class TestePaginaDoNavegador(TesteBase):
         self.assertIn("erro", catalogo.importar_pagina("   "))
 
 
+class TesteCartoesDaPagina(TesteBase):
+    HTML = (
+        '<div class="card"><a href="https://shopee.com.br/Capa-Azul-i.111.222">'
+        '<img data-src="https://down-br.img.susercontent.com/file/abc111" alt="Capa Azul"></a>'
+        '<div>R$ 39,90</div></div>'
+        '<div class="card"><a href="https://shopee.com.br/Fone-i.333.444">'
+        '<img src="https://down-br.img.susercontent.com/file/abc222" alt="Fone Bluetooth"></a>'
+        '<div>R$ 1.299,00</div></div>'
+    )
+
+    def test_le_link_nome_preco_e_foto(self):
+        from marketron.integracoes import catalogo
+
+        cartoes = catalogo.cartoes_da_pagina(self.HTML)
+        self.assertEqual(len(cartoes), 2)
+        self.assertEqual(cartoes[0]["nome"], "Capa Azul")
+        self.assertAlmostEqual(cartoes[0]["preco"], 39.9, places=2)
+        self.assertEqual(cartoes[0]["imagem"], "https://down-br.img.susercontent.com/file/abc111")
+        self.assertEqual(cartoes[1]["link"], "https://shopee.com.br/Fone-i.333.444")
+        self.assertAlmostEqual(cartoes[1]["preco"], 1299.0, places=2)
+
+    def test_pagina_sem_cartao_devolve_vazio(self):
+        from marketron.integracoes import catalogo
+
+        self.assertEqual(catalogo.cartoes_da_pagina("<html><body>nada</body></html>"), [])
+
+
 class TesteColetaDosLinks(TesteBase):
     def test_coletar_pagina_abre_cada_link(self):
         from marketron.integracoes import catalogo
