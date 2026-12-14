@@ -403,3 +403,8 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 .cena-video b { grid-column:1/-1; }
 .cena-video input { min-width:0; width:100%; }
 .roteiro-invalido { color:#ff9b8a !important; }
+
+/* Comandos de ordenação acessíveis por teclado. */
+.cabecalho-cena { grid-column:1/-1; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.cabecalho-cena b { flex:1 1 80px; }
+.cabecalho-cena button:disabled { opacity:.45; cursor:not-allowed; }

@@ -49,3 +49,18 @@ class TesteVideoConfiguravel(unittest.TestCase):
 
     def test_roteiro_padrao(self):
         self.assertEqual([c["duracao"] for c in roteiro_video(6.4)], [2, 2, 2.4])
+
+    def test_roteiro_quantidade_variavel(self):
+        for n in range(2, 7):
+            with self.subTest(n=n):
+                cenas = [{"duracao": 30 / n, "cta": str(i)} for i in range(n)] if n != 4 else [
+                    {"duracao": 7.5, "cta": str(i)} for i in range(n)]
+                resultado = roteiro_video(30, cenas)
+                self.assertEqual(len(resultado), n)
+                self.assertEqual([c["cta"] for c in resultado], [str(i) for i in range(n)])
+
+    def test_roteiro_ordem_preservada_e_limites(self):
+        cenas = [{"duracao": 3.4, "cta": "B"}, {"duracao": 3, "cta": "A"}]
+        self.assertEqual([c["cta"] for c in roteiro_video(6.4, cenas)], ["B", "A"])
+        with self.assertRaises(ValueError):
+            roteiro_video(9, [{"duracao": 1}] * 7)

@@ -23,6 +23,8 @@ from .audio_local import ESTILOS, criar_trilha
 FORMATOS_VIDEO = {"story": "vertical", "horizontal": "horizontal"}
 DURACOES_VIDEO = (6.4, 9, 15, 30)
 MOVIMENTOS_VIDEO = ("estatico", "zoom", "fade")
+MIN_CENAS = 2
+MAX_CENAS = 6
 
 
 def opcoes_video(contexto: dict) -> dict:
@@ -47,11 +49,11 @@ def duracoes_cenas(duracao: float) -> tuple[float, float, float]:
 
 
 def roteiro_video(duracao: float, cenas=None) -> list[dict]:
-    """Três cenas em décimos de segundo, com CTA opcional e total validado."""
+    """Duas a seis cenas em décimos de segundo, com CTA opcional e total validado."""
     if cenas is None:
         cenas = [{"duracao": segundos, "cta": ""} for segundos in duracoes_cenas(duracao)]
-    if not isinstance(cenas, list) or len(cenas) != 3:
-        raise ValueError("O roteiro deve conter exatamente três cenas.")
+    if not isinstance(cenas, list) or not MIN_CENAS <= len(cenas) <= MAX_CENAS:
+        raise ValueError("O roteiro deve conter de duas a seis cenas.")
     roteiro = []
     total = 0
     for indice, cena in enumerate(cenas, 1):
@@ -59,9 +61,9 @@ def roteiro_video(duracao: float, cenas=None) -> list[dict]:
             raise ValueError(f"Cena {indice} inválida.")
         segundos = cena.get("duracao")
         if (type(segundos) not in (int, float) or not math.isfinite(segundos)
-                or not 1 <= segundos <= 28
+                or not 1 <= segundos <= 29
                 or abs(segundos * 10 - round(segundos * 10)) > 1e-6):
-            raise ValueError(f"Cena {indice}: duração de 1 a 28 s, em passos de 0,1 s.")
+            raise ValueError(f"Cena {indice}: duração de 1 a 29 s, em passos de 0,1 s.")
         cta = cena.get("cta", "")
         if not isinstance(cta, str) or len(cta) > 60:
             raise ValueError(f"Cena {indice}: chamada de até 60 caracteres.")
@@ -135,11 +137,6 @@ class Videomaker(Motor):
         pasta.mkdir(parents=True, exist_ok=False)
         semente = int(produto["id"] or 1) * 17 + 3
 
-        roteiro = [
-            ("O produto", "Cartão com nome e foto disponível."),
-            ("Detalhes comerciais", "Cartão com dados de preço cadastrados."),
-            ("A chamada", "Cartão com chamada para conhecer o produto."),
-        ]
         quadros = []
         metadados = []
         inicio_decimos = 0
@@ -152,7 +149,8 @@ class Videomaker(Motor):
             arquivo = pasta / f"video_quadro_{indice + 1:02d}.jpg"
             imagem.save(arquivo, "JPEG", quality=92, optimize=True)
             quadros.append(arquivo)
-            metadados.append({"cena": roteiro[indice][0], "instrucao": roteiro[indice][1],
+            metadados.append({"cena": f"Cena {indice + 1}",
+                              "instrucao": "Cartão de anúncio com dados e fotos disponíveis do produto.",
                               "inicio": inicio_decimos / 10, "duracao": cena["duracao"],
                               "cta": dados_cena.get("cta") or "",
                               "arquivo": arquivo.name})
@@ -207,7 +205,7 @@ class Videomaker(Motor):
                 "INSERT INTO conteudos (campanha_id, produto_id, tipo, formato, titulo, corpo, canal, arquivo,"
                 " status, criado_em) VALUES (?, ?, 'video', ?, ?, ?, ?, ?, 'rascunho', ?)",
                 (contexto.get("campanha_id"), produto["id"], formato, f"Vídeo {orientacao} — {produto['nome']}",
-                 "Sequência de três cartões com dados do produto e chamada.",
+                 f"Sequência de {len(cenas)} cartões com dados do produto e chamada.",
                  canal, video, db.agora()),
             )
         resumo = (f"Vídeo {orientacao} de {produto['nome']} montado com FFmpeg." if video

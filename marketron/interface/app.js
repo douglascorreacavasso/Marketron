@@ -757,21 +757,43 @@ document.getElementById("botao-previa-anuncio").addEventListener("click", () => 
   mostrar();
 });
 
-function cenasVideo(formulario) {
-  return [1, 2, 3].map(i => ({
-    duracao: Number(formulario.get("duracao_cena_" + i)),
-    cta: String(formulario.get("cta_cena_" + i) || "").trim(),
-  }));
+function distribuirCenasVideo(total, quantidade) {
+  const decimos = Math.round(total * 10);
+  if (!Number.isFinite(total) || !Number.isInteger(quantidade) || quantidade < 2 || quantidade > 6 || decimos < quantidade * 10) return null;
+  if (decimos === 64 && quantidade === 3) return [2, 2, 2.4];
+  const base = Math.floor(decimos / quantidade), resto = decimos % quantidade;
+  return Array.from({length: quantidade}, (_,i) => (base + (i < resto ? 1 : 0)) / 10);
 }
 function roteiroVideoValido(cenas, total) {
-  return cenas.length === 3 && cenas.every(c => Number.isFinite(c.duracao) &&
-    c.duracao >= 1 && c.duracao <= 28 && Math.abs(c.duracao * 10 - Math.round(c.duracao * 10)) < 1e-6 &&
-    c.cta.length <= 60) &&
+  return cenas.length >= 2 && cenas.length <= 6 && cenas.every(c => Number.isFinite(c.duracao) &&
+    c.duracao >= 1 && c.duracao <= 29 && Math.abs(c.duracao * 10 - Math.round(c.duracao * 10)) < 1e-6 &&
+    typeof c.cta === "string" && c.cta.length <= 60) &&
     cenas.reduce((s,c) => s + Math.round(c.duracao * 10), 0) === Math.round(total * 10);
 }
+function cenasVideo() {
+  return [...document.querySelectorAll("#lista-cenas-video .cena-video")].map(el => ({
+    duracao: Number(el.querySelector("[data-duracao-cena]").value),
+    cta: el.querySelector("[data-cta-cena]").value.trim(),
+  }));
+}
+function renderCenasVideo(cenas) {
+  const lista = document.getElementById("lista-cenas-video");
+  lista.innerHTML = cenas.map((c,i) => `<div class="cena-video">
+    <div class="cabecalho-cena"><b>Cena ${i+1}</b>
+      <button type="button" class="botao pequeno" data-cena-acao="subir" data-cena-indice="${i}" aria-label="Mover cena ${i+1} para cima" ${i===0?"disabled":""}>↑</button>
+      <button type="button" class="botao pequeno" data-cena-acao="descer" data-cena-indice="${i}" aria-label="Mover cena ${i+1} para baixo" ${i===cenas.length-1?"disabled":""}>↓</button>
+      <button type="button" class="botao pequeno" data-cena-acao="remover" data-cena-indice="${i}" ${cenas.length<=2?"disabled":""} aria-label="Remover cena ${i+1}">Remover</button></div>
+    <label for="duracao-cena-${i+1}">Segundos</label><input id="duracao-cena-${i+1}" type="number" data-duracao-cena min="1" max="29" step="0.1">
+    <label for="cta-cena-${i+1}">Chamada</label><input id="cta-cena-${i+1}" data-cta-cena maxlength="60" placeholder="Herdar chamada da campanha"></div>`).join("");
+  [...lista.querySelectorAll(".cena-video")].forEach((el,i) => {
+    el.querySelector("[data-duracao-cena]").value = Number.isFinite(cenas[i].duracao) ? cenas[i].duracao : "";
+    el.querySelector("[data-cta-cena]").value = cenas[i].cta;
+  });
+  atualizarLinhaTempoVideo();
+}
 function atualizarLinhaTempoVideo() {
-  const form = new FormData(document.getElementById("form-anuncio"));
-  const cenas = cenasVideo(form), total = Number(form.get("duracao_video"));
+  const total = Number(document.getElementById("duracao-video").value);
+  const cenas = cenasVideo();
   const soma = cenas.reduce((s,c) => s + (Number.isFinite(c.duracao) ? c.duracao : 0), 0);
   const valido = roteiroVideoValido(cenas, total);
   const status = document.getElementById("total-roteiro-video");
@@ -782,21 +804,45 @@ function atualizarLinhaTempoVideo() {
   linha.replaceChildren();
   for (const [i,cena] of cenas.entries()) {
     const bloco = document.createElement("span");
-    bloco.style.flexGrow = String(Math.max(0, Math.min(28, cena.duracao || 0)));
+    bloco.style.flexGrow = String(Math.max(0, Math.min(29, cena.duracao || 0)));
     bloco.textContent = "C" + (i + 1);
     linha.appendChild(bloco);
   }
+  document.getElementById("adicionar-cena-video").disabled = cenas.length >= 6;
 }
-function equilibrarRoteiroVideo() {
+function equilibrarRoteiroVideo(cenas = cenasVideo()) {
   const total = Number(document.getElementById("duracao-video").value);
-  const tempos = total === 6.4 ? [2,2,2.4] : [total/3,total/3,total/3];
-  tempos.forEach((t,i) => { document.getElementById("duracao-cena-" + (i+1)).value = t; });
-  atualizarLinhaTempoVideo();
+  const tempos = distribuirCenasVideo(total, cenas.length);
+  if (!tempos) return aviso("Duração insuficiente para a quantidade de cenas.", "erro");
+  renderCenasVideo(cenas.map((c,i) => ({...c, duracao: tempos[i]})));
 }
-document.getElementById("duracao-video").addEventListener("change", equilibrarRoteiroVideo);
-document.getElementById("equilibrar-roteiro-video").addEventListener("click", equilibrarRoteiroVideo);
-[1,2,3].forEach(i => document.getElementById("duracao-cena-" + i).addEventListener("input", atualizarLinhaTempoVideo));
-atualizarLinhaTempoVideo();
+document.getElementById("duracao-video").addEventListener("change", () => equilibrarRoteiroVideo());
+document.getElementById("equilibrar-roteiro-video").addEventListener("click", () => equilibrarRoteiroVideo());
+document.getElementById("lista-cenas-video").addEventListener("input", atualizarLinhaTempoVideo);
+document.getElementById("adicionar-cena-video").addEventListener("click", () => {
+  const cenas = cenasVideo();
+  if (cenas.length >= 6) return;
+  equilibrarRoteiroVideo([...cenas, {duracao: 1, cta: ""}]);
+});
+document.getElementById("lista-cenas-video").addEventListener("click", evento => {
+  const botao = evento.target.closest("[data-cena-acao]");
+  if (!botao || botao.disabled) return;
+  const cenas = cenasVideo(), indice = Number(botao.dataset.cenaIndice);
+  if (!Number.isInteger(indice) || indice < 0 || indice >= cenas.length) return;
+  const acao = botao.dataset.cenaAcao;
+  if (acao === "remover" && cenas.length > 2) {
+    if (cenas[indice].cta && !confirm("Remover esta cena e sua chamada?")) return;
+    cenas.splice(indice, 1);
+    equilibrarRoteiroVideo(cenas);
+  } else if (acao === "subir" || acao === "descer") {
+    const destino = indice + (acao === "subir" ? -1 : 1);
+    if (destino < 0 || destino >= cenas.length) return;
+    [cenas[indice], cenas[destino]] = [cenas[destino], cenas[indice]];
+    renderCenasVideo(cenas);
+    document.querySelectorAll("#lista-cenas-video .cena-video")[destino].querySelector("[data-cta-cena]").focus();
+  }
+});
+renderCenasVideo([2,2,2.4].map(duracao => ({duracao, cta: ""})));
 
 document.getElementById("form-anuncio").addEventListener("submit", async (evento) => {
   evento.preventDefault();
@@ -806,10 +852,10 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
   const canais = [...document.getElementById("select-canais").selectedOptions].map(o => o.value);
   if (!formulario.get("produto_id")) return aviso("Escolha o produto.", "erro");
   if (!formatos.length) return aviso("Escolha pelo menos um formato.", "erro");
-  const cenas = cenasVideo(formulario);
+  const cenas = cenasVideo();
   if (formulario.get("com_video") === "on" && !roteiroVideoValido(cenas, Number(formulario.get("duracao_video")))) {
     document.getElementById("editor-roteiro-video").open = true;
-    return aviso("Ajuste a duração das três cenas para coincidir com o total.", "erro");
+    return aviso("Ajuste a duração das cenas para coincidir com o total.", "erro");
   }
   const alvo = document.getElementById("resultado-anuncio");
   alvo.innerHTML = `<div class="vazio">Montando as peças…</div>`;
