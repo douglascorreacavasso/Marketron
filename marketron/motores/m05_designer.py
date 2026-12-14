@@ -7,10 +7,12 @@ Sem banco de imagens e sem IA: tudo é composição com Pillow.
 """
 from __future__ import annotations
 
+import math
 import random
+import uuid
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 from .. import config
 
@@ -126,16 +128,19 @@ def _reais(valor: float) -> str:
 def _preco_do_produto(produto: dict) -> tuple[float, float]:
     preco = float(produto.get("preco") or 0)
     promo = float(produto.get("preco_promocional") or 0)
+    preco = preco if math.isfinite(preco) and preco > 0 else 0
+    promo = promo if math.isfinite(promo) and 0 < promo < preco else 0
     return (promo or preco), preco
 
 
 def _foto_do_produto(produto: dict) -> Image.Image | None:
     for foto in produto.get("fotos_lista") or []:
-        arquivo = config.DIR_FOTOS / str(foto)
-        if arquivo.is_file():
+        arquivo = (config.DIR_FOTOS / str(foto)).resolve()
+        if arquivo.is_relative_to(config.DIR_FOTOS.resolve()) and arquivo.is_file():
             try:
-                return Image.open(arquivo).convert("RGB")
-            except OSError:
+                with Image.open(arquivo) as entrada:
+                    return ImageOps.exif_transpose(entrada).convert("RGB")
+            except (OSError, ValueError):
                 continue
     return None
 
@@ -191,6 +196,7 @@ def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0)
             [0, 0, encaixada.width - 1, encaixada.height - 1],
             radius=int(min(encaixada.size) * 0.05), fill=255,
         )
+        mascara = ImageChops.multiply(mascara, encaixada.getchannel("A"))
         imagem.paste(encaixada, (area_foto[0], area_foto[1]), mascara)
         desenho = ImageDraw.Draw(imagem)
 
@@ -278,6 +284,7 @@ class Designer(Motor):
         return str(arquivo)
 
     def executar(self, contexto: dict | None = None) -> dict:
+        contexto = contexto or {}
         produto_id = contexto.get("produto_id")
         produto = db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) if produto_id else db.um(
             "SELECT * FROM produtos ORDER BY id LIMIT 1"
@@ -291,8 +298,9 @@ class Designer(Motor):
         formatos = [chave for chave in (contexto.get("formatos") or ["feed", "story"])
                     if chave in config.FORMATOS_ANUNCIO]
         semente = int(produto["id"] or 1) * 13 + 7
-        pasta = config.DIR_SAIDAS / "anuncios" / f"{slug(produto['nome'])}_{produto['id']}"
-        pasta.mkdir(parents=True, exist_ok=True)
+        pasta = (config.DIR_SAIDAS / "anuncios" / f"{slug(produto['nome'])}_{produto['id']}"
+                 / f"artes_{uuid.uuid4().hex}")
+        pasta.mkdir(parents=True, exist_ok=False)
 
         pecas: list[dict] = []
         for formato in formatos:
@@ -305,12 +313,16 @@ class Designer(Motor):
                               "nome_formato": config.FORMATOS_ANUNCIO[formato]["nome"],
                               "largura": largura, "altura": altura})
 
-        if pecas:
-            conteudo = db.um("SELECT id FROM conteudos WHERE produto_id = ? ORDER BY id DESC LIMIT 1",
-                             (produto["id"],))
-            if conteudo:
-                db.atualizar("UPDATE conteudos SET arquivo = ? WHERE id = ?",
-                             (pecas[0]["arquivo"], conteudo["id"]))
+        # Cada formato tem seu próprio rascunho. Nunca substituir a mídia
+        # de um conteúdo aprovado ou de um anúncio de outra campanha.
+        for peca in pecas:
+            peca["conteudo_id"] = db.inserir(
+                "INSERT INTO conteudos (campanha_id, produto_id, tipo, formato, titulo, corpo,"
+                " arquivo, status, criado_em) VALUES (?, ?, 'imagem', ?, ?, ?, ?, 'rascunho', ?)",
+                (contexto.get("campanha_id"), produto["id"], peca["formato"],
+                 f"{produto['nome']} — {peca['nome_formato']}",
+                 produto.get("descricao") or "", peca["arquivo"], db.agora()),
+            )
         return {
             "resumo": f"{len(pecas)} peças de anúncio de {produto['nome']} em {len(formatos)} formato(s).",
             "pecas": pecas,

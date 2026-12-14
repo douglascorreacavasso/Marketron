@@ -7,6 +7,7 @@ determinística e um verificador de similaridade impede dois anúncios iguais.
 from __future__ import annotations
 
 import json
+import math
 import random
 from pathlib import Path
 
@@ -76,14 +77,17 @@ class Redator(Motor):
     categoria = "conteudo"
 
     def _gerar(self, produto: dict, tipo: str, variacao: int) -> dict:
-        frases = _carregar_frases()
-        publico = (produto.get("publico") or "quem compra online").lower()
+        # Modelos antigos incluem garantias e promessas não verificadas.
+        # Só os dados fornecidos na ficha sustentam afirmações comerciais.
+        publico = "cliente"
         tarefa = (produto.get("categoria") or "esse produto").lower()
         semente = variacao * 37 + int(produto.get("id") or 1) * 101
         aleatorio = random.Random(semente)
 
         preco = float(produto.get("preco") or 0)
         promo = float(produto.get("preco_promocional") or 0)
+        preco = preco if math.isfinite(preco) and preco > 0 else 0
+        promo = promo if math.isfinite(promo) and promo > 0 else 0
         if promo > 0 and preco > promo:
             preco_texto = (f"De R$ {preco:,.2f} por R$ {promo:,.2f}")
             preco_texto = preco_texto.replace(",", "X").replace(".", ",").replace("X", ".")
@@ -92,21 +96,26 @@ class Redator(Motor):
         else:
             preco_texto = "Consulte o preço na loja."
 
-        abertura = aleatorio.choice(frases["aberturas"]).format(
-            tarefa=tarefa, publico=publico, produto=produto["nome"]
-        )
-        beneficios = aleatorio.sample(frases["beneficios"], k=min(3, len(frases["beneficios"])))
-        provas = aleatorio.sample(frases["provas"], k=min(2, len(frases["provas"])))
-        descricao = (produto.get("descricao") or "").rstrip(".").strip()
-        corpo = (
-            f"{produto['nome']}: {descricao.lower() if descricao else 'o que você precisa no dia a dia'}. "
-            f"Ele {', '.join(beneficios[:-1])} e {beneficios[-1]}. {provas[0].capitalize()}."
-        )
-        chamada = aleatorio.choice(frases["chamadas"]).format(produto=produto["nome"])
+        nome = produto["nome"]
+        abertura = aleatorio.choice([
+            f"Conheça {nome}.", f"Confira os detalhes de {nome}.",
+            f"Descubra {nome}.", f"Veja {nome} mais de perto.",
+            f"Em destaque: {nome}.",
+        ])
+        descricao = (produto.get("descricao") or "").strip()
+        corpo = descricao or f"Consulte a ficha de {nome} para mais informações."
+        if produto.get("marca"):
+            corpo += f"\nMarca: {produto['marca']}."
+        chamada = aleatorio.choice([
+            "Confira os detalhes.", "Conheça as características do produto.",
+            "Veja as informações de compra.", "Saiba mais sobre o produto.",
+        ])
         if produto.get("link_compra"):
             chamada += f" Link: {produto['link_compra']}"
-        hashtags = " ".join(aleatorio.sample(frases["hashtags"], k=3))
-        titulo = f"{produto['nome']} — {aleatorio.choice(['oferta da semana', 'chegou na loja', 'preço de hoje', 'pronto para envio'])}"
+        termos = [t for t in "".join(c if c.isalnum() else " " for c in tarefa).split()
+                  if len(t) > 2][:3]
+        hashtags = " ".join("#" + t for t in dict.fromkeys(termos))
+        titulo = f"{nome} — {aleatorio.choice(['conheça o produto', 'detalhes', 'em destaque', 'saiba mais'])}"
 
         texto_final = ESTRUTURAS.get(tipo, ESTRUTURAS["post"]).format(
             abertura=abertura,
@@ -122,6 +131,7 @@ class Redator(Motor):
         return {"titulo": titulo, "corpo": texto_final}
 
     def executar(self, contexto: dict | None = None) -> dict:
+        contexto = contexto or {}
         produto_id = contexto.get("produto_id")
         produto = db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) if produto_id else db.um(
             "SELECT * FROM produtos ORDER BY id LIMIT 1"

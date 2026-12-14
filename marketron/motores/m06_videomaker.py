@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import uuid
 from pathlib import Path
 
 from .. import config
@@ -39,6 +40,7 @@ class Videomaker(Motor):
     categoria = "conteudo"
 
     def executar(self, contexto: dict | None = None) -> dict:
+        contexto = contexto or {}
         produto_id = contexto.get("produto_id")
         produto = db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) if produto_id else db.um(
             "SELECT * FROM produtos ORDER BY id LIMIT 1"
@@ -49,15 +51,15 @@ class Videomaker(Motor):
         from ..core.servidor import _lista
 
         produto["fotos_lista"] = _lista(produto.get("fotos"))
-        pasta = config.DIR_SAIDAS / "anuncios" / f"{slug(produto['nome'])}_{produto['id']}"
-        pasta.mkdir(parents=True, exist_ok=True)
+        pasta = (config.DIR_SAIDAS / "anuncios" / f"{slug(produto['nome'])}_{produto['id']}"
+                 / f"video_{uuid.uuid4().hex}")
+        pasta.mkdir(parents=True, exist_ok=False)
         semente = int(produto["id"] or 1) * 17 + 3
 
         roteiro = [
-            ("O produto", "Mostre o produto girando ou em uso."),
-            ("O detalhe", "Aproxime o que resolve o problema do cliente."),
-            ("A oferta", "Preço, condição e frete na tela."),
-            ("A chamada", "Diga onde comprar e o que fazer agora."),
+            ("O produto", "Cartão com nome e foto disponível."),
+            ("Detalhes comerciais", "Cartão com dados de preço cadastrados."),
+            ("A chamada", "Cartão com chamada para conhecer o produto."),
         ]
         quadros = []
         for indice in range(3):
@@ -68,24 +70,32 @@ class Videomaker(Motor):
 
         ffmpeg = _achar_ffmpeg()
         video: str | None = None
+        erro_render = "FFmpeg não encontrado."
         if ffmpeg:
             lista = pasta / "video_lista.txt"
             linhas = []
             for indice, quadro in enumerate(quadros):
-                linhas.append(f"file '{quadro.as_posix()}'")
+                linhas.append(f"file '{quadro.name}'")
                 linhas.append("duration 2" if indice < len(quadros) - 1 else "duration 2.4")
-            linhas.append(f"file '{quadros[-1].as_posix()}'")
+            linhas.append(f"file '{quadros[-1].name}'")
             lista.write_text("\n".join(linhas), encoding="utf-8")
             destino = pasta / "anuncio_vertical.mp4"
-            comando = [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(lista),
+            parcial = pasta / "anuncio_parcial.mp4"
+            comando = [ffmpeg, "-y", "-f", "concat", "-safe", "1", "-i", str(lista),
                        "-vf", "scale=1080:1920,format=yuv420p", "-r", "30",
-                       "-movflags", "+faststart", str(destino)]
+                       "-c:v", "libx264", "-movflags", "+faststart", str(parcial)]
             try:
-                subprocess.run(comando, capture_output=True, timeout=180, check=False)
-                if destino.exists() and destino.stat().st_size > 20000:
+                resultado = subprocess.run(comando, capture_output=True, timeout=180, check=False)
+                if resultado.returncode == 0 and parcial.is_file() and parcial.stat().st_size > 0:
+                    parcial.replace(destino)
                     video = str(destino)
-            except (OSError, subprocess.SubprocessError):
-                video = None
+                    erro_render = None
+                else:
+                    erro_render = f"FFmpeg não concluiu a renderização (código {resultado.returncode})."
+            except (OSError, subprocess.SubprocessError) as erro:
+                erro_render = f"Falha na renderização: {type(erro).__name__}."
+            finally:
+                parcial.unlink(missing_ok=True)
 
         if video:
             db.inserir(
@@ -97,9 +107,11 @@ class Videomaker(Motor):
             )
         resumo = (f"Vídeo vertical de {produto['nome']} montado com FFmpeg." if video
                   else f"{len(quadros)} quadros do vídeo de {produto['nome']} prontos; "
-                       "instale o FFmpeg para juntar em MP4.")
+                       f"MP4 não produzido: {erro_render}")
         return {"resumo": resumo,
                 "video": video,
+                "erro_render": erro_render,
+                "pecas": [{"arquivo": video, "formato": "story", "nome_formato": "Vídeo vertical"}] if video else [],
                 "quadros": [str(quadro) for quadro in quadros],
                 "roteiro": [{"cena": cena, "instrucao": texto} for cena, texto in roteiro],
                 "pasta": str(pasta)}
