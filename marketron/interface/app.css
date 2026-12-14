@@ -408,3 +408,8 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 .cabecalho-cena { grid-column:1/-1; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .cabecalho-cena b { flex:1 1 80px; }
 .cabecalho-cena button:disabled { opacity:.45; cursor:not-allowed; }
+
+/* Miniaturas das fotografias escolhidas no roteiro. */
+.foto-cena-video { grid-column:1/-1; color:var(--texto-fraco); font-size:12px; }
+.foto-cena-video:empty { display:none; }
+.foto-cena-video img { display:block; width:100%; max-width:220px; height:110px; object-fit:contain; background:#10182e; border:1px solid var(--borda); border-radius:8px; }

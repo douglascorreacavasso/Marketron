@@ -1,6 +1,6 @@
 """Opções e geração de vídeo: regressão local sem distribuição."""
 import unittest
-from marketron.motores.m06_videomaker import opcoes_video, duracoes_cenas, filtro_video, roteiro_video
+from marketron.motores.m06_videomaker import opcoes_video, duracoes_cenas, filtro_video, roteiro_video, preparar_cena
 
 
 class TesteVideoConfiguravel(unittest.TestCase):
@@ -64,3 +64,20 @@ class TesteVideoConfiguravel(unittest.TestCase):
         self.assertEqual([c["cta"] for c in roteiro_video(6.4, cenas)], ["B", "A"])
         with self.assertRaises(ValueError):
             roteiro_video(9, [{"duracao": 1}] * 7)
+
+    def test_foto_explicita_preservada_na_ordem(self):
+        cenas = [{"duracao": 3, "foto": "2/b.jpg"}, {"duracao": 3.4, "foto": "2/a.jpg"}]
+        normalizadas = roteiro_video(6.4, cenas)
+        self.assertEqual([c["foto"] for c in normalizadas], ["2/b.jpg", "2/a.jpg"])
+        produto = {"fotos_lista": ["2/a.jpg", "2/b.jpg"], "cta": "Original"}
+        dados = preparar_cena(produto, normalizadas[0])
+        self.assertEqual(dados["fotos_lista"], ["2/b.jpg"])
+        self.assertTrue(dados["foto_obrigatoria"])
+        self.assertEqual(produto["fotos_lista"], ["2/a.jpg", "2/b.jpg"])
+        self.assertEqual(preparar_cena(produto, {"foto": ""})["fotos_lista"], produto["fotos_lista"])
+
+    def test_foto_de_outro_produto_rejeitada(self):
+        with self.assertRaises(ValueError):
+            preparar_cena({"fotos_lista": ["2/a.jpg"]}, {"foto": "3/a.jpg"})
+        with self.assertRaises(ValueError):
+            roteiro_video(6.4, [{"duracao": 3, "foto": []}, {"duracao": 3.4}])

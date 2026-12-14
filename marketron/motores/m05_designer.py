@@ -299,6 +299,8 @@ def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0)
     estilo = produto.get("estilo_anuncio") or "neon"
     cores = cores_anuncio(produto)
     foto = _foto_do_produto(produto, variante)
+    if foto is None and produto.get("foto_obrigatoria"):
+        raise ValueError("A foto selecionada está ausente ou não pode ser lida.")
     imagem = _gradiente((largura, altura), cores["fundo"], cores["fim"])
     if estilo == "neon" and not produto.get("paleta_anuncio"):
         imagem = _brilhos(imagem, semente + variante)

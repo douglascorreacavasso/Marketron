@@ -69,10 +69,27 @@ def roteiro_video(duracao: float, cenas=None) -> list[dict]:
             raise ValueError(f"Cena {indice}: chamada de até 60 caracteres.")
         decimos = round(segundos * 10)
         total += decimos
-        roteiro.append({"duracao": decimos / 10, "cta": " ".join(cta.split())})
+        foto = cena.get("foto", "")
+        if not isinstance(foto, str) or len(foto) > 512:
+            raise ValueError(f"Cena {indice}: referência de foto inválida.")
+        roteiro.append({"duracao": decimos / 10, "cta": " ".join(cta.split()), "foto": foto})
     if total != round(duracao * 10):
         raise ValueError("A soma das cenas deve coincidir com a duração total do vídeo.")
     return roteiro
+
+
+def preparar_cena(produto: dict, cena: dict) -> dict:
+    """Uma foto explícita deve pertencer ao produto; nunca aceitar caminho livre."""
+    dados = dict(produto)
+    if cena.get("cta"):
+        dados["cta"] = cena["cta"]
+    foto = cena.get("foto", "")
+    if foto:
+        if foto not in (produto.get("fotos_lista") or []):
+            raise ValueError("Foto selecionada não pertence mais ao produto. Revise o roteiro.")
+        dados["fotos_lista"] = [foto]
+        dados["foto_obrigatoria"] = True
+    return dados
 
 
 def filtro_video(largura: int, altura: int, duracao: float, movimento: str) -> str:
@@ -132,6 +149,7 @@ class Videomaker(Motor):
 
         produto["fotos_lista"] = _lista(produto.get("fotos"))
         produto = aplicar_briefing(produto, contexto)
+        produtos_cenas = [preparar_cena(produto, cena) for cena in cenas]
         pasta = (config.DIR_SAIDAS / "anuncios" / f"{slug(produto['nome'])}_{produto['id']}"
                  / f"video_{uuid.uuid4().hex}")
         pasta.mkdir(parents=True, exist_ok=False)
@@ -142,9 +160,7 @@ class Videomaker(Motor):
         inicio_decimos = 0
         for indice, cena in enumerate(cenas):
             # O briefing comercial permanece intacto; a chamada vale apenas para esta cena.
-            dados_cena = dict(produto)
-            if cena["cta"]:
-                dados_cena["cta"] = cena["cta"]
+            dados_cena = produtos_cenas[indice]
             imagem = montar_anuncio(dados_cena, formato, semente, indice)
             arquivo = pasta / f"video_quadro_{indice + 1:02d}.jpg"
             imagem.save(arquivo, "JPEG", quality=92, optimize=True)
@@ -153,6 +169,7 @@ class Videomaker(Motor):
                               "instrucao": "Cartão de anúncio com dados e fotos disponíveis do produto.",
                               "inicio": inicio_decimos / 10, "duracao": cena["duracao"],
                               "cta": dados_cena.get("cta") or "",
+                              "foto_selecionada": cena["foto"] or None,
                               "arquivo": arquivo.name})
             inicio_decimos += round(cena["duracao"] * 10)
         arquivo_roteiro = pasta / "roteiro.json"

@@ -207,6 +207,7 @@ async function carregarProdutos() {
     : `${estado.produtos.length} produtos. O Assistente de Vendas não foi encontrado nesta máquina.`;
 
   renderCatalogo();
+  atualizarFotosCenasVideo();
 }
 
 function renderCatalogo() {
@@ -767,13 +768,15 @@ function distribuirCenasVideo(total, quantidade) {
 function roteiroVideoValido(cenas, total) {
   return cenas.length >= 2 && cenas.length <= 6 && cenas.every(c => Number.isFinite(c.duracao) &&
     c.duracao >= 1 && c.duracao <= 29 && Math.abs(c.duracao * 10 - Math.round(c.duracao * 10)) < 1e-6 &&
-    typeof c.cta === "string" && c.cta.length <= 60) &&
+    typeof c.cta === "string" && c.cta.length <= 60 &&
+    (c.foto === undefined || (typeof c.foto === "string" && c.foto.length <= 512))) &&
     cenas.reduce((s,c) => s + Math.round(c.duracao * 10), 0) === Math.round(total * 10);
 }
 function cenasVideo() {
   return [...document.querySelectorAll("#lista-cenas-video .cena-video")].map(el => ({
     duracao: Number(el.querySelector("[data-duracao-cena]").value),
     cta: el.querySelector("[data-cta-cena]").value.trim(),
+    foto: el.querySelector("[data-foto-cena]").value,
   }));
 }
 function renderCenasVideo(cenas) {
@@ -784,21 +787,67 @@ function renderCenasVideo(cenas) {
       <button type="button" class="botao pequeno" data-cena-acao="descer" data-cena-indice="${i}" aria-label="Mover cena ${i+1} para baixo" ${i===cenas.length-1?"disabled":""}>↓</button>
       <button type="button" class="botao pequeno" data-cena-acao="remover" data-cena-indice="${i}" ${cenas.length<=2?"disabled":""} aria-label="Remover cena ${i+1}">Remover</button></div>
     <label for="duracao-cena-${i+1}">Segundos</label><input id="duracao-cena-${i+1}" type="number" data-duracao-cena min="1" max="29" step="0.1">
-    <label for="cta-cena-${i+1}">Chamada</label><input id="cta-cena-${i+1}" data-cta-cena maxlength="60" placeholder="Herdar chamada da campanha"></div>`).join("");
+    <label for="cta-cena-${i+1}">Chamada</label><input id="cta-cena-${i+1}" data-cta-cena maxlength="60" placeholder="Herdar chamada da campanha">
+    <label for="foto-cena-${i+1}">Fotografia</label><select id="foto-cena-${i+1}" data-foto-cena></select>
+    <div class="foto-cena-video" data-miniatura-cena></div></div>`).join("");
   [...lista.querySelectorAll(".cena-video")].forEach((el,i) => {
     el.querySelector("[data-duracao-cena]").value = Number.isFinite(cenas[i].duracao) ? cenas[i].duracao : "";
     el.querySelector("[data-cta-cena]").value = cenas[i].cta;
+    preencherFotoCena(el, cenas[i].foto || "");
   });
   atualizarLinhaTempoVideo();
 }
+
+function fotosProdutoVideo() {
+  const id = document.getElementById("select-produto-anuncio").value;
+  const produto = estado.produtos.find(p => String(p.id) === id);
+  return Array.isArray(produto?.fotos) ? [...new Set(produto.fotos.filter(f => typeof f === "string" && f && f.length <= 512))] : [];
+}
+function preencherFotoCena(el, selecionada) {
+  const select = el.querySelector("[data-foto-cena]");
+  const fotos = fotosProdutoVideo();
+  select.replaceChildren(new Option(fotos.length ? "Automática (pela posição)" : "Sem fotos cadastradas", ""));
+  fotos.forEach((foto,i) => select.add(new Option("Foto " + (i+1), foto)));
+  if (selecionada && !fotos.includes(selecionada)) {
+    select.add(new Option("Foto indisponível — selecione outra", selecionada));
+  }
+  select.value = selecionada || "";
+  atualizarMiniaturaCena(el);
+}
+function atualizarMiniaturaCena(el) {
+  const foto = el.querySelector("[data-foto-cena]").value;
+  const painel = el.querySelector("[data-miniatura-cena]");
+  painel.replaceChildren();
+  if (!foto) return;
+  if (!fotosProdutoVideo().includes(foto)) {
+    painel.textContent = "A foto não está mais no catálogo deste produto.";
+    return;
+  }
+  const img = document.createElement("img");
+  img.alt = "Fotografia escolhida para a cena";
+  img.src = urlFoto(foto);
+  img.addEventListener("error", () => { painel.textContent = "Arquivo da fotografia não disponível."; });
+  painel.appendChild(img);
+}
+function atualizarFotosCenasVideo() {
+  for (const el of document.querySelectorAll("#lista-cenas-video .cena-video")) {
+    preencherFotoCena(el, el.querySelector("[data-foto-cena]").value);
+  }
+  atualizarLinhaTempoVideo();
+}
+document.getElementById("select-produto-anuncio").addEventListener("change", atualizarFotosCenasVideo);
+document.getElementById("lista-cenas-video").addEventListener("change", evento => {
+  if (evento.target.matches("[data-foto-cena]")) atualizarMiniaturaCena(evento.target.closest(".cena-video"));
+});
 function atualizarLinhaTempoVideo() {
   const total = Number(document.getElementById("duracao-video").value);
   const cenas = cenasVideo();
   const soma = cenas.reduce((s,c) => s + (Number.isFinite(c.duracao) ? c.duracao : 0), 0);
-  const valido = roteiroVideoValido(cenas, total);
+  const fotosValidas = cenas.every(c => !c.foto || fotosProdutoVideo().includes(c.foto));
+  const valido = roteiroVideoValido(cenas, total) && fotosValidas;
   const status = document.getElementById("total-roteiro-video");
   status.textContent = "Total: " + soma.toFixed(1).replace(".", ",") + " / " + total.toFixed(1).replace(".", ",") + " s" +
-    (valido ? " — válido" : " — ajuste os tempos");
+    (valido ? " — válido" : fotosValidas ? " — ajuste os tempos" : " — revise as fotos selecionadas");
   status.classList.toggle("roteiro-invalido", !valido);
   const linha = document.getElementById("linha-tempo-video");
   linha.replaceChildren();
@@ -831,7 +880,7 @@ document.getElementById("lista-cenas-video").addEventListener("click", evento =>
   if (!Number.isInteger(indice) || indice < 0 || indice >= cenas.length) return;
   const acao = botao.dataset.cenaAcao;
   if (acao === "remover" && cenas.length > 2) {
-    if (cenas[indice].cta && !confirm("Remover esta cena e sua chamada?")) return;
+    if ((cenas[indice].cta || cenas[indice].foto) && !confirm("Remover esta cena e suas configurações?")) return;
     cenas.splice(indice, 1);
     equilibrarRoteiroVideo(cenas);
   } else if (acao === "subir" || acao === "descer") {
@@ -853,6 +902,10 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
   if (!formulario.get("produto_id")) return aviso("Escolha o produto.", "erro");
   if (!formatos.length) return aviso("Escolha pelo menos um formato.", "erro");
   const cenas = cenasVideo();
+  if (formulario.get("com_video") === "on" && cenas.some(c => c.foto && !fotosProdutoVideo().includes(c.foto))) {
+    document.getElementById("editor-roteiro-video").open = true;
+    return aviso("Revise as fotografias indisponíveis nas cenas.", "erro");
+  }
   if (formulario.get("com_video") === "on" && !roteiroVideoValido(cenas, Number(formulario.get("duracao_video")))) {
     document.getElementById("editor-roteiro-video").open = true;
     return aviso("Ajuste a duração das cenas para coincidir com o total.", "erro");
@@ -963,6 +1016,7 @@ document.addEventListener("click", async (evento) => {
     const select = document.getElementById("select-produto-anuncio");
     if (![...select.options].some(o => o.value === alvo.dataset.anunciarProduto)) return aviso("Produto indisponível.", "erro");
     select.value = alvo.dataset.anunciarProduto;
+    atualizarFotosCenasVideo();
     trocarSecao("anuncios");
     select.focus();
     return;
