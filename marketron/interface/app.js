@@ -773,6 +773,22 @@ function roteiroVideoValido(cenas, total) {
     (c.foto === undefined || (typeof c.foto === "string" && c.foto.length <= 512))) &&
     cenas.reduce((s,c) => s + Math.round(c.duracao * 10), 0) === Math.round(total * 10);
 }
+function moverCenaVideo(cenas, origem, destino) {
+  if (!Array.isArray(cenas) || !Number.isInteger(origem) || !Number.isInteger(destino) ||
+      origem < 0 || destino < 0 || origem >= cenas.length || destino >= cenas.length) return null;
+  const novas = cenas.slice();
+  const [cena] = novas.splice(origem, 1);
+  novas.splice(destino, 0, cena);
+  return novas;
+}
+function destinoArrasteCena(origem, alvo, depois, quantidade) {
+  if (!Number.isInteger(origem) || !Number.isInteger(alvo) || !Number.isInteger(quantidade) ||
+      quantidade < 2 || quantidade > 6 || origem < 0 || alvo < 0 ||
+      origem >= quantidade || alvo >= quantidade || typeof depois !== "boolean") return -1;
+  const insercao = alvo + (depois ? 1 : 0);
+  return insercao > origem ? insercao - 1 : insercao;
+}
+
 function cenasVideo() {
   return [...document.querySelectorAll("#lista-cenas-video .cena-video")].map(el => ({
     duracao: Number(el.querySelector("[data-duracao-cena]").value),
@@ -782,10 +798,11 @@ function cenasVideo() {
 }
 function renderCenasVideo(cenas) {
   const lista = document.getElementById("lista-cenas-video");
-  lista.innerHTML = cenas.map((c,i) => `<div class="cena-video">
-    <div class="cabecalho-cena"><b>Cena ${i+1}</b>
+  lista.innerHTML = cenas.map((c,i) => `<div class="cena-video" data-posicao-cena="${i}">
+    <div class="cabecalho-cena"><span class="alca-cena" draggable="true" data-arrastar-cena="${i}" title="Arraste para reordenar" aria-hidden="true">⠿</span><b>Cena ${i+1}</b>
       <button type="button" class="botao pequeno" data-cena-acao="subir" data-cena-indice="${i}" aria-label="Mover cena ${i+1} para cima" ${i===0?"disabled":""}>↑</button>
       <button type="button" class="botao pequeno" data-cena-acao="descer" data-cena-indice="${i}" aria-label="Mover cena ${i+1} para baixo" ${i===cenas.length-1?"disabled":""}>↓</button>
+      <button type="button" class="botao pequeno" data-cena-acao="duplicar" data-cena-indice="${i}" ${cenas.length>=6?"disabled":""} aria-label="Duplicar cena ${i+1}">Duplicar</button>
       <button type="button" class="botao pequeno" data-cena-acao="remover" data-cena-indice="${i}" ${cenas.length<=2?"disabled":""} aria-label="Remover cena ${i+1}">Remover</button></div>
     <label for="duracao-cena-${i+1}">Segundos</label><input id="duracao-cena-${i+1}" type="number" data-duracao-cena min="1" max="29" step="0.1">
     <label for="cta-cena-${i+1}">Chamada</label><input id="cta-cena-${i+1}" data-cta-cena maxlength="60" placeholder="Herdar chamada da campanha">
@@ -838,7 +855,10 @@ function atualizarFotosCenasVideo() {
 }
 document.getElementById("select-produto-anuncio").addEventListener("change", atualizarFotosCenasVideo);
 document.getElementById("lista-cenas-video").addEventListener("change", evento => {
-  if (evento.target.matches("[data-foto-cena]")) atualizarMiniaturaCena(evento.target.closest(".cena-video"));
+  if (evento.target.matches("[data-foto-cena]")) {
+    atualizarMiniaturaCena(evento.target.closest(".cena-video"));
+    atualizarLinhaTempoVideo();
+  }
 });
 function atualizarLinhaTempoVideo() {
   const total = Number(document.getElementById("duracao-video").value);
@@ -856,6 +876,7 @@ function atualizarLinhaTempoVideo() {
     const bloco = document.createElement("span");
     bloco.style.flexGrow = String(Math.max(0, Math.min(29, cena.duracao || 0)));
     bloco.textContent = "C" + (i + 1);
+    bloco.title = "Cena " + (i + 1) + " · " + (Number.isFinite(cena.duracao) ? cena.duracao : 0) + " s";
     linha.appendChild(bloco);
   }
   document.getElementById("adicionar-cena-video").disabled = cenas.length >= 6;
@@ -884,14 +905,65 @@ document.getElementById("lista-cenas-video").addEventListener("click", evento =>
     if ((cenas[indice].cta || cenas[indice].foto) && !confirm("Remover esta cena e suas configurações?")) return;
     cenas.splice(indice, 1);
     equilibrarRoteiroVideo(cenas);
+  } else if (acao === "duplicar" && cenas.length < 6) {
+    cenas.splice(indice + 1, 0, {...cenas[indice]});
+    equilibrarRoteiroVideo(cenas);
+    document.querySelectorAll("#lista-cenas-video .cena-video")[indice+1]?.querySelector("[data-cta-cena]")?.focus();
   } else if (acao === "subir" || acao === "descer") {
-    const destino = indice + (acao === "subir" ? -1 : 1);
-    if (destino < 0 || destino >= cenas.length) return;
-    [cenas[indice], cenas[destino]] = [cenas[destino], cenas[indice]];
-    renderCenasVideo(cenas);
-    document.querySelectorAll("#lista-cenas-video .cena-video")[destino].querySelector("[data-cta-cena]").focus();
+    aplicarMovimentoCena(indice, indice + (acao === "subir" ? -1 : 1));
   }
 });
+
+function aplicarMovimentoCena(origem, destino) {
+  const novas = moverCenaVideo(cenasVideo(), origem, destino);
+  if (!novas || origem === destino) return;
+  renderCenasVideo(novas);
+  document.querySelectorAll("#lista-cenas-video .cena-video")[destino]?.querySelector("[data-cta-cena]")?.focus();
+  aviso("Cena " + (origem + 1) + " movida para a posição " + (destino + 1) + ".");
+}
+const listaArrasteCenas = document.getElementById("lista-cenas-video");
+let origemArrasteCena = null;
+function limparMarcadoresCena() {
+  listaArrasteCenas.querySelectorAll(".cena-drop-antes,.cena-drop-depois").forEach(el =>
+    el.classList.remove("cena-drop-antes", "cena-drop-depois"));
+}
+function limparArrasteCena() {
+  origemArrasteCena = null;
+  limparMarcadoresCena();
+  listaArrasteCenas.querySelectorAll(".cena-arrastando").forEach(el => el.classList.remove("cena-arrastando"));
+}
+listaArrasteCenas.addEventListener("dragstart", evento => {
+  const alca = evento.target.closest("[data-arrastar-cena]");
+  if (!alca || estudioOcupado || !evento.dataTransfer) { evento.preventDefault(); return; }
+  limparArrasteCena();
+  origemArrasteCena = Number(alca.dataset.arrastarCena);
+  evento.dataTransfer.effectAllowed = "move";
+  evento.dataTransfer.setData("text/plain", String(origemArrasteCena));
+  alca.closest(".cena-video").classList.add("cena-arrastando");
+});
+listaArrasteCenas.addEventListener("dragover", evento => {
+  const alvo = evento.target.closest("[data-posicao-cena]");
+  if (origemArrasteCena === null || !alvo || estudioOcupado) return;
+  evento.preventDefault();
+  evento.dataTransfer.dropEffect = "move";
+  limparMarcadoresCena();
+  const r = alvo.getBoundingClientRect();
+  alvo.classList.add(evento.clientY >= r.top + r.height / 2 ? "cena-drop-depois" : "cena-drop-antes");
+});
+listaArrasteCenas.addEventListener("dragleave", evento => {
+  if (!listaArrasteCenas.contains(evento.relatedTarget)) limparMarcadoresCena();
+});
+listaArrasteCenas.addEventListener("drop", evento => {
+  const alvo = evento.target.closest("[data-posicao-cena]");
+  if (origemArrasteCena === null || !alvo || estudioOcupado) return;
+  evento.preventDefault();
+  const r = alvo.getBoundingClientRect(), origem = origemArrasteCena;
+  const destino = destinoArrasteCena(origem, Number(alvo.dataset.posicaoCena),
+    evento.clientY >= r.top + r.height / 2, cenasVideo().length);
+  limparArrasteCena();
+  aplicarMovimentoCena(origem, destino);
+});
+listaArrasteCenas.addEventListener("dragend", limparArrasteCena);
 renderCenasVideo([2,2,2.4].map(duracao => ({duracao, cta: ""})));
 
 function indiceCenaNoTempo(quadros, tempo) {

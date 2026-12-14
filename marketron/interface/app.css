@@ -421,3 +421,10 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 .player-roteiro-controles { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .player-roteiro input[type=range] { width:100%; }
 .player-roteiro-controles [aria-pressed=true] { outline:2px solid var(--ciano); }
+
+/* Arraste de cenas: somente pela alça; botões mantêm alternativa acessível. */
+.alca-cena { cursor:grab; user-select:none; font-size:24px; line-height:1; padding:5px 8px; border-radius:6px; border:1px solid var(--borda); color:var(--ciano); }
+.alca-cena:active { cursor:grabbing; }
+.cena-arrastando { opacity:.5; }
+.cena-drop-antes { box-shadow:inset 0 3px 0 var(--ciano); }
+.cena-drop-depois { box-shadow:inset 0 -3px 0 var(--ciano); }
