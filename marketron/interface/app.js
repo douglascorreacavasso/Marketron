@@ -171,7 +171,8 @@ function cartaoProduto(produto) {
     ? `<img src="${capa}" alt="${texto(produto.nome)}" loading="lazy">`
     : `<div class="sem-foto"><span>${iniciais(produto.nome)}</span></div>`;
   const estoque = Number(produto.estoque || 0);
-  return `<article class="produto" data-abrir-produto="${produto.id}">
+  const servico = /servi[cç]o/i.test(produto.tipo || "");
+  return `<article class="produto">
     <div class="foto">${foto}${promo ? '<span class="oferta">oferta</span>' : ""}</div>
     <div class="dados">
       <small>${texto(produto.categoria || produto.tipo || "produto")}</small>
@@ -179,9 +180,11 @@ function cartaoProduto(produto) {
       <div class="preco">${preco > 0 ? reais(preco) : "Consulte"}
         ${promo ? `<s>${reais(antigo)}</s>` : ""}</div>
       <div class="rodape">
-        <span class="etiqueta ${estoque > 0 ? "ok" : "alerta"}">${estoque > 0 ? estoque + " em estoque" : "sem estoque"}</span>
-        <span class="etiqueta">${texto(produto.sites || "sem site")}</span>
+        <span class="etiqueta ${servico || estoque > 0 ? "ok" : "alerta"}">${servico ? "Serviço" : estoque > 0 ? estoque + " em estoque" : "sem estoque"}</span>
+        <span class="etiqueta">${produto.origem === "va" ? "VA" : "Local / importado"}</span>
       </div>
+      <button class="botao pequeno" type="button" data-abrir-produto="${produto.id}">Abrir ficha</button>
+      <button class="botao pequeno ciano" type="button" data-anunciar-produto="${produto.id}">Criar anúncio</button>
     </div>
   </article>`;
 }
@@ -190,21 +193,39 @@ async function carregarProdutos() {
   const dados = await api("/api/produtos");
   estado.produtos = dados.produtos || [];
   const opcoes = estado.produtos.map(p => `<option value="${p.id}">${texto(p.nome)}</option>`).join("");
-  document.getElementById("select-produto-campanha").innerHTML = `<option value="">Sem produto</option>` + opcoes;
-  document.getElementById("select-produto-anuncio").innerHTML = opcoes || `<option value="">Cadastre um produto</option>`;
+  const campanha = document.getElementById("select-produto-campanha");
+  const anuncio = document.getElementById("select-produto-anuncio");
+  const anteriorCampanha = campanha.value, anteriorAnuncio = anuncio.value;
+  campanha.innerHTML = `<option value="">Sem produto</option>` + opcoes;
+  anuncio.innerHTML = opcoes || `<option value="">Cadastre um produto</option>`;
+  if ([...campanha.options].some(o => o.value === anteriorCampanha)) campanha.value = anteriorCampanha;
+  if ([...anuncio.options].some(o => o.value === anteriorAnuncio)) anuncio.value = anteriorAnuncio;
 
   const resumo = dados.va || {};
   document.getElementById("resumo-catalogo").textContent = resumo.disponivel
     ? `${estado.produtos.length} produtos aqui; ${resumo.total} no Assistente de Vendas.`
     : `${estado.produtos.length} produtos. O Assistente de Vendas não foi encontrado nesta máquina.`;
 
-  document.getElementById("carrossel-produtos").innerHTML = estado.produtos.length
-    ? estado.produtos.map(cartaoProduto).join("")
-    : vazio("Nenhum produto no catálogo. Puxe do Assistente de Vendas ou cadastre um.");
+  renderCatalogo();
+}
 
-  document.getElementById("tabela-produtos").innerHTML = estado.produtos.length ? `
+function renderCatalogo() {
+  const normalizar = valor => String(valor ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const termo = normalizar(document.getElementById("busca-catalogo").value.trim());
+  const origem = document.getElementById("origem-catalogo").value;
+  const produtos = estado.produtos.filter(p =>
+    (!origem || (origem === "va" ? p.origem === "va" : p.origem !== "va")) &&
+    (!termo || [p.nome, p.marca, p.categoria, p.sku].some(v => normalizar(v).includes(termo))));
+  document.getElementById("contagem-catalogo").textContent = produtos.length + " de " + estado.produtos.length + " produtos";
+  const carrossel = document.getElementById("carrossel-produtos");
+  carrossel.innerHTML = produtos.length
+    ? produtos.map(cartaoProduto).join("")
+    : vazio(estado.produtos.length ? "Nenhum produto corresponde aos filtros." : "Nenhum produto no catálogo. Puxe do Assistente de Vendas ou cadastre um.");
+  carrossel.scrollLeft = 0;
+
+  document.getElementById("tabela-produtos").innerHTML = produtos.length ? `
     <table><thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Estoque</th><th>Origem</th><th></th></tr></thead>
-    <tbody>${estado.produtos.map(p => `
+    <tbody>${produtos.map(p => `
       <tr><td><strong>${texto(p.nome)}</strong><div class="meta">${texto((p.descricao || "").slice(0, 80))}</div></td>
         <td>${texto(p.categoria)}</td>
         <td>${Number(p.preco || 0) > 0 ? reais(p.preco) : "—"}</td>
@@ -213,7 +234,7 @@ async function carregarProdutos() {
         <td style="white-space:nowrap">
           <button class="botao pequeno" data-abrir-produto="${p.id}">Abrir ficha</button>
           <button class="botao pequeno perigo" data-excluir-produto="${p.id}">Excluir</button>
-        </td></tr>`).join("")}</tbody></table>` : vazio("Nenhum produto cadastrado ainda.");
+        </td></tr>`).join("")}</tbody></table>` : vazio("Nenhum produto para exibir.");
 }
 
 /* ------------------------------------------------------------ ficha produto */
@@ -247,6 +268,7 @@ function fichaProduto(produto) {
       <div class="campos">
         <div class="campo" style="grid-column:1/-1"><label>Nome do produto</label>
           <input name="nome" value="${texto(p.nome)}" required maxlength="120" placeholder="Produto + marca + o que ele é"></div>
+        <div class="campo"><label>Tipo</label><select name="tipo">${[...new Set(["produto", "serviço", "digital", p.tipo || "produto"])].map(t => `<option value="${texto(t)}" ${t === p.tipo ? "selected" : ""}>${texto(t)}</option>`).join("")}</select></div>
         <div class="campo"><label>Categoria</label><input name="categoria" value="${texto(p.categoria)}" maxlength="60" placeholder="Capa, áudio, casa…"></div>
         <div class="campo"><label>Marca</label><input name="marca" value="${texto(p.marca)}" maxlength="60" placeholder="vazio = sem marca"></div>
         <div class="campo"><label>Código (SKU)</label><input name="sku" value="${texto(p.sku)}" maxlength="40"></div>
@@ -341,7 +363,7 @@ async function salvarFicha(evento) {
     categoria: formulario.get("categoria"),
     marca: formulario.get("marca"),
     sku: formulario.get("sku"),
-    tipo: "produto",
+    tipo: formulario.get("tipo") || "produto",
     estoque: formulario.get("estoque"),
     preco: formulario.get("preco"),
     preco_promocional: formulario.get("preco_promocional"),
@@ -607,6 +629,9 @@ document.getElementById("botao-importar-va").addEventListener("click", async () 
   } catch (erro) { aviso(erro.message, "erro"); }
 });
 
+document.getElementById("busca-catalogo").addEventListener("input", renderCatalogo);
+document.getElementById("origem-catalogo").addEventListener("change", renderCatalogo);
+
 document.getElementById("carrossel-voltar").addEventListener("click", () => {
   document.getElementById("carrossel-produtos").scrollBy({ left: -420, behavior: "smooth" });
 });
@@ -712,9 +737,17 @@ document.querySelectorAll("[data-relatorio]").forEach(botao => {
 });
 
 document.addEventListener("click", async (evento) => {
-  const alvo = evento.target.closest("[data-abrir-produto], [data-rodar-motor], [data-alternar-regra], [data-aprovar-conteudo], [data-ver-conteudo], [data-excluir-produto]");
+  const alvo = evento.target.closest("[data-anunciar-produto], [data-abrir-produto], [data-rodar-motor], [data-alternar-regra], [data-aprovar-conteudo], [data-ver-conteudo], [data-excluir-produto]");
   if (!alvo) return;
 
+  if (alvo.dataset.anunciarProduto) {
+    const select = document.getElementById("select-produto-anuncio");
+    if (![...select.options].some(o => o.value === alvo.dataset.anunciarProduto)) return aviso("Produto indisponível.", "erro");
+    select.value = alvo.dataset.anunciarProduto;
+    trocarSecao("anuncios");
+    select.focus();
+    return;
+  }
   if (alvo.dataset.abrirProduto) {
     const produto = estado.produtos.find(p => String(p.id) === alvo.dataset.abrirProduto);
     return fichaProduto(produto || null);

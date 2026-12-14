@@ -98,9 +98,16 @@
         </div>
       </div>
 
+      <div class="cartao filtros-catalogo">
+        <div class="campo"><label for="busca-catalogo">Buscar no catálogo</label><input id="busca-catalogo" type="search" placeholder="Nome, marca, categoria ou SKU"></div>
+        <div class="campo"><label for="origem-catalogo">Origem</label><select id="origem-catalogo"><option value="">Todas</option><option value="va">Assistente de Vendas</option><option value="local">Local / outras fontes</option></select></div>
+        <p class="sub" id="contagem-catalogo" role="status" aria-live="polite"></p>
+      </div>
       <div class="carrossel-area">
         <button class="seta" id="carrossel-voltar" aria-label="Anterior">‹</button>
-        <div class="carrossel" id="carrossel-produtos"></div>
+        <div class="carrossel" id="carrossel-produtos" tabindex="0" aria-label="Carrossel de produtos"></div>
+        <button class="seta" id="carrossel-avancar" aria-label="Próximo">›</button>
+      </div>
 
         <div class="cartao" style="margin-top:16px">
           <h3>Coletar anúncio</h3>
@@ -161,9 +168,6 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
             </div>
           </div>
         </div>
-        <button class="seta" id="carrossel-avancar" aria-label="Próximo">›</button>
-      </div>
-
       <div class="cartao" style="margin-top:18px">
         <h3>Todos os produtos</h3>
         <p class="sub">Clique em um produto para abrir a ficha.</p>

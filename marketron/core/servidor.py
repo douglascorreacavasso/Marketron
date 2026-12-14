@@ -241,10 +241,10 @@ class Aplicacao:
                     "caminho": str(va.caminho_banco() or caminho or "")}
         criados = atualizados = fotos_copiadas = 0
         for item in itens:
-            existente = db.um("SELECT id, fotos FROM produtos WHERE va_id = ?", (item["va_id"],))
+            existente = db.um("SELECT id, fotos, publico FROM produtos WHERE va_id = ?", (item["va_id"],))
             fotos = self._copiar_fotos_va(item, existente["id"] if existente else None)
             fotos_copiadas += len(fotos)
-            publico = "quem compra online"
+            publico = (existente.get("publico") if existente else "") or "quem compra online"
             if existente:
                 atuais = _lista(existente.get("fotos"))
                 finais = fotos or atuais

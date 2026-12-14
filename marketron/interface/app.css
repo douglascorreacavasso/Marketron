@@ -369,3 +369,10 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 .previa-peca .legenda { padding: 12px; font-size: 12px; color: var(--texto-fraco); white-space: pre-wrap; max-height: 180px; overflow: auto; }
 .previa-peca .acoes-post { padding: 0 12px 12px; font-size: 12px; color: var(--texto-fraco); }
 .previa-formato { font-size: 11px; color: var(--magenta); letter-spacing: .1em; text-transform: uppercase; }
+
+/* Filtros do catálogo: independentes dos formulários de coleta. */
+.filtros-catalogo { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin-bottom:14px; }
+.filtros-catalogo .campo { flex:1 1 180px; min-width:0; }
+.filtros-catalogo .sub { margin:0 0 8px; }
+.produto .dados .botao { width:100%; }
+.carrossel:focus-visible { outline:2px solid var(--ciano); outline-offset:2px; }
