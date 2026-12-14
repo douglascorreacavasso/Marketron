@@ -3,7 +3,7 @@ import io
 import unittest
 import wave
 from array import array
-from marketron.motores.audio_mix import ler_narracao, mixar_audio, misturar_pcm, opcoes_narracao
+from marketron.motores.audio_mix import ler_narracao, mixar_audio, misturar_pcm, opcoes_narracao, preparar_narracao
 
 
 class TesteMixagem(unittest.TestCase):
@@ -56,3 +56,24 @@ class TesteMixagem(unittest.TestCase):
                 opcoes_narracao(op, 6.4)
         with self.assertRaises(ValueError):
             mixar_audio("sem", 0.5, 100, array("h", [1000] * 22050), 100, 0.1)
+
+    def test_recorte_nao_destrutivo(self):
+        dados = mixar_audio("sem", 1, 100, array("h", [1000] * 44100))
+        ref = "data:audio/wav;base64," + base64.b64encode(dados).decode("ascii")
+        contexto = {"narracao_wav": ref, "recorte_inicio_voz": .2, "recorte_fim_voz": .5}
+        trecho, meta = preparar_narracao(contexto, .5, .1)
+        self.assertEqual(len(trecho), 13230)
+        self.assertEqual((trecho[0], trecho[1000], trecho[-1]), (0,1000,0))
+        self.assertEqual(meta, {"recorte_inicio_voz": .2, "recorte_fim_voz": .5})
+        self.assertEqual(len(ler_narracao(ref, 1)), 44100)
+        with self.assertRaises(ValueError):
+            preparar_narracao(contexto, .3, .1)
+        for inicio, fim in ((.5,.2), (0,1.01), (.001,.5), (True,.5)):
+            with self.subTest(inicio=inicio, fim=fim), self.assertRaises(ValueError):
+                preparar_narracao(dict(contexto, recorte_inicio_voz=inicio, recorte_fim_voz=fim), 1, 0)
+
+    def test_recorte_integral_preserva_amostras(self):
+        dados = mixar_audio("sem", .5, 100, array("h", [1000] * 22050))
+        ref = "data:audio/wav;base64," + base64.b64encode(dados).decode("ascii")
+        trecho, _ = preparar_narracao({"narracao_wav":ref}, .5, 0)
+        self.assertEqual(trecho, ler_narracao(ref,.5))

@@ -727,7 +727,7 @@ class Aplicacao:
         from ..motores.m05_designer import aplicar_briefing, montar_anuncio
         from ..motores.m06_videomaker import opcoes_video, roteiro_video, preparar_cena
         from ..motores.audio_local import ESTILOS, validar_volume
-        from ..motores.audio_mix import ler_narracao, mixar_audio, opcoes_narracao, ler_musica_importada
+        from ..motores.audio_mix import preparar_narracao, mixar_audio, opcoes_narracao, ler_musica_importada
         estilo_trilha = dados.get("trilha") or "sem"
         if not isinstance(estilo_trilha, str) or (estilo_trilha not in ("sem", "importada") and estilo_trilha not in ESTILOS):
             return {"erro": "Escolha uma trilha disponível."}
@@ -740,7 +740,7 @@ class Aplicacao:
             cenas = opcoes.get("cenas_video") or roteiro_video(duracao)
             volume_voz = validar_volume(dados.get("volume_voz", 100))
             voz_opcoes = opcoes_narracao(dados, duracao)
-            narracao = ler_narracao(dados.get("narracao_wav"), duracao - voz_opcoes["inicio_voz"])
+            narracao, recorte_voz = preparar_narracao(dados, duracao, voz_opcoes["inicio_voz"])
             formato = opcoes["formato_video"]
             produto = dict(produto)
             produto["fotos_lista"] = _lista(produto.get("fotos"))
@@ -776,7 +776,7 @@ class Aplicacao:
                 "estilo_trilha": estilo_trilha,
                 "volume_trilha": opcoes.get("volume_trilha", 100) if estilo_trilha != "sem" else 0,
                 "narracao": narracao is not None, "volume_voz": volume_voz if narracao is not None else 0,
-                **voz_opcoes}
+                **voz_opcoes, **recorte_voz}
 
     def estudio(self, dados: dict) -> dict:
         """Monta o anúncio do produto: texto, imagem em cada formato e vídeo."""
@@ -784,7 +784,7 @@ class Aplicacao:
         if not produto_id or not db.um("SELECT id FROM produtos WHERE id = ?", (produto_id,)):
             return {"erro": "Escolha um produto existente do anúncio."}
         from ..motores.audio_local import ESTILOS, validar_volume
-        from ..motores.audio_mix import ler_narracao, opcoes_narracao, ler_musica_importada
+        from ..motores.audio_mix import preparar_narracao, opcoes_narracao, ler_musica_importada
         trilha = dados.get("trilha") or "sem"
         if not isinstance(trilha, str) or (trilha not in ("sem", "importada") and trilha not in ESTILOS):
             return {"erro": "Escolha uma trilha disponível."}
@@ -795,7 +795,7 @@ class Aplicacao:
             if video_opcoes:
                 validar_volume(dados.get("volume_voz", 100))
                 voz_opcoes = opcoes_narracao(dados, video_opcoes["duracao_video"])
-                ler_narracao(dados.get("narracao_wav"), video_opcoes["duracao_video"] - voz_opcoes["inicio_voz"])
+                preparar_narracao(dados, video_opcoes["duracao_video"], voz_opcoes["inicio_voz"])
                 ler_musica_importada(dados.get("musica_wav"), trilha, dados.get("inicio_musica", 0))
             briefing = aplicar_briefing(db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) or {}, dados)
         except ValueError as erro:
@@ -822,6 +822,8 @@ class Aplicacao:
             resultados["video"] = videomaker.rodar({**contexto,
                 "narracao_wav": dados.get("narracao_wav"), "volume_voz": dados.get("volume_voz", 100),
                 "musica_wav": dados.get("musica_wav"), "inicio_musica": dados.get("inicio_musica", 0),
+                "recorte_inicio_voz": dados.get("recorte_inicio_voz", 0),
+                "recorte_fim_voz": dados.get("recorte_fim_voz"),
                 **voz_opcoes})
         avisos = []
         for nome, resultado in resultados.items():

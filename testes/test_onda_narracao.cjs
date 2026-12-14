@@ -43,4 +43,13 @@ for (const [inicio,dx,w,total,n,esperado] of [
   [0,1000,1000,6.4,4411,6.2],[0,NaN,1000,10,44100,null],
   [0,100,1000,6.4,44100*6.4,0]
 ]) { assert.equal(posicaoArrasteVoz(inicio,dx,w,total,n),esperado);testes++; }
+const original = wav(1,44100,44100);
+const trecho = analisarWavNarracao(original,30,.2,.5);
+assert.equal(trecho.amostras,13230); assert.equal(trecho.duracao,.3); assert.equal(trecho.duracaoOriginal,1); testes++;
+assert.equal(analisarWavNarracao(original,30,.5).amostras,22050);testes++;
+for(const [a,b] of [[.5,.2],[0,1.01],[.001,.5],[-.1,.5],[.2,.2]]) {
+  assert.throws(()=>analisarWavNarracao(original,30,a,b));testes++;
+}
+assert(narracaoCabe(.5,.2,trecho.amostras));testes++;
+assert.equal(narracaoCabe(.5,.3,trecho.amostras),false);testes++;
 console.log(testes+" verificações aprovadas");

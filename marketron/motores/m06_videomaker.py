@@ -19,7 +19,7 @@ from ..core.util import slug
 from .base import Motor
 from .m05_designer import aplicar_briefing, montar_anuncio
 from .audio_local import ESTILOS, validar_volume
-from .audio_mix import ler_narracao, mixar_audio, opcoes_narracao, ler_musica_importada
+from .audio_mix import preparar_narracao, mixar_audio, opcoes_narracao, ler_musica_importada
 
 FORMATOS_VIDEO = {"story": "vertical", "horizontal": "horizontal"}
 DURACOES_VIDEO = (6.4, 9, 15, 30)
@@ -181,7 +181,7 @@ class Videomaker(Motor):
             raise ValueError("Escolha uma trilha disponível.")
         volume_voz = validar_volume(contexto.get("volume_voz", 100))
         voz_opcoes = opcoes_narracao(contexto, duracao)
-        narracao = ler_narracao(contexto.get("narracao_wav"), duracao - voz_opcoes["inicio_voz"])
+        narracao, recorte_voz = preparar_narracao(contexto, duracao, voz_opcoes["inicio_voz"])
         inicio_musica = contexto.get("inicio_musica", 0)
         musica = ler_musica_importada(contexto.get("musica_wav"), estilo, inicio_musica)
         audio = mixar_audio(estilo, duracao, volume, narracao, volume_voz,
@@ -228,7 +228,7 @@ class Videomaker(Motor):
             "trilha": estilo, "volume_trilha": volume if estilo != "sem" else 0,
             "inicio_musica": inicio_musica if estilo == "importada" else 0,
             "narracao": narracao is not None, "volume_voz": volume_voz if narracao is not None else 0,
-            **voz_opcoes,
+            **voz_opcoes, **recorte_voz,
             "cenas": metadados,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -294,7 +294,7 @@ class Videomaker(Motor):
                 "volume_trilha": volume if estilo != "sem" else 0,
                 "narracao": narracao is not None,
                 "volume_voz": volume_voz if narracao is not None else 0,
-                **voz_opcoes,
+                **voz_opcoes, **recorte_voz,
                 "opcoes_video": opcoes,
                 "pecas": ([{"arquivo": video, "formato": formato, "nome_formato": f"Vídeo {orientacao}",
                             "largura": largura, "altura": altura, "duracao": duracao,

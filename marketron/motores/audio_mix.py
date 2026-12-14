@@ -52,6 +52,35 @@ def ler_narracao(referencia, duracao: float) -> array | None:
     return _ler_pcm(bruto, duracao)
 
 
+def preparar_narracao(contexto: dict, duracao: float, inicio_voz: float) -> tuple[array | None, dict]:
+    """Recorte não destrutivo; fim omitido significa fim do arquivo."""
+    pcm = ler_narracao(contexto.get("narracao_wav"), 30)
+    if pcm is None:
+        return None, {"recorte_inicio_voz": 0, "recorte_fim_voz": None}
+    inicio = contexto.get("recorte_inicio_voz", 0)
+    fim = contexto.get("recorte_fim_voz")
+    for valor in (inicio,) if fim is None else (inicio, fim):
+        if (type(valor) not in (int, float) or not math.isfinite(valor)
+                or not 0 <= valor <= 30 or abs(valor * 100 - round(valor * 100)) > 1e-6):
+            raise ValueError("Recorte da voz inválido; use centésimos de segundo.")
+    primeiro = round(inicio * TAXA)
+    ultimo = len(pcm) if fim is None else round(fim * TAXA)
+    if not 0 <= primeiro < ultimo <= len(pcm):
+        raise ValueError("Escolha um trecho não vazio dentro da narração original.")
+    if round(inicio_voz * TAXA) + ultimo - primeiro > round(duracao * TAXA):
+        raise ValueError("O trecho da narração não cabe no vídeo.")
+    trecho = pcm[primeiro:ultimo]
+    # Suaviza somente bordas efetivamente cortadas.
+    rampa = min(round(.005 * TAXA), len(trecho) // 2)
+    for i in range(rampa):
+        ganho = i / rampa
+        if primeiro > 0:
+            trecho[i] = round(trecho[i] * ganho)
+        if ultimo < len(pcm):
+            trecho[-1-i] = round(trecho[-1-i] * ganho)
+    return trecho, {"recorte_inicio_voz": primeiro / TAXA, "recorte_fim_voz": ultimo / TAXA}
+
+
 def ler_musica_importada(referencia, estilo: str, inicio: float = 0) -> array | None:
     """Importa WAV autorizado, sem caminhos externos; valida ponto de corte."""
     if estilo != "importada":
