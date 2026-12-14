@@ -723,9 +723,13 @@ class Aplicacao:
         return {"ok": True, **previas[0]}
 
     def previa_roteiro_video(self, dados: dict) -> dict:
-        """Gera somente cartões em memória, com o briefing e a semente do M06."""
+        """Gera cartões e trilha opcional em memória, com o briefing do M06."""
         from ..motores.m05_designer import aplicar_briefing, montar_anuncio
         from ..motores.m06_videomaker import opcoes_video, roteiro_video, preparar_cena
+        from ..motores.audio_local import ESTILOS, trilha_em_memoria
+        estilo_trilha = dados.get("trilha") or "sem"
+        if not isinstance(estilo_trilha, str) or (estilo_trilha != "sem" and estilo_trilha not in ESTILOS):
+            return {"erro": "Escolha uma trilha disponível."}
         produto = db.um("SELECT * FROM produtos WHERE id = ?", (_numero(dados.get("produto_id")),))
         if not produto:
             return {"erro": "Escolha um produto existente."}
@@ -754,13 +758,18 @@ class Aplicacao:
                                 "inicio": inicio / 10, "duracao": cena["duracao"],
                                 "cena": indice + 1})
                 inicio += round(cena["duracao"] * 10)
+            trilha = None
+            if estilo_trilha != "sem":
+                wav = trilha_em_memoria(estilo_trilha, duracao)
+                trilha = "data:audio/wav;base64," + base64.b64encode(wav).decode("ascii")
         except (ValueError, OSError) as erro:
             return {"erro": str(erro)}
         return {"ok": True, "quadros": quadros, "duracao": duracao,
                 "formato": formato, "movimento": opcoes["movimento_video"],
                 "transicao": opcoes.get("transicao_video", "corte"),
                 "duracao_transicao": opcoes.get("duracao_transicao", 0.4),
-                "audio": False}
+                "audio": bool(trilha), "trilha_audio": trilha,
+                "estilo_trilha": estilo_trilha}
 
     def estudio(self, dados: dict) -> dict:
         """Monta o anúncio do produto: texto, imagem em cada formato e vídeo."""

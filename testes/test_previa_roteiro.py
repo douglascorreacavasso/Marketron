@@ -33,3 +33,23 @@ class TestePreviaRoteiro(unittest.TestCase):
                 "cenas_video": [{"duracao": 3, "foto": "3/a.jpg"}, {"duracao": 3.4}]})
             self.assertIn("erro", r)
             render.assert_not_called()
+
+    def test_previa_trilha_sem_gravacao(self):
+        import base64
+        import io
+        import wave
+        with patch("marketron.core.servidor.db") as banco, \
+             patch("marketron.motores.m05_designer.montar_anuncio",
+                   side_effect=lambda *a: Image.new("RGB", (108, 192))):
+            banco.um.return_value = {"id": 2, "nome": "Produto", "fotos": "[]"}
+            r = Aplicacao.__new__(Aplicacao).previa_roteiro_video({"produto_id": 2, "trilha": "suave"})
+            self.assertTrue(r["audio"])
+            with wave.open(io.BytesIO(base64.b64decode(r["trilha_audio"].split(",")[1]))) as wav:
+                self.assertEqual(wav.getnchannels(), 1)
+                self.assertEqual(wav.getnframes(), round(wav.getframerate() * 6.4))
+            banco.inserir.assert_not_called()
+            banco.atualizar.assert_not_called()
+
+    def test_trilha_invalida(self):
+        r = Aplicacao.__new__(Aplicacao).previa_roteiro_video({"trilha": "inexistente"})
+        self.assertIn("erro", r)

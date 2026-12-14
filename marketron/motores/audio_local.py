@@ -1,6 +1,7 @@
 """Trilhas instrumentais locais, sintetizadas por osciladores e regras."""
 from __future__ import annotations
 
+import io
 import math
 import wave
 from array import array
@@ -12,7 +13,7 @@ ESTILOS = {"suave": (80, (60, 64, 67, 72, 69, 67, 64, 62)),
 TAXA = 44100
 
 
-def criar_trilha(destino: Path, estilo: str, duracao: float = 6.4) -> Path:
+def _escrever_trilha(destino, estilo: str, duracao: float) -> None:
     """PCM mono de 16 bits, sem amostras externas, modelos ou rede."""
     if estilo not in ESTILOS:
         raise ValueError("Estilo de trilha inválido.")
@@ -35,9 +36,20 @@ def criar_trilha(destino: Path, estilo: str, duracao: float = 6.4) -> Path:
         pcm.append(round(32767 * 0.19 * fade * (envelope * (melodia + pulso) + baixo)))
     if sys.byteorder != "little":
         pcm.byteswap()
-    with wave.open(str(destino), "wb") as saida:
+    with wave.open(destino, "wb") as saida:
         saida.setnchannels(1)
         saida.setsampwidth(2)
         saida.setframerate(TAXA)
         saida.writeframes(pcm.tobytes())
+
+
+def criar_trilha(destino: Path, estilo: str, duracao: float = 6.4) -> Path:
+    _escrever_trilha(str(destino), estilo, duracao)
     return destino
+
+
+def trilha_em_memoria(estilo: str, duracao: float = 6.4) -> bytes:
+    """WAV idêntico à exportação, sem criar arquivos temporários."""
+    with io.BytesIO() as buffer:
+        _escrever_trilha(buffer, estilo, duracao)
+        return buffer.getvalue()

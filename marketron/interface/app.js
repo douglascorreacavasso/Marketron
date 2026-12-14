@@ -83,7 +83,14 @@ function aviso(mensagem, tipo = "") {
   setTimeout(() => caixa.remove(), 5200);
 }
 
+let limparPlayerRoteiro = null;
+function encerrarPlayerRoteiro() {
+  const limpar = limparPlayerRoteiro;
+  limparPlayerRoteiro = null;
+  if (limpar) limpar();
+}
 function modal(titulo, html, largura) {
+  encerrarPlayerRoteiro();
   document.getElementById("titulo-modal").textContent = titulo;
   document.getElementById("corpo-modal").innerHTML = html;
   document.getElementById("caixa-modal").style.width = largura || "";
@@ -91,6 +98,7 @@ function modal(titulo, html, largura) {
 }
 
 function fecharModal() {
+  encerrarPlayerRoteiro();
   document.getElementById("modal").hidden = true;
   document.getElementById("corpo-modal").innerHTML = "";
   document.getElementById("caixa-modal").style.width = "";
@@ -1005,22 +1013,42 @@ function quadrosPreviaValidos(quadros, duracao) {
 function abrirPlayerRoteiro(resultado) {
   const quadros = resultado.quadros, duracao = resultado.duracao;
   if (!quadrosPreviaValidos(quadros, duracao)) throw new Error("Roteiro de prévia inválido.");
-  modal("Prévia do vídeo — sem áudio", `<div class="player-roteiro" id="player-roteiro"><div class="player-roteiro-palco"><img alt="Cena da propaganda"></div>
+  const temAudio = resultado.audio === true;
+  if (temAudio && (typeof resultado.trilha_audio !== "string" || resultado.trilha_audio.length > 3600000 ||
+      !/^data:audio\/wav;base64,[A-Za-z0-9+/=]+$/.test(resultado.trilha_audio))) throw new Error("Trilha de prévia inválida.");
+  modal(temAudio ? "Prévia do vídeo — com trilha" : "Prévia do vídeo — sem áudio", `<div class="player-roteiro" id="player-roteiro"><div class="player-roteiro-palco"><img alt="Cena da propaganda"></div>
     <div class="player-roteiro-controles"><button type="button" class="botao primario" id="play-roteiro">Reproduzir</button>
     <button type="button" class="botao" id="reiniciar-roteiro">Reiniciar</button>
     <span id="tempo-previa-roteiro" aria-live="off"></span></div>
+    <div class="player-roteiro-controles" ${temAudio ? "" : "hidden"}><label for="volume-roteiro">Volume</label><input id="volume-roteiro" type="range" min="0" max="1" step="0.05" value="0.7"><button type="button" class="botao pequeno" id="mudo-roteiro">Silenciar</button></div>
     <input id="progresso-roteiro" type="range" min="0" max="${duracao}" step="0.1" value="0" aria-label="Posição do vídeo">
     <div id="navegacao-roteiro" class="player-roteiro-controles"></div>
-    <p class="sub">Simulação silenciosa do roteiro. Os efeitos e a qualidade do MP4 final podem variar. Nada será salvo ou publicado.</p></div>`, "900px");
+    <p class="sub">Simulação do roteiro ${temAudio ? "com a trilha instrumental selecionada" : "sem áudio"}. Os efeitos e a qualidade do MP4 final podem variar. Nada será salvo ou publicado.</p></div>`, "900px");
   const player = document.getElementById("player-roteiro");
   const img = player.querySelector("img"), play = player.querySelector("#play-roteiro");
   const barra = player.querySelector("#progresso-roteiro"), legenda = player.querySelector("#tempo-previa-roteiro");
   const nav = player.querySelector("#navegacao-roteiro");
   let tempo = 0, tocando = false, anterior = null, frame = 0, ultima = -1;
+  let audio = temAudio ? new Audio(resultado.trilha_audio) : null, pedidoPlay = 0, fechado = false;
+  const volume = player.querySelector("#volume-roteiro"), mudo = player.querySelector("#mudo-roteiro");
+  if (audio) { audio.preload = "auto"; audio.volume = Number(volume.value); }
+  volume.addEventListener("input", () => { if (audio) audio.volume = Number(volume.value); });
+  mudo.addEventListener("click", () => {
+    if (!audio) return;
+    audio.muted = !audio.muted;
+    mudo.textContent = audio.muted ? "Ativar som" : "Silenciar";
+    mudo.setAttribute("aria-pressed", String(audio.muted));
+  });
+  function posicionar(t) {
+    tempo = Math.max(0, Math.min(duracao, t));
+    anterior = null;
+    if (audio) audio.currentTime = tempo;
+    desenhar();
+  }
   const botoes = quadros.map((q,i) => {
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "botao pequeno"; btn.textContent = "Cena " + (i+1);
-    btn.addEventListener("click", () => { tempo = q.inicio; anterior = null; desenhar(); });
+    btn.addEventListener("click", () => posicionar(q.inicio));
     nav.appendChild(btn);
     return btn;
   });
@@ -1043,26 +1071,56 @@ function abrirPlayerRoteiro(resultado) {
     legenda.textContent = tempo.toFixed(1) + " / " + duracao.toFixed(1) + " s · Cena " + (indice+1);
   }
   function pausar() {
-    tocando = false; anterior = null;
+    tocando = false; anterior = null; pedidoPlay++;
     cancelAnimationFrame(frame);
+    if (audio) audio.pause();
     play.textContent = "Reproduzir";
+    play.disabled = false;
   }
+  if (audio) {
+    audio.addEventListener("ended", () => { if (!fechado) { tempo = duracao; desenhar(); pausar(); } });
+    audio.addEventListener("error", () => {
+      if (fechado || !audio) return;
+      pausar();
+      audio.removeAttribute("src");
+      audio = null;
+      volume.disabled = true; mudo.disabled = true;
+      aviso("Falha na trilha. A prévia pode continuar sem som.", "erro");
+    });
+  }
+  limparPlayerRoteiro = () => {
+    fechado = true;
+    pausar();
+    if (audio) { audio.removeAttribute("src"); audio.load(); audio = null; }
+  };
   function tick(agora) {
     if (!player.isConnected || !tocando) { pausar(); return; }
-    if (anterior !== null) tempo = Math.min(duracao, tempo + (agora - anterior) / 1000);
+    if (audio) tempo = Math.min(duracao, audio.currentTime);
+    else if (anterior !== null) tempo = Math.min(duracao, tempo + (agora - anterior) / 1000);
     anterior = agora;
     desenhar();
     if (tempo >= duracao) { pausar(); return; }
     frame = requestAnimationFrame(tick);
   }
-  play.addEventListener("click", () => {
+  play.addEventListener("click", async () => {
     if (tocando) return pausar();
-    if (tempo >= duracao) tempo = 0;
-    anterior = null; tocando = true; play.textContent = "Pausar";
-    frame = requestAnimationFrame(tick);
+    if (tempo >= duracao) posicionar(0);
+    const pedido = ++pedidoPlay;
+    play.disabled = true;
+    try {
+      if (audio) { audio.currentTime = tempo; await audio.play(); }
+      if (fechado || pedido !== pedidoPlay || !player.isConnected) return;
+      anterior = null; tocando = true; play.textContent = "Pausar";
+      frame = requestAnimationFrame(tick);
+    } catch (erro) {
+      if (!fechado && pedido === pedidoPlay) {
+        pausar();
+        aviso("Não foi possível reproduzir a trilha. Tente novamente.", "erro");
+      }
+    } finally { if (!fechado && pedido === pedidoPlay) play.disabled = false; }
   });
-  player.querySelector("#reiniciar-roteiro").addEventListener("click", () => { pausar(); tempo = 0; desenhar(); });
-  barra.addEventListener("input", () => { tempo = Number(barra.value); anterior = null; desenhar(); });
+  player.querySelector("#reiniciar-roteiro").addEventListener("click", () => { pausar(); posicionar(0); });
+  barra.addEventListener("input", () => posicionar(Number(barra.value)));
   desenhar();
 }
 document.getElementById("previa-roteiro-video").addEventListener("click", async () => {
@@ -1080,6 +1138,7 @@ document.getElementById("previa-roteiro-video").addEventListener("click", async 
       duracao_video:duracao, movimento_video:form.get("movimento_video"),
       transicao_video:form.get("transicao_video") || "corte",
       duracao_transicao:Number(form.get("duracao_transicao") || .4), cenas_video:cenas,
+      trilha:form.get("trilha") || "sem",
       ...briefingAnuncio(form)
     })});
     if (resultado.erro) throw new Error(resultado.erro);
