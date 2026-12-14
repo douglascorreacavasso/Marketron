@@ -246,6 +246,55 @@ class TestePaginaDoNavegador(TesteBase):
         self.assertIn("erro", catalogo.importar_pagina("   "))
 
 
+class TesteColetaDosLinks(TesteBase):
+    def test_coletar_pagina_abre_cada_link(self):
+        from marketron.integracoes import catalogo
+
+        links = ["https://shopee.com.br/Produto-A-i.900.901",
+                 "https://shopee.com.br/Produto-B-i.900.902"]
+        resultado = catalogo.coletar_pagina(links, ["Produto A"], [10.0])
+        self.assertTrue(resultado.get("ok"))
+        self.assertEqual(resultado["criados"], 2)
+        for link in links:
+            self.assertTrue(db.um("SELECT id FROM produtos WHERE link_compra = ?", (link,)))
+        linha = db.um("SELECT nome, preco FROM produtos WHERE link_compra = ?", (links[0],))
+        self.assertEqual(linha["nome"], "Produto A")
+        self.assertAlmostEqual(float(linha["preco"]), 10.0, places=2)
+
+    def test_pagina_com_link_roda_em_segundo_plano(self):
+        import time
+        from unittest.mock import patch
+
+        from marketron.core.servidor import Aplicacao
+        from marketron.integracoes import catalogo
+
+        with patch.object(catalogo, "coletar", side_effect=OSError("sem rede")):
+            app = Aplicacao()
+            status, corpo = app.despachar(
+                "POST", "/api/catalogo/pagina",
+                {"texto": "https://shopee.com.br/Capa-X-i.777.888\nCapa X\nR$ 12,00"})
+            self.assertEqual(status, 200)
+            self.assertEqual(corpo.get("estado"), "lendo")
+            for _ in range(40):
+                time.sleep(0.05)
+                _, estado = app.despachar("GET", "/api/catalogo/pagina", {})
+                if estado.get("estado") != "lendo":
+                    break
+        self.assertEqual(estado.get("estado"), "pronto")
+        self.assertEqual(estado.get("criados"), 1)
+        linha = db.um("SELECT nome, preco FROM produtos WHERE link_compra = ?",
+                      ("https://shopee.com.br/Capa-X-i.777.888",))
+        self.assertIsNotNone(linha)
+        self.assertEqual(linha["nome"], "Capa X")
+
+    def test_seletor_de_arquivo_sem_janela_avisa(self):
+        from marketron.core.servidor import Aplicacao
+
+        status, corpo = Aplicacao().despachar("POST", "/api/loja/arquivo", {})
+        self.assertEqual(status, 200)
+        self.assertIn("erro", corpo)
+
+
 class TesteServidor(TesteBase):
     def test_rotas_principais(self):
         from marketron.core.servidor import Aplicacao

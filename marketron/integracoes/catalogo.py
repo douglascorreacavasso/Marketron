@@ -6,6 +6,7 @@ vazios para o Douglas revisar. Não usa API paga nem login.
 """
 from __future__ import annotations
 
+import html as html_lib
 import json
 import re
 import urllib.error
@@ -220,18 +221,25 @@ def coletar(url: str, dados: dict | None = None) -> dict:
     imagem = dados.get("imagem") or ""
     aviso = ""
 
-    if not titulo:
+    if not (titulo and preco and imagem):
         pedido = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR,
                                                       "Accept-Language": "pt-BR,pt;q=0.9"})
         try:
             with urllib.request.urlopen(pedido, timeout=20) as resposta:
                 html = resposta.read(LIMITE_BYTES).decode("utf-8", "ignore")
         except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as erro:
-            return {
-                "erro": f"A página não abriu para leitura ({erro}).",
-                "dica": "Copie título, preço e descrição do anúncio e preencha os campos ao lado.",
-                "origem": origem,
-            }
+            if not titulo:
+                return {
+                    "erro": f"A página não abriu para leitura ({erro}).",
+                    "dica": "Copie título, preço e descrição do anúncio e preencha os campos ao lado.",
+                    "origem": origem,
+                }
+            aviso = f"A página do anúncio não abriu ({erro}); usei o que veio da página da loja."
+            html = ""
+    else:
+        html = ""
+
+    if html:
         produto_ld = _json_ld(html)
         titulo = dados.get("titulo") or _meta(html, "title") or produto_ld.get("name", "")
         descricao = descricao or _meta(html, "description") or produto_ld.get("description", "")
@@ -250,6 +258,8 @@ def coletar(url: str, dados: dict | None = None) -> dict:
         if not titulo:
             return {"erro": "Não encontrei o título do produto nessa página.",
                     "dica": "Preencha o título manualmente ao lado.", "origem": origem}
+    elif not titulo:
+        return {"erro": "Não encontrei o título do produto.", "origem": origem}
 
     titulo = re.sub(r"\s+", " ", titulo).strip()[:120]
     descricao = re.sub(r"\s+", " ", descricao).strip()[:600]
@@ -287,34 +297,42 @@ def _limpar(texto: str) -> str:
     return re.sub(r"\s+", " ", (texto or "").replace("\u200b", "").replace("\xa0", " ")).strip()
 
 
-def importar_pagina(texto: str) -> dict:
-    """Importa produtos da página da loja copiada do navegador do próprio usuário.
+def _ruido_pagina(nome: str) -> bool:
+    minusculo = nome.lower()
+    if any(minusculo.startswith(palavra) or minusculo == palavra for palavra in RUIDO_PAGINA):
+        return True
+    return not re.search(r"[a-zA-ZÀ-ÿ]{3,}", minusculo)
 
-    Aceita o texto copiado da página (Ctrl+A, Ctrl+C) ou uma página salva em HTML:
-    aproveita os links de produto quando existem e, no texto, lê nome e preço.
-    """
-    bruto = texto or ""
-    if not bruto.strip():
-        return {"erro": "Abra a loja no seu navegador, selecione a lista (Ctrl+A, Ctrl+C) e cole aqui."}
 
+def links_da_pagina(texto: str) -> list[str]:
+    """Links de produto encontrados na página (copiada ou salva em HTML)."""
     links: list[str] = []
-    for achado in re.findall(PADRAO_PRODUTO, bruto):
+    for achado in re.findall(PADRAO_PRODUTO, texto or ""):
         link = normalizar(achado)
         if link and link not in links:
             links.append(link)
+    return links
 
+
+def _texto_visivel(texto: str) -> str:
+    """De uma página salva em HTML, sobra o texto que o usuário vê."""
+    bruto = texto or ""
+    if "</" not in bruto:
+        return bruto
+    sem_codigo = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", bruto, flags=re.S | re.I)
+    sem_tags = re.sub(r"<[^>]+>", "\n", sem_codigo)
+    return html_lib.unescape(sem_tags)
+
+
+def itens_da_pagina(texto: str) -> list[tuple[str, float]]:
+    """Nomes e preços lidos do texto da página do navegador (copiada ou salva)."""
+    texto = _texto_visivel(texto)
     itens: list[tuple[str, float]] = []
     vistos: set[str] = set()
 
-    def ruido(nome: str) -> bool:
-        minusculo = nome.lower()
-        if any(minusculo.startswith(palavra) or minusculo == palavra for palavra in RUIDO_PAGINA):
-            return True
-        return not re.search(r"[a-zA-ZÀ-ÿ]{3,}", minusculo)
-
     def guardar(nome: str, valor: str) -> None:
         nome = _limpar(nome).strip(" -–|·,:;")[:120]
-        if len(nome) < 3 or ruido(nome):
+        if len(nome) < 3 or _ruido_pagina(nome):
             return
         chave = nome.lower()
         if chave in vistos:
@@ -323,13 +341,13 @@ def importar_pagina(texto: str) -> dict:
         itens.append((nome, _preco(valor)))
 
     pendente = ""
-    for linha in re.split(r"[\r\n]+", bruto):
+    for linha in re.split(r"[\r\n]+", texto or ""):
         linha = _limpar(linha)
         if len(linha) < 3 or len(linha) > 240:
             continue
         achado = PADRAO_PRECO_PAGINA.search(linha)
         if not achado:
-            if not ruido(linha) and not PADRAO_PRODUTO.search(linha):
+            if not _ruido_pagina(linha) and not PADRAO_PRODUTO.search(linha):
                 pendente = linha
             continue
         antes = _limpar(linha[:achado.start()])
@@ -338,10 +356,28 @@ def importar_pagina(texto: str) -> dict:
         elif pendente:
             guardar(pendente, achado.group(1))
         pendente = ""
+    return itens
 
+
+def importar_pagina(texto: str, coletar_dados: bool = False) -> dict:
+    """Importa produtos da página da loja, copiada ou salva do navegador do usuário.
+
+    Com `coletar_dados`, abre cada link de produto (sem janela) e traz título,
+    preço e foto reais; sem links válidos, usa nome e preço lidos do texto.
+    """
+    bruto = texto or ""
+    if not bruto.strip():
+        return {"erro": "Abra a loja no seu navegador, copie a página (Ctrl+A, Ctrl+C) e cole aqui."}
+
+    links = links_da_pagina(bruto)
+    itens = itens_da_pagina(bruto)
     if not links and not itens:
         return {"erro": "Não achei produto nessa página.",
                 "dica": "Confira se você copiou a lista de produtos da loja (não o menu do painel)."}
+
+    if coletar_dados and links:
+        nomes = [nome for nome, _ in itens]
+        return coletar_pagina(links, nomes, precos=[preco for _, preco in itens])
 
     criados, repetidos = 0, 0
     usados: set[str] = set()
@@ -352,9 +388,9 @@ def importar_pagina(texto: str) -> dict:
         return bool(db.um("SELECT id FROM produtos WHERE lower(nome) = lower(?)", (nome,)))
 
     if links and itens and len(links) == len(itens):
-        pares = list(zip(itens, links))
+        pares = [(item, link) for item, link in zip(itens, links)]
     else:
-        pares = [((nome, preco), "") for nome, preco in itens]
+        pares = [(item, "") for item in itens]
 
     for (nome, preco), link in pares:
         if ja_existe(nome, link):
@@ -378,6 +414,42 @@ def importar_pagina(texto: str) -> dict:
             "links": len(links), "itens": len(itens),
             "resumo": (f"{criados} produto(s) vieram da página do seu navegador; "
                        f"{repetidos} já estavam na lista.")}
+
+
+def coletar_pagina(links: list[str], nomes: list[str] | None = None,
+                   precos: list[float] | None = None, progresso=None,
+                   limite: int = 80) -> dict:
+    """Abre cada link de produto sem abrir janela e cria o produto com os dados reais."""
+    nomes = nomes or []
+    precos = precos or []
+    links = list(dict.fromkeys(links))[:limite]
+    criados = repetidos = sem_dados = 0
+    total = len(links)
+    for indice, link in enumerate(links):
+        if db.um("SELECT id FROM produtos WHERE link_compra = ?", (link,)):
+            repetidos += 1
+        else:
+            nome = nomes[indice] if indice < len(nomes) else ""
+            preco = precos[indice] if indice < len(precos) else 0.0
+            try:
+                resultado = coletar(link, {"titulo": nome, "preco": preco})
+            except Exception:  # noqa: BLE001 - link quebrado não para a lista
+                resultado = {}
+            if resultado.get("ok"):
+                criados += 1
+            else:
+                _salvar_simples(link, nome or _titulo_do_link(link), preco)
+                criados += 1
+                sem_dados += 1
+        if progresso:
+            try:
+                progresso(indice + 1, total, criados, repetidos)
+            except Exception:  # noqa: BLE001 - progresso nunca derruba a coleta
+                pass
+    return {"ok": True, "criados": criados, "repetidos": repetidos,
+            "sem_dados": sem_dados, "links": total,
+            "resumo": (f"{criados} produto(s) coletados dos links; {repetidos} já estavam na lista"
+                       + (f"; {sem_dados} sem os dados completos." if sem_dados else "."))}
 
 
 def importar_tabela(texto: str) -> dict:

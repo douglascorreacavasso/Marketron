@@ -1061,22 +1061,64 @@ document.getElementById("botao-links-lote")?.addEventListener("click", async () 
 });
 
 
-document.getElementById("botao-pagina-loja")?.addEventListener("click", async () => {
+async function acompanharPagina(inicio) {
   const alvo = document.getElementById("resultado-loja");
+  if (inicio.erro) { aviso(inicio.erro, "erro"); if (inicio.dica) aviso(inicio.dica, "erro"); return; }
+  if (inicio.estado !== "lendo") {
+    if (alvo) {
+      alvo.innerHTML = `<div class="item-lista"><div><div class="titulo">${texto(inicio.resumo || "Produtos importados")}</div>
+        <div class="meta">${inicio.criados || 0} novos · ${inicio.repetidos || 0} repetidos</div></div>
+        <span class="etiqueta ok">pronto</span></div>`;
+    }
+    aviso(inicio.resumo || "Produtos importados.");
+    await carregarProdutos();
+    return;
+  }
+  const total = inicio.total || 0;
+  if (alvo) {
+    alvo.innerHTML = `<div class="item-lista"><div><div class="titulo">Abrindo os links dos produtos…</div>
+      <div class="meta" id="progresso-pagina">0 de ${total}</div></div>
+      <span class="etiqueta">lendo</span></div>`;
+  }
+  aviso(inicio.resumo || "Lendo os links dos produtos…");
+  for (let tentativa = 0; tentativa < 120; tentativa++) {
+    await new Promise(espera => setTimeout(espera, 1000));
+    let estado;
+    try { estado = await api("/api/catalogo/pagina"); } catch (erro) { continue; }
+    const linha = document.getElementById("progresso-pagina");
+    if (linha) linha.textContent = `${estado.feitos || 0} de ${estado.total || total} · ${estado.criados || 0} produto(s)`;
+    if (estado.estado === "lendo" || estado.estado === "parado") continue;
+    if (estado.estado === "pronto") {
+      if (alvo) {
+        alvo.innerHTML = `<div class="item-lista"><div><div class="titulo">${texto(estado.resumo || "Produtos coletados")}</div>
+          <div class="meta">${estado.criados || 0} novos · ${estado.repetidos || 0} repetidos</div></div>
+          <span class="etiqueta ok">pronto</span></div>`;
+      }
+      aviso(estado.resumo || "Produtos coletados.");
+      await carregarProdutos();
+      return;
+    }
+    aviso(estado.erro || estado.resumo || "A coleta parou.", "erro");
+    return;
+  }
+  aviso("A coleta demorou demais; confira a lista de produtos.", "erro");
+}
+
+document.getElementById("botao-pagina-loja")?.addEventListener("click", async () => {
   const pagina = document.getElementById("pagina-loja")?.value || "";
-  if (!pagina.trim()) { aviso("Copie a lista da loja no seu navegador e cole aqui.", "erro"); return; }
+  if (!pagina.trim()) { aviso("Cole a página da loja copiada do navegador.", "erro"); return; }
   try {
     const resultado = await api("/api/catalogo/pagina", {
       method: "POST", body: JSON.stringify({ texto: pagina }),
     });
-    if (resultado.erro) { aviso(resultado.erro, "erro"); return; }
-    if (alvo) {
-      alvo.innerHTML = `<div class="item-lista"><div><div class="titulo">${texto(resultado.resumo || "Produtos importados")}</div>
-        <div class="meta">${resultado.criados || 0} novos · ${resultado.repetidos || 0} repetidos</div></div>
-        <span class="etiqueta ok">pronto</span></div>`;
-    }
-    aviso(resultado.resumo || "Produtos importados.");
-    await carregarProdutos();
+    await acompanharPagina(resultado);
+  } catch (erro) { aviso(erro.message, "erro"); }
+});
+
+document.getElementById("botao-arquivo-loja")?.addEventListener("click", async () => {
+  try {
+    const resultado = await api("/api/loja/arquivo", { method: "POST", body: "{}" });
+    await acompanharPagina(resultado);
   } catch (erro) { aviso(erro.message, "erro"); }
 });
 

@@ -381,11 +381,75 @@ class Aplicacao:
             resultado["produtos"] = self.listar_produtos().get("produtos", [])
         return resultado
 
+    def estado_pagina(self) -> dict:
+        estado = getattr(Aplicacao, "pagina_estado", None) or {"estado": "parado"}
+        if estado.get("estado") == "pronto":
+            estado = dict(estado)
+            estado["produtos"] = self.listar_produtos().get("produtos", [])
+        return estado
+
     def importar_pagina(self, dados: dict) -> dict:
-        resultado = catalogo.importar_pagina(dados.get("texto") or "")
+        """Importa da página do navegador; com links, coleta cada um sem abrir janela."""
+        texto = dados.get("texto") or ""
+        links = catalogo.links_da_pagina(texto)
+        if links:
+            if getattr(Aplicacao, "pagina_estado", {}).get("estado") == "lendo":
+                return {"ok": True, "estado": "lendo",
+                        "resumo": "Ainda abrindo os links dos produtos…"}
+            itens = catalogo.itens_da_pagina(texto)
+            Aplicacao.pagina_estado = {"estado": "lendo", "total": len(links), "feitos": 0,
+                                       "criados": 0, "repetidos": 0, "inicio": db.agora()}
+
+            def progresso(feitos: int, total: int, criados: int, repetidos: int) -> None:
+                Aplicacao.pagina_estado = {"estado": "lendo", "total": total, "feitos": feitos,
+                                           "criados": criados, "repetidos": repetidos,
+                                           "inicio": Aplicacao.pagina_estado.get("inicio")}
+
+            def rodar() -> None:
+                try:
+                    resultado = catalogo.coletar_pagina(
+                        links, [nome for nome, _ in itens], [preco for _, preco in itens],
+                        progresso=progresso)
+                except Exception as erro:  # noqa: BLE001 - nunca deixa a tela girando
+                    resultado = {"erro": f"A coleta parou: {erro}"}
+                final = dict(resultado)
+                final["estado"] = "pronto" if resultado.get("ok") else "erro"
+                final["total"] = len(links)
+                final["feitos"] = Aplicacao.pagina_estado.get("feitos", 0)
+                Aplicacao.pagina_estado = final
+
+            threading.Thread(target=rodar, daemon=True).start()
+            return {"ok": True, "estado": "lendo", "total": len(links), "links": len(links),
+                    "itens": len(itens),
+                    "resumo": (f"Abri {len(links)} link(s) de produto para ler os dados, "
+                               "sem mostrar nada na tela…")}
+        resultado = catalogo.importar_pagina(texto)
         if resultado.get("ok"):
             resultado["produtos"] = self.listar_produtos().get("produtos", [])
         return resultado
+
+    def abrir_arquivo_loja(self, dados: dict) -> dict:
+        """Deixa escolher a página da loja salva pelo navegador (Ctrl+S) e lê os links."""
+        try:
+            import webview  # type: ignore
+
+            janelas = getattr(webview, "windows", None) or []
+            if not janelas:
+                raise RuntimeError("a janela do programa não está aberta")
+            escolhido = janelas[0].create_file_dialog(
+                webview.OPEN_DIALOG, allow_multiple=False,
+                file_types=("Página salva (*.html;*.htm)", "Todos os arquivos (*.*)"))
+        except Exception as erro:  # noqa: BLE001
+            return {"erro": "Não consegui abrir o seletor de arquivo.",
+                    "dica": f"Cole a página no campo ao lado. ({erro})"}
+        if not escolhido:
+            return {"ok": True, "resumo": "Nenhum arquivo escolhido."}
+        caminho = escolhido[0] if isinstance(escolhido, (list, tuple)) else str(escolhido)
+        try:
+            html = Path(caminho).read_text(encoding="utf-8", errors="ignore")
+        except OSError as erro:
+            return {"erro": f"Não consegui ler o arquivo ({erro})."}
+        return self.importar_pagina({"texto": html})
 
     @staticmethod
     def abrir_no_navegador(url: str) -> bool:
@@ -713,6 +777,8 @@ class Aplicacao:
             ("POST", r"/api/catalogo/links$", lambda m: self.coletar_links(dados)),
             ("POST", r"/api/catalogo/tabela$", lambda m: self.importar_tabela(dados)),
             ("POST", r"/api/catalogo/pagina$", lambda m: self.importar_pagina(dados)),
+            ("GET", r"/api/catalogo/pagina$", lambda m: self.estado_pagina()),
+            ("POST", r"/api/loja/arquivo$", lambda m: self.abrir_arquivo_loja(dados)),
             ("POST", r"/api/loja/janela$", lambda m: self.abrir_janela_loja(dados)),
             ("POST", r"/api/loja/navegador$", lambda m: self.abrir_navegador_loja(dados)),
             ("POST", r"/api/loja/capturar$", lambda m: self.capturar_loja(dados)),
