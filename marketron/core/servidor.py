@@ -686,13 +686,18 @@ class Aplicacao:
     def estudio(self, dados: dict) -> dict:
         """Monta o anúncio do produto: texto, imagem em cada formato e vídeo."""
         produto_id = _numero(dados.get("produto_id")) or None
-        if not produto_id:
-            return {"erro": "Escolha o produto do anúncio."}
+        if not produto_id or not db.um("SELECT id FROM produtos WHERE id = ?", (produto_id,)):
+            return {"erro": "Escolha um produto existente do anúncio."}
+        from ..motores.audio_local import ESTILOS
+        trilha = dados.get("trilha") or "sem"
+        if trilha != "sem" and trilha not in ESTILOS:
+            return {"erro": "Escolha uma trilha disponível."}
         formatos = [chave for chave in _lista(dados.get("formatos"))
                     if chave in config.FORMATOS_ANUNCIO] or ["feed"]
         canais = _lista(dados.get("canais")) or None
         contexto = {"produto_id": produto_id, "formatos": formatos,
-                    "tipos": ["post"], "canais": canais, "quantidade": 1}
+                    "tipos": ["post"], "canais": canais, "quantidade": 1,
+                    "trilha": trilha}
         resultados = {}
         redator = obter("M04")
         designer = obter("M05")
@@ -703,7 +708,13 @@ class Aplicacao:
             resultados["imagens"] = designer.rodar(contexto)
         if videomaker and dados.get("com_video"):
             resultados["video"] = videomaker.rodar(contexto)
-        return {"ok": True, "resultados": resultados, "formatos": formatos}
+        avisos = []
+        for nome, resultado in resultados.items():
+            if resultado.get("status") != "ok":
+                avisos.append(f"{nome}: {resultado.get('resumo', 'Não concluído')}")
+            elif nome == "video" and not (resultado.get("saida") or {}).get("video"):
+                avisos.append((resultado.get("saida") or {}).get("erro_render") or "MP4 não produzido.")
+        return {"ok": not avisos, "resultados": resultados, "formatos": formatos, "avisos": avisos}
 
     # ------------------------------------------------------------- motores
     def listar_motores(self) -> dict:

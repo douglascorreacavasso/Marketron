@@ -184,6 +184,13 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
             <div class="campo" style="grid-column:1/-1"><label>Peças</label>
               <label class="linha-check"><input type="checkbox" name="com_imagem" checked> Imagem em cada formato</label>
               <label class="linha-check"><input type="checkbox" name="com_video"> Vídeo vertical (FFmpeg)</label>
+              <label for="estilo-trilha">Trilha sonora do vídeo (opcional, local)</label>
+              <select name="trilha" id="estilo-trilha">
+                <option value="sem">Sem áudio</option>
+                <option value="suave">Instrumental suave</option>
+                <option value="dinamica">Instrumental dinâmica</option>
+              </select>
+              <p class="sub">Trilhas sintetizadas pelo próprio Marketron, sem IA ou serviços externos.</p>
             </div>
             <div class="campo" style="grid-column:1/-1"><label>Onde vai publicar</label><select name="canais" id="select-canais" multiple size="4"></select></div>
             <div style="grid-column:1/-1;display:flex;gap:10px">
@@ -199,7 +206,7 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
         </div>
       </div>
       <div class="cartao" style="margin-top:18px">
-        <h3>Textos gerados</h3>
+        <h3>Materiais gerados</h3>
         <p class="sub">Aprovar libera o agendamento e o pacote de publicação.</p>
         <div class="lista" id="lista-conteudos"></div>
       </div>

@@ -393,10 +393,13 @@ function galeria(resultados) {
   if (!unicas.length) return vazio("Nada gerado.");
   return unicas.map(peca => {
     const url = urlSaida(peca.arquivo);
-    const video = String(peca.arquivo || "").toLowerCase().endsWith(".mp4");
+    const arquivo = String(peca.arquivo || "").toLowerCase();
+    const video = arquivo.endsWith(".mp4");
+    const audio = arquivo.endsWith(".wav");
     if (!url) return "";
     return `<figure class="peca">
-      ${video ? `<video src="${url}" controls muted loop></video>`
+      ${video ? `<video src="${url}" controls preload="metadata"></video>`
+              : audio ? `<audio src="${url}" controls preload="none" style="width:100%"></audio>`
               : `<img src="${url}" alt="${texto(peca.nome_formato || peca.formato || "peça")}">`}
       <figcaption>${texto(peca.nome_formato || peca.formato || "")}${peca.largura ? ` · ${peca.largura}×${peca.altura}` : ""}</figcaption>
     </figure>`;
@@ -629,11 +632,18 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
         canais,
         com_imagem: formulario.get("com_imagem") === "on",
         com_video: formulario.get("com_video") === "on",
+        trilha: formulario.get("trilha") || "sem",
       }),
     });
     if (resultado.erro) return aviso(resultado.erro, "erro");
     alvo.innerHTML = galeria(resultado.resultados) || vazio("Nada gerado.");
-    aviso("Anúncio montado.");
+    const avisos = resultado.avisos || [];
+    if (avisos.length) {
+      alvo.insertAdjacentHTML("beforeend", `<div class="vazio" role="alert">${avisos.map(texto).join(" · ")}</div>`);
+      aviso("Produção parcial: confira os avisos.", "erro");
+    } else {
+      aviso("Anúncio montado.");
+    }
     await carregarConteudos();
   } catch (erro) { aviso(erro.message, "erro"); alvo.innerHTML = vazio(erro.message); }
 });

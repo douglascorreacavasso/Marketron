@@ -16,6 +16,7 @@ from ..core import db
 from ..core.util import slug
 from .base import Motor
 from .m05_designer import montar_anuncio
+from .audio_local import ESTILOS, criar_trilha
 
 
 def _achar_ffmpeg() -> str | None:
@@ -41,6 +42,9 @@ class Videomaker(Motor):
 
     def executar(self, contexto: dict | None = None) -> dict:
         contexto = contexto or {}
+        estilo = contexto.get("trilha") or "sem"
+        if estilo != "sem" and estilo not in ESTILOS:
+            raise ValueError("Escolha uma trilha disponível.")
         produto_id = contexto.get("produto_id")
         produto = db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) if produto_id else db.um(
             "SELECT * FROM produtos ORDER BY id LIMIT 1"
@@ -68,6 +72,7 @@ class Videomaker(Motor):
             imagem.save(arquivo, "JPEG", quality=92, optimize=True)
             quadros.append(arquivo)
 
+        trilha = criar_trilha(pasta / "trilha.wav", estilo) if estilo != "sem" else None
         ffmpeg = _achar_ffmpeg()
         video: str | None = None
         erro_render = "FFmpeg não encontrado."
@@ -81,9 +86,12 @@ class Videomaker(Motor):
             lista.write_text("\n".join(linhas), encoding="utf-8")
             destino = pasta / "anuncio_vertical.mp4"
             parcial = pasta / "anuncio_parcial.mp4"
-            comando = [ffmpeg, "-y", "-f", "concat", "-safe", "1", "-i", str(lista),
-                       "-vf", "scale=1080:1920,format=yuv420p", "-r", "30",
-                       "-c:v", "libx264", "-movflags", "+faststart", str(parcial)]
+            comando = [ffmpeg, "-y", "-f", "concat", "-safe", "1", "-i", str(lista)]
+            if trilha:
+                comando += ["-i", str(trilha), "-map", "0:v:0", "-map", "1:a:0",
+                            "-c:a", "aac", "-b:a", "128k", "-af", "apad", "-shortest"]
+            comando += ["-vf", "scale=1080:1920,format=yuv420p", "-r", "30",
+                        "-c:v", "libx264", "-movflags", "+faststart", str(parcial)]
             try:
                 resultado = subprocess.run(comando, capture_output=True, timeout=180, check=False)
                 if resultado.returncode == 0 and parcial.is_file() and parcial.stat().st_size > 0:
@@ -111,7 +119,11 @@ class Videomaker(Motor):
         return {"resumo": resumo,
                 "video": video,
                 "erro_render": erro_render,
-                "pecas": [{"arquivo": video, "formato": "story", "nome_formato": "Vídeo vertical"}] if video else [],
+                "trilha": str(trilha) if trilha else None,
+                "estilo_trilha": estilo,
+                "audio_no_video": bool(video and trilha),
+                "pecas": ([{"arquivo": video, "formato": "story", "nome_formato": "Vídeo vertical"}] if video else [])
+                         + ([{"arquivo": str(trilha), "formato": "audio", "nome_formato": "Trilha instrumental"}] if trilha else []),
                 "quadros": [str(quadro) for quadro in quadros],
                 "roteiro": [{"cena": cena, "instrucao": texto} for cena, texto in roteiro],
                 "pasta": str(pasta)}
