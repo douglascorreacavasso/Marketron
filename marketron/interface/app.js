@@ -1023,6 +1023,18 @@ volumeVozVideo.addEventListener("input", () => {
   document.getElementById("valor-volume-voz").textContent = volumeVozVideo.value + "%";
 });
 document.getElementById("limpar-narracao-video").addEventListener("click", () => { campoNarracaoVideo.value = ""; });
+const inicioVozVideo = document.getElementById("inicio-voz-video");
+const reducaoMusicaVideo = document.getElementById("reducao-musica-video");
+reducaoMusicaVideo.addEventListener("input", () => {
+  document.getElementById("valor-reducao-musica").textContent = reducaoMusicaVideo.value + "%";
+});
+function ajustarInicioVozVideo() {
+  const maximo = Number(document.getElementById("duracao-video").value) - .1;
+  inicioVozVideo.max = maximo.toFixed(1);
+  if (Number(inicioVozVideo.value) > maximo) inicioVozVideo.value = inicioVozVideo.max;
+}
+document.getElementById("duracao-video").addEventListener("change", ajustarInicioVozVideo);
+ajustarInicioVozVideo();
 async function lerNarracaoVideo() {
   const arquivo = campoNarracaoVideo.files[0];
   if (!arquivo) return null;
@@ -1172,6 +1184,7 @@ document.getElementById("previa-roteiro-video").addEventListener("click", async 
       trilha:form.get("trilha") || "sem",
       volume_trilha:Number(form.get("volume_trilha") ?? 100),
       volume_voz:Number(form.get("volume_voz") ?? 100), narracao_wav:await lerNarracaoVideo(),
+      inicio_voz:Number(form.get("inicio_voz") || 0), reducao_musica:Number(form.get("reducao_musica") ?? 0),
       ...briefingAnuncio(form)
     })});
     if (resultado.erro) throw new Error(resultado.erro);
@@ -1212,6 +1225,8 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
         trilha: formulario.get("trilha") || "sem",
         volume_trilha: Number(formulario.get("volume_trilha") ?? 100),
         volume_voz: Number(formulario.get("volume_voz") ?? 100),
+        inicio_voz: Number(formulario.get("inicio_voz") || 0),
+        reducao_musica: Number(formulario.get("reducao_musica") ?? 0),
         narracao_wav: formulario.get("com_video") === "on" ? await lerNarracaoVideo() : null,
         formato_video: formulario.get("formato_video") || "story",
         duracao_video: Number(formulario.get("duracao_video") || 6.4),

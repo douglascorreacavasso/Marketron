@@ -3,7 +3,7 @@ import io
 import unittest
 import wave
 from array import array
-from marketron.motores.audio_mix import ler_narracao, mixar_audio
+from marketron.motores.audio_mix import ler_narracao, mixar_audio, misturar_pcm, opcoes_narracao
 
 
 class TesteMixagem(unittest.TestCase):
@@ -30,3 +30,29 @@ class TesteMixagem(unittest.TestCase):
             ler_narracao(ref, 0.1)
         with self.assertRaises(ValueError):
             ler_narracao("data:audio/wav;base64,%%%", 0.5)
+
+    def test_posicao_da_voz(self):
+        dados = mixar_audio("sem", 0.5, 100, array("h", [1000] * 4410), 100, 0.2)
+        with wave.open(io.BytesIO(dados)) as wav:
+            pcm = array("h", wav.readframes(wav.getnframes()))
+        self.assertEqual(len(pcm), 22050)
+        self.assertFalse(any(pcm[:8820]))
+        self.assertEqual(pcm[8820:13230], array("h", [1000] * 4410))
+        self.assertFalse(any(pcm[13230:]))
+
+    def test_ducking_ataque_e_retorno(self):
+        musica = array("h", [1000]) * 88200
+        voz = array("h", [5000]) * 22050
+        mix = misturar_pcm(musica, voz, 22050, 1, 60)
+        self.assertEqual(mix[0], 1000)
+        self.assertLess(mix[40000] - 5000, 450)
+        self.assertGreater(mix[-1], 980)
+        self.assertEqual(misturar_pcm(musica, voz, 22050, 0, 60), array("i", musica))
+
+    def test_offset_e_reducao_invalidos(self):
+        for op in ({"inicio_voz": -1}, {"inicio_voz": 6.4}, {"inicio_voz": 0.05},
+                   {"inicio_voz": float("nan")}, {"reducao_musica": 81}, {"reducao_musica": True}):
+            with self.subTest(op=op), self.assertRaises(ValueError):
+                opcoes_narracao(op, 6.4)
+        with self.assertRaises(ValueError):
+            mixar_audio("sem", 0.5, 100, array("h", [1000] * 22050), 100, 0.1)

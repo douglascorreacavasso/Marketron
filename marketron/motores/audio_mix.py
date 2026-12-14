@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import binascii
 import io
+import math
 import sys
 import wave
 from array import array
@@ -51,17 +52,63 @@ def ler_narracao(referencia, duracao: float) -> array | None:
     return _ler_pcm(bruto, duracao)
 
 
+def opcoes_narracao(contexto: dict, duracao: float) -> dict:
+    inicio = contexto.get("inicio_voz", 0)
+    reducao = contexto.get("reducao_musica", 0)
+    if (type(inicio) not in (int, float) or not math.isfinite(inicio)
+            or not 0 <= inicio < duracao
+            or abs(inicio * 10 - round(inicio * 10)) > 1e-6):
+        raise ValueError("Início da voz inválido; use décimos de segundo dentro do vídeo.")
+    if type(reducao) is not int or not 0 <= reducao <= 80:
+        raise ValueError("Redução da música deve ser um inteiro de 0 a 80.")
+    return {"inicio_voz": round(inicio * 10) / 10, "reducao_musica": reducao}
+
+
+def misturar_pcm(musica: array, narracao: array, inicio_amostra: int,
+                 ganho_voz: float, reducao: int) -> array:
+    """Detector de pico em blocos de 10 ms; ataque 40 ms, retorno 250 ms."""
+    n = len(musica)
+    if inicio_amostra < 0 or inicio_amostra + len(narracao) > n:
+        raise ValueError("A narração não cabe a partir do início escolhido.")
+    if not reducao or ganho_voz == 0:
+        return array("i", (m + (round(narracao[i-inicio_amostra] * ganho_voz)
+                            if inicio_amostra <= i < inicio_amostra + len(narracao) else 0)
+                           for i, m in enumerate(musica)))
+    bloco = TAXA // 100
+    ataque = 1 - math.exp(-1 / (TAXA * .04))
+    retorno = 1 - math.exp(-1 / (TAXA * .25))
+    alvo_reduzido = 1 - reducao / 100
+    envelope = 1.0
+    saida = array("i")
+    for p in range(0, n, bloco):
+        fim = min(n, p + bloco)
+        a = max(0, p - inicio_amostra)
+        b = min(len(narracao), fim - inicio_amostra)
+        pico = max((abs(x) for x in narracao[a:b]), default=0) if b > a else 0
+        alvo = alvo_reduzido if pico * ganho_voz >= 500 else 1.0
+        coef = ataque if alvo < envelope else retorno
+        for i in range(p, fim):
+            envelope += (alvo - envelope) * coef
+            k = i - inicio_amostra
+            voz = round(narracao[k] * ganho_voz) if 0 <= k < len(narracao) else 0
+            saida.append(round(musica[i] * envelope) + voz)
+    return saida
+
+
 def mixar_audio(estilo: str, duracao: float, volume_trilha: int = 100,
-                narracao: array | None = None, volume_voz: int = 100) -> bytes | None:
+                narracao: array | None = None, volume_voz: int = 100,
+                inicio_voz: float = 0, reducao_musica: int = 0) -> bytes | None:
+    opcoes = opcoes_narracao({"inicio_voz": inicio_voz, "reducao_musica": reducao_musica}, duracao)
+    inicio_amostra = round(opcoes["inicio_voz"] * TAXA)
     ganho = validar_volume(volume_voz) / 100
     validar_volume(volume_trilha)
     if narracao is None:
         return None if estilo == "sem" else trilha_em_memoria(estilo, duracao, volume_trilha)
     n = round(TAXA * duracao)
-    if len(narracao) > n:
+    if inicio_amostra + len(narracao) > n:
         raise ValueError("A narração deve caber na duração do vídeo.")
     musica = _ler_pcm(trilha_em_memoria(estilo, duracao, volume_trilha), duracao) if estilo != "sem" else array("h", [0]) * n
-    mistura = array("i", (musica[i] + (round(narracao[i] * ganho) if i < len(narracao) else 0) for i in range(n)))
+    mistura = misturar_pcm(musica, narracao, inicio_amostra, ganho, reducao_musica)
     pico = max((abs(v) for v in mistura), default=0)
     escala = min(1, 32767 / pico) if pico else 1
     pcm = array("h", (round(v * escala) for v in mistura))

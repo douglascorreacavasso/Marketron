@@ -245,8 +245,12 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
               <input type="file" id="narracao-video" accept=".wav,audio/wav">
               <label for="volume-voz-video">Volume da voz: <output id="valor-volume-voz">100%</output></label>
               <input type="range" name="volume_voz" id="volume-voz-video" min="0" max="100" step="1" value="100">
+              <label for="inicio-voz-video">Início da voz (segundos)</label>
+              <input type="number" name="inicio_voz" id="inicio-voz-video" min="0" max="6.3" step="0.1" value="0">
+              <label for="reducao-musica-video">Redução da música durante a voz: <output id="valor-reducao-musica">60%</output></label>
+              <input type="range" name="reducao_musica" id="reducao-musica-video" min="0" max="80" step="1" value="60">
               <button type="button" class="botao pequeno" id="limpar-narracao-video">Remover narração</button>
-              <p class="sub">WAV PCM 16 bits, 44,1 kHz, mono ou estéreo, até 6 MiB e duração igual ou menor que o vídeo. Use áudio próprio ou autorizado. A narração começa no início do vídeo.</p>
+              <p class="sub">WAV PCM 16 bits, 44,1 kHz, mono ou estéreo, até 6 MiB. A voz deve caber após o início escolhido. A redução automática atua nos trechos com sinal de voz audível; 0% desativa. Use áudio próprio ou autorizado.</p>
             </div>
             <div class="campo" style="grid-column:1/-1"><label>Onde vai publicar</label><select name="canais" id="select-canais" multiple size="4"></select></div>
             <div style="grid-column:1/-1;display:flex;gap:10px">
