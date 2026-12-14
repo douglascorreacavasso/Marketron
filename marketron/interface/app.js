@@ -639,6 +639,35 @@ document.getElementById("carrossel-avancar").addEventListener("click", () => {
   document.getElementById("carrossel-produtos").scrollBy({ left: 420, behavior: "smooth" });
 });
 
+function briefingAnuncio(formulario) {
+  return {
+    estilo_anuncio: formulario.get("estilo_anuncio") || "neon",
+    composicao: formulario.get("composicao") || "equilibrada",
+    slogan: formulario.get("slogan") || "",
+    cta: formulario.get("cta") || "",
+    exibir_preco: formulario.get("exibir_preco") === "on",
+  };
+}
+
+document.getElementById("botao-previa-anuncio").addEventListener("click", async () => {
+  const form = document.getElementById("form-anuncio");
+  const formulario = new FormData(form);
+  const formato = form.querySelector("#lista-formatos input:checked")?.value;
+  if (!formulario.get("produto_id") || !formato) return aviso("Escolha um produto e formato.", "erro");
+  const botao = document.getElementById("botao-previa-anuncio");
+  botao.disabled = true;
+  try {
+    const resultado = await api("/api/estudio/previa", {
+      method: "POST",
+      body: JSON.stringify({produto_id: formulario.get("produto_id"), formato, ...briefingAnuncio(formulario)}),
+    });
+    if (resultado.erro) throw new Error(resultado.erro);
+    if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(resultado.imagem || "")) throw new Error("Prévia inválida.");
+    modal("Prévia — sem salvar", `<p class="sub">${texto(resultado.formato)} · ${numero(resultado.largura)} × ${numero(resultado.altura)} · primeira variante</p><img src="${resultado.imagem}" alt="Prévia da propaganda" style="display:block;max-width:100%;max-height:65vh;margin:auto;object-fit:contain"><p class="sub">Nenhuma peça foi cadastrada ou enviada. Feche para ajustar ou gerar.</p>`, "900px");
+  } catch (erro) { aviso(erro.message, "erro"); }
+  finally { botao.disabled = false; }
+});
+
 document.getElementById("form-anuncio").addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const formulario = new FormData(evento.target);
@@ -658,9 +687,8 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
         com_imagem: formulario.get("com_imagem") === "on",
         com_video: formulario.get("com_video") === "on",
         trilha: formulario.get("trilha") || "sem",
-        estilo_anuncio: formulario.get("estilo_anuncio") || "neon",
         variantes: Number(formulario.get("variantes") || 1),
-        exibir_preco: formulario.get("exibir_preco") === "on",
+        ...briefingAnuncio(formulario),
       }),
     });
     if (resultado.erro) { alvo.innerHTML = vazio(resultado.erro); return aviso(resultado.erro, "erro"); }

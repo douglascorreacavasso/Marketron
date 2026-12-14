@@ -684,6 +684,33 @@ class Aplicacao:
                     "SELECT a.*, c.titulo FROM aprovacoes a LEFT JOIN conteudos c ON c.id = a.conteudo_id "
                     "ORDER BY a.id DESC LIMIT 12")}
 
+    def previa_anuncio(self, dados: dict) -> dict:
+        """Renderiza em memória, sem inserir rascunhos ou criar fila."""
+        from ..motores.m05_designer import aplicar_briefing, montar_anuncio
+        produto_id = _numero(dados.get("produto_id"))
+        produto = db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,))
+        if not produto:
+            return {"erro": "Escolha um produto existente."}
+        formato = dados.get("formato") or "feed"
+        if not isinstance(formato, str) or formato not in config.FORMATOS_ANUNCIO:
+            return {"erro": "Formato inválido."}
+        variante = _numero(dados.get("variante", 0))
+        if variante not in (0, 1, 2):
+            return {"erro": "Variante inválida."}
+        produto["fotos_lista"] = _lista(produto.get("fotos"))
+        try:
+            produto = aplicar_briefing(produto, dados)
+        except ValueError as erro:
+            return {"erro": str(erro)}
+        imagem = montar_anuncio(produto, formato, int(produto["id"] or 1) * 13 + 7, variante)
+        dimensoes = imagem.size
+        imagem.thumbnail((768, 960))
+        with io.BytesIO() as buffer:
+            imagem.convert("RGB").save(buffer, "JPEG", quality=88)
+            codificado = base64.b64encode(buffer.getvalue()).decode("ascii")
+        return {"ok": True, "imagem": "data:image/jpeg;base64," + codificado,
+                "largura": dimensoes[0], "altura": dimensoes[1], "formato": formato}
+
     def estudio(self, dados: dict) -> dict:
         """Monta o anúncio do produto: texto, imagem em cada formato e vídeo."""
         produto_id = _numero(dados.get("produto_id")) or None
@@ -693,10 +720,11 @@ class Aplicacao:
         trilha = dados.get("trilha") or "sem"
         if trilha != "sem" and trilha not in ESTILOS:
             return {"erro": "Escolha uma trilha disponível."}
-        from ..motores.m05_designer import ESTILOS_ANUNCIO
-        estilo_anuncio = dados.get("estilo_anuncio") or "neon"
-        if not isinstance(estilo_anuncio, str) or estilo_anuncio not in ESTILOS_ANUNCIO:
-            return {"erro": "Escolha um estilo de anúncio disponível."}
+        from ..motores.m05_designer import aplicar_briefing
+        try:
+            briefing = aplicar_briefing(db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) or {}, dados)
+        except ValueError as erro:
+            return {"erro": str(erro)}
         variantes = _numero(dados.get("variantes", 1))
         if variantes not in (1, 2, 3):
             return {"erro": "Escolha de 1 a 3 variantes."}
@@ -705,8 +733,8 @@ class Aplicacao:
         canais = _lista(dados.get("canais")) or None
         contexto = {"produto_id": produto_id, "formatos": formatos,
                     "tipos": ["post"], "canais": canais, "quantidade": 1,
-                    "trilha": trilha, "estilo_anuncio": estilo_anuncio,
-                    "variantes": variantes, "exibir_preco": dados.get("exibir_preco", True) is not False}
+                    "trilha": trilha, "variantes": variantes,
+                    **{k: briefing[k] for k in ("estilo_anuncio", "composicao", "exibir_preco", "slogan", "cta")}}
         resultados = {}
         redator = obter("M04")
         designer = obter("M05")
@@ -883,6 +911,7 @@ class Aplicacao:
             ("GET", r"/api/loja/captura$", lambda m: self.estado_captura()),
             ("GET", r"/api/aprendizado$", lambda m: self.aprendizado()),
             ("POST", r"/api/estudio$", lambda m: self.estudio(dados)),
+            ("POST", r"/api/estudio/previa$", lambda m: self.previa_anuncio(dados)),
             ("GET", r"/api/motores$", lambda m: self.listar_motores()),
             ("POST", r"/api/motores/(?P<id>M\d\d)/executar$",
              lambda m: self.executar_motor(m["id"], dados)),

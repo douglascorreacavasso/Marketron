@@ -34,6 +34,26 @@ ESTILOS_ANUNCIO = {
                 "texto": "#FFF7E6", "destaque": "#EACB85", "botao": "#685025"},
 }
 CHAMADAS = ["Saiba mais", "Veja os detalhes", "Conheça o produto"]
+COMPOSICOES = ("equilibrada", "foto", "texto")
+
+
+def aplicar_briefing(produto: dict, contexto: dict) -> dict:
+    """Cópia de trabalho; nunca modifica a ficha comercial nem a base VA."""
+    novo = dict(produto)
+    estilo = contexto.get("estilo_anuncio") or "neon"
+    composicao = contexto.get("composicao") or "equilibrada"
+    if not isinstance(estilo, str) or estilo not in ESTILOS_ANUNCIO:
+        raise ValueError("Estilo de anúncio inválido.")
+    if not isinstance(composicao, str) or composicao not in COMPOSICOES:
+        raise ValueError("Composição de anúncio inválida.")
+    novo.update(estilo_anuncio=estilo, composicao=composicao,
+                exibir_preco=contexto.get("exibir_preco", True) is not False)
+    for campo, limite in (("slogan", 100), ("cta", 60)):
+        valor = contexto.get(campo, novo.get(campo) or "")
+        if not isinstance(valor, str) or len(valor) > limite:
+            raise ValueError(f"{campo}: máximo de {limite} caracteres.")
+        novo[campo] = " ".join(valor.split())
+    return novo
 
 
 def _fonte(tamanho: int, negrito: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -91,11 +111,11 @@ def _recortar_preencher(imagem: Image.Image, tamanho: tuple[int, int]) -> Image.
 
 def _caber(imagem: Image.Image, tamanho: tuple[int, int]) -> Image.Image:
     """Encaixa a foto inteira dentro do espaço, sem cortar o produto."""
-    copia = imagem.copy()
+    copia = imagem.convert("RGBA")
     copia.thumbnail(tamanho, Image.LANCZOS)
     fundo = Image.new("RGBA", tamanho, (0, 0, 0, 0))
-    fundo.paste(copia, ((tamanho[0] - copia.width) // 2, (tamanho[1] - copia.height) // 2),
-                copia if copia.mode == "RGBA" else None)
+    # Copia o alfa sem aplicá-lo duas vezes.
+    fundo.paste(copia, ((tamanho[0] - copia.width) // 2, (tamanho[1] - copia.height) // 2))
     return fundo
 
 
@@ -241,11 +261,14 @@ def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0)
     topo = int(altura * .12) if formato == "story" else margem
     chao = int(altura * .83) if formato == "story" else altura - margem
     horizontal = largura / altura > 1.3
-    if horizontal:
-        painel = (margem, topo, int(largura * .49), chao)
-        area_foto = (int(largura * .53), topo, largura - margem, chao)
+    composicao = produto.get("composicao", "equilibrada")
+    proporcao_foto = {"foto": .58, "texto": .38}.get(composicao, .50)
+    if horizontal and foto is not None:
+        corte = int(largura * (1 - proporcao_foto))
+        painel = (margem, topo, corte - margem // 3, chao)
+        area_foto = (corte + margem // 3, topo, largura - margem, chao)
     elif foto is not None:
-        corte = topo + int((chao - topo) * .50)
+        corte = topo + int((chao - topo) * proporcao_foto)
         area_foto = (margem, topo, largura - margem, corte - margem // 3)
         painel = (margem, corte, largura - margem, chao)
     else:
@@ -268,14 +291,16 @@ def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0)
     exibir_preco = produto.get("exibir_preco", True)
     chamada = CHAMADAS[variante % len(CHAMADAS)]
     # Não sugerir oferta quando não há desconto válido.
-    if preco > 0 and antigo > preco:
+    if preco > 0 and antigo > preco and exibir_preco:
         chamada = "Confira a oferta"
+    chamada = produto.get("cta") or chamada
     marca = str(produto.get("marca") or "").strip()
     if marca.lower() in ("genérico", "generico", "sem marca", "semmarca", "n/a"):
         marca = ""
-    if marca:
-        _bloco(desenho, (x, y, r, y + int(area * .16)), marca, int(unidade * .034),
-               cores["destaque"], 1)
+    cabecalho = " · ".join(t for t in (marca, produto.get("slogan") or "") if t)
+    if cabecalho:
+        _bloco(desenho, (x, y, r, y + int(area * .16)), cabecalho, int(unidade * .034),
+               cores["destaque"], 2)
     _bloco(desenho, (x, y + int(area * .19), r, y + int(area * .48)),
            str(produto.get("nome") or "Produto"), int(unidade * .052), cores["texto"], 2)
     if exibir_preco:
@@ -319,11 +344,8 @@ class Designer(Motor):
         from ..core.servidor import _lista
 
         produto["fotos_lista"] = _lista(produto.get("fotos"))
-        estilo = contexto.get("estilo_anuncio") or "neon"
-        if estilo not in ESTILOS_ANUNCIO:
-            raise ValueError("Estilo de anúncio inválido.")
-        produto["estilo_anuncio"] = estilo
-        produto["exibir_preco"] = contexto.get("exibir_preco", True) is not False
+        produto = aplicar_briefing(produto, contexto)
+        estilo = produto["estilo_anuncio"]
         quantidade = max(1, min(3, int(contexto.get("variantes") or 1)))
         formatos = [chave for chave in (contexto.get("formatos") or ["feed", "story"])
                     if chave in config.FORMATOS_ANUNCIO]

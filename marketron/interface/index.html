@@ -188,6 +188,9 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
             <div class="campo"><label for="estilo-anuncio">Estilo visual</label><select name="estilo_anuncio" id="estilo-anuncio"><option value="neon">Tecnológico neon</option><option value="clean">Comercial claro</option><option value="premium">Premium escuro / dourado</option></select></div>
             <div class="campo"><label for="variantes-anuncio">Variações por formato</label><select name="variantes" id="variantes-anuncio"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
             <div class="campo" style="grid-column:1/-1"><label class="linha-check"><input name="exibir_preco" type="checkbox" checked> Mostrar preço nas peças visuais</label><p class="sub">O carrossel gera três cartões, usando as fotos disponíveis em sequência. A legenda textual pode conter preço.</p></div>
+            <div class="campo"><label for="composicao-anuncio">Composição</label><select name="composicao" id="composicao-anuncio"><option value="equilibrada">Equilibrada</option><option value="foto">Destaque para a foto</option><option value="texto">Destaque para o texto</option></select></div>
+            <div class="campo"><label for="slogan-anuncio">Slogan (opcional)</label><input name="slogan" id="slogan-anuncio" maxlength="100" placeholder="Frase de campanha"></div>
+            <div class="campo" style="grid-column:1/-1"><label for="cta-anuncio">Chamada para ação (opcional)</label><input name="cta" id="cta-anuncio" maxlength="60" placeholder="Ex.: Conheça a coleção"><p class="sub">Confira as alegações antes de aprovar. Estes campos valem para a peça, sem mudar o cadastro do VA.</p></div>
             <div class="campo" style="grid-column:1/-1"><label>Peças</label>
               <label class="linha-check"><input type="checkbox" name="com_imagem" checked> Imagem em cada formato</label>
               <label class="linha-check"><input type="checkbox" name="com_video"> Vídeo vertical (FFmpeg)</label>
@@ -201,6 +204,7 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
             </div>
             <div class="campo" style="grid-column:1/-1"><label>Onde vai publicar</label><select name="canais" id="select-canais" multiple size="4"></select></div>
             <div style="grid-column:1/-1;display:flex;gap:10px">
+              <button class="botao ciano" type="button" id="botao-previa-anuncio">Prévia sem salvar</button>
               <button class="botao primario" type="submit">Gerar anúncio</button>
               <button class="botao" type="button" id="botao-vitrine">Gerar página do produto</button>
             </div>
