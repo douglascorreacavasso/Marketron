@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 
 from . import db
+from .. import config
+from contextlib import closing
 
 CANAIS_PADRAO = ["Instagram", "Facebook", "TikTok", "Kwai", "YouTube", "Shopee",
                  "Mercado Livre", "Pinterest", "Telegram", "E-mail", "Site próprio"]
@@ -32,32 +34,70 @@ def _tabela() -> None:
 
 def registrar(conteudo_id: int, decisao: str, nota: str = "",
               canais: list[str] | None = None) -> dict:
+    """Registra a decisão e a fila em uma transação; repetição não duplica envios."""
+    if decisao not in ("ok", "ajuste"):
+        return {"erro": "Decisão inválida."}
+    if canais is None:
+        canais = []
+    if not isinstance(canais, list) or any(
+        not isinstance(c, str) or c not in config.CANAIS for c in canais
+    ):
+        return {"erro": "Selecione somente canais suportados."}
+    canais = list(dict.fromkeys(canais))
+    if not isinstance(nota, str):
+        return {"erro": "A nota deve ser texto."}
     _tabela()
-    conteudo = db.um("SELECT * FROM conteudos WHERE id = ?", (conteudo_id,))
-    if conteudo is None:
-        return {"erro": "Conteúdo não encontrado."}
-    canais = canais or []
-    db.inserir(
-        "INSERT INTO aprovacoes (conteudo_id, decisao, nota, canais, formato, criado_em) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
-        (conteudo_id, decisao, nota, json.dumps(canais, ensure_ascii=False),
-         conteudo.get("formato") or conteudo.get("tipo") or "", db.agora()),
-    )
-
-    if decisao == "ok":
-        db.atualizar("UPDATE conteudos SET status = 'aprovado' WHERE id = ?", (conteudo_id,))
-        for canal in canais:
-            db.inserir(
-                "INSERT INTO publicacoes (conteudo_id, canal, status, criado_em) "
-                "VALUES (?, ?, 'na_fila', ?)",
-                (conteudo_id, canal, db.agora()),
+    criadas = canceladas = 0
+    with closing(db.conectar()) as conexao, conexao:
+        conexao.execute("BEGIN IMMEDIATE")
+        conteudo = conexao.execute("SELECT * FROM conteudos WHERE id = ?", (conteudo_id,)).fetchone()
+        if conteudo is None:
+            return {"erro": "Conteúdo não encontrado."}
+        anterior = conexao.execute(
+            "SELECT decisao, nota, canais FROM aprovacoes WHERE conteudo_id=? ORDER BY id DESC LIMIT 1",
+            (conteudo_id,),
+        ).fetchone()
+        canais_json = json.dumps(canais, ensure_ascii=False)
+        repetida = anterior is not None and (
+            anterior["decisao"], anterior["nota"], anterior["canais"]
+        ) == (decisao, nota, canais_json)
+        if not repetida:
+            conexao.execute(
+                "INSERT INTO aprovacoes (conteudo_id, decisao, nota, canais, formato, criado_em) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (conteudo_id, decisao, nota, canais_json,
+                 conteudo["formato"] or conteudo["tipo"] or "", db.agora()),
             )
-        resumo = f"Peça aprovada para {len(canais)} canal(is)."
-    else:
-        db.atualizar("UPDATE conteudos SET status = 'ajuste' WHERE id = ?", (conteudo_id,))
-        resumo = "Ajuste registrado; a próxima geração já usa esse histórico."
-    db.registrar_evento("info", "aprovação", resumo)
-    return {"ok": True, "resumo": resumo, "preferencias": preferencias()}
+        if decisao == "ok":
+            if conteudo["status"] not in ("agendado", "publicado"):
+                conexao.execute("UPDATE conteudos SET status='aprovado' WHERE id=?", (conteudo_id,))
+            for canal in canais:
+                cursor = conexao.execute(
+                    "INSERT INTO publicacoes (conteudo_id, canal, status, criado_em) "
+                    "SELECT ?, ?, 'na_fila', ? WHERE NOT EXISTS (SELECT 1 FROM publicacoes "
+                    "WHERE conteudo_id=? AND canal=? AND status NOT IN ('cancelado','falhou'))",
+                    (conteudo_id, canal, db.agora(), conteudo_id, canal),
+                )
+                criadas += cursor.rowcount
+            resumo = f"Peça aprovada. {criadas} nova(s) tarefa(s); repetidas não foram incluídas."
+        else:
+            conexao.execute("UPDATE conteudos SET status='ajuste' WHERE id=?", (conteudo_id,))
+            cursor = conexao.execute(
+                "UPDATE publicacoes SET status='cancelado', resultado=? WHERE conteudo_id=? "
+                "AND status IN ('na_fila','pronto')",
+                ("Peça devolvida para ajuste; não publicar pacote anterior.", conteudo_id),
+            )
+            canceladas = cursor.rowcount
+            conexao.execute(
+                "UPDATE agenda SET status='cancelado' WHERE conteudo_id=? "
+                "AND status IN ('planejado','revisar')", (conteudo_id,),
+            )
+            resumo = (f"Ajuste registrado; {canceladas} tarefa(s) local(is) cancelada(s). "
+                      "Pacotes já exportados precisam ser descartados; publicações externas não são revertidas.")
+    if not repetida or criadas or canceladas:
+        db.registrar_evento("info", "aprovação", resumo)
+    return {"ok": True, "resumo": resumo, "criadas": criadas, "canceladas": canceladas,
+            "preferencias": preferencias()}
 
 
 def preferencias() -> dict:

@@ -44,7 +44,8 @@ class Publicador(Motor):
         fila = db.consultar(
             "SELECT p.*, c.titulo, c.corpo, c.arquivo, c.tipo FROM publicacoes p "
             "JOIN conteudos c ON c.id = p.conteudo_id "
-            "WHERE p.status IN ('na_fila', 'pronto') ORDER BY datetime(p.agendado_para) LIMIT 20"
+            "WHERE p.status IN ('na_fila', 'pronto') AND c.status IN ('aprovado', 'agendado') "
+            "ORDER BY datetime(p.agendado_para) LIMIT 20"
         )
         if not fila:
             return {"resumo": "Nenhuma publicação na fila."}
@@ -63,13 +64,20 @@ class Publicador(Motor):
                 manifest = self._manifesto(publicacao, pasta)
             except (OSError, ValueError) as erro:
                 falhas.append({"id": publicacao["id"], "erro": str(erro)})
-                db.atualizar("UPDATE publicacoes SET status = 'na_fila', resultado = ? WHERE id = ?",
+                db.atualizar("UPDATE publicacoes SET status = 'na_fila', resultado = ? WHERE id = ? "
+                             "AND status IN ('na_fila','pronto')",
                              (f"Pacote incompleto: {erro}", publicacao["id"]))
                 continue
-            db.atualizar(
-                "UPDATE publicacoes SET status = 'pronto', resultado = ? WHERE id = ?",
+            confirmadas = db.atualizar(
+                "UPDATE publicacoes SET status = 'pronto', resultado = ? WHERE id = ? "
+                "AND status IN ('na_fila','pronto') AND EXISTS (SELECT 1 FROM conteudos "
+                "WHERE id=publicacoes.conteudo_id AND status IN ('aprovado','agendado'))",
                 (f"Pacote em {pasta}", publicacao["id"]),
             )
+            if not confirmadas:
+                manifest.unlink(missing_ok=True)
+                falhas.append({"id": publicacao["id"], "erro": "Aprovação retirada durante a preparação."})
+                continue
             pacotes.append({
                 "id": publicacao["id"],
                 "canal": publicacao["canal"],

@@ -351,8 +351,7 @@ class Aplicacao:
         return {"conteudo": conteudo} if conteudo else {"erro": "Conteúdo não encontrado."}
 
     def aprovar_conteudo(self, identificador: int) -> dict:
-        db.atualizar("UPDATE conteudos SET status = 'aprovado' WHERE id = ?", (identificador,))
-        return {"ok": True}
+        return modulo_aprovacao.registrar(identificador, "ok")
 
     def coletar_anuncio(self, dados: dict) -> dict:
         texto = dados.get("url") or dados.get("codigo") or ""
@@ -670,11 +669,13 @@ class Aplicacao:
 
     def decidir_conteudo(self, identificador: int, dados: dict) -> dict:
         decisao = str(dados.get("decisao", "")).lower()
+        if decisao not in ("ok", "gostei", "aprovado", "ajuste"):
+            return {"erro": "Decisão inválida."}
         return modulo_aprovacao.registrar(
             identificador,
             "ok" if decisao in ("ok", "gostei", "aprovado") else "ajuste",
             dados.get("nota") or "",
-            [str(canal) for canal in (dados.get("canais") or [])],
+            dados.get("canais"),
         )
 
     def aprendizado(self) -> dict:
