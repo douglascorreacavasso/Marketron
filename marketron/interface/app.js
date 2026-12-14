@@ -757,6 +757,47 @@ document.getElementById("botao-previa-anuncio").addEventListener("click", () => 
   mostrar();
 });
 
+function cenasVideo(formulario) {
+  return [1, 2, 3].map(i => ({
+    duracao: Number(formulario.get("duracao_cena_" + i)),
+    cta: String(formulario.get("cta_cena_" + i) || "").trim(),
+  }));
+}
+function roteiroVideoValido(cenas, total) {
+  return cenas.length === 3 && cenas.every(c => Number.isFinite(c.duracao) &&
+    c.duracao >= 1 && c.duracao <= 28 && Math.abs(c.duracao * 10 - Math.round(c.duracao * 10)) < 1e-6 &&
+    c.cta.length <= 60) &&
+    cenas.reduce((s,c) => s + Math.round(c.duracao * 10), 0) === Math.round(total * 10);
+}
+function atualizarLinhaTempoVideo() {
+  const form = new FormData(document.getElementById("form-anuncio"));
+  const cenas = cenasVideo(form), total = Number(form.get("duracao_video"));
+  const soma = cenas.reduce((s,c) => s + (Number.isFinite(c.duracao) ? c.duracao : 0), 0);
+  const valido = roteiroVideoValido(cenas, total);
+  const status = document.getElementById("total-roteiro-video");
+  status.textContent = "Total: " + soma.toFixed(1).replace(".", ",") + " / " + total.toFixed(1).replace(".", ",") + " s" +
+    (valido ? " — válido" : " — ajuste os tempos");
+  status.classList.toggle("roteiro-invalido", !valido);
+  const linha = document.getElementById("linha-tempo-video");
+  linha.replaceChildren();
+  for (const [i,cena] of cenas.entries()) {
+    const bloco = document.createElement("span");
+    bloco.style.flexGrow = String(Math.max(0, Math.min(28, cena.duracao || 0)));
+    bloco.textContent = "C" + (i + 1);
+    linha.appendChild(bloco);
+  }
+}
+function equilibrarRoteiroVideo() {
+  const total = Number(document.getElementById("duracao-video").value);
+  const tempos = total === 6.4 ? [2,2,2.4] : [total/3,total/3,total/3];
+  tempos.forEach((t,i) => { document.getElementById("duracao-cena-" + (i+1)).value = t; });
+  atualizarLinhaTempoVideo();
+}
+document.getElementById("duracao-video").addEventListener("change", equilibrarRoteiroVideo);
+document.getElementById("equilibrar-roteiro-video").addEventListener("click", equilibrarRoteiroVideo);
+[1,2,3].forEach(i => document.getElementById("duracao-cena-" + i).addEventListener("input", atualizarLinhaTempoVideo));
+atualizarLinhaTempoVideo();
+
 document.getElementById("form-anuncio").addEventListener("submit", async (evento) => {
   evento.preventDefault();
   if (estudioOcupado) return;
@@ -765,6 +806,11 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
   const canais = [...document.getElementById("select-canais").selectedOptions].map(o => o.value);
   if (!formulario.get("produto_id")) return aviso("Escolha o produto.", "erro");
   if (!formatos.length) return aviso("Escolha pelo menos um formato.", "erro");
+  const cenas = cenasVideo(formulario);
+  if (formulario.get("com_video") === "on" && !roteiroVideoValido(cenas, Number(formulario.get("duracao_video")))) {
+    document.getElementById("editor-roteiro-video").open = true;
+    return aviso("Ajuste a duração das três cenas para coincidir com o total.", "erro");
+  }
   const alvo = document.getElementById("resultado-anuncio");
   alvo.innerHTML = `<div class="vazio">Montando as peças…</div>`;
   bloquearEstudio(true);
@@ -781,6 +827,7 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
         formato_video: formulario.get("formato_video") || "story",
         duracao_video: Number(formulario.get("duracao_video") || 6.4),
         movimento_video: formulario.get("movimento_video") || "estatico",
+        cenas_video: cenas,
         variantes: Number(formulario.get("variantes") || 1),
         ...briefingAnuncio(formulario),
       }),

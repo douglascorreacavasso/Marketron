@@ -215,7 +215,17 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
               <select id="duracao-video" name="duracao_video"><option value="6.4">6,4 segundos</option><option value="9">9 segundos</option><option value="15">15 segundos</option><option value="30">30 segundos</option></select>
               <label for="movimento-video">Movimento</label>
               <select id="movimento-video" name="movimento_video"><option value="estatico">Cartões estáticos</option><option value="zoom">Zoom suave (2,5%)</option><option value="fade">Entrada e saída suaves</option></select>
-              <p class="sub">Três cenas com duração distribuída automaticamente. Sem FFmpeg, são exibidos os quadros do storyboard.</p>
+              <p class="sub">Três cenas editáveis. Sem FFmpeg, são exibidos os quadros do storyboard.</p>
+              <details id="editor-roteiro-video" class="editor-roteiro-video">
+                <summary>Editar roteiro e duração de cada cena</summary>
+                <p class="sub">A soma precisa ser igual à duração total. A chamada individual é opcional.</p>
+                <div id="linha-tempo-video" class="linha-tempo-video" aria-hidden="true"></div>
+                <div class="cena-video"><b>Cena 1 — Produto</b><label for="duracao-cena-1">Segundos</label><input type="number" id="duracao-cena-1" name="duracao_cena_1" min="1" max="28" step="0.1" value="2"><label for="cta-cena-1">Chamada</label><input id="cta-cena-1" name="cta_cena_1" maxlength="60" placeholder="Herdar chamada da campanha"></div>
+                <div class="cena-video"><b>Cena 2 — Detalhes</b><label for="duracao-cena-2">Segundos</label><input type="number" id="duracao-cena-2" name="duracao_cena_2" min="1" max="28" step="0.1" value="2"><label for="cta-cena-2">Chamada</label><input id="cta-cena-2" name="cta_cena_2" maxlength="60" placeholder="Herdar chamada da campanha"></div>
+                <div class="cena-video"><b>Cena 3 — Encerramento</b><label for="duracao-cena-3">Segundos</label><input type="number" id="duracao-cena-3" name="duracao_cena_3" min="1" max="28" step="0.1" value="2.4"><label for="cta-cena-3">Chamada</label><input id="cta-cena-3" name="cta_cena_3" maxlength="60" placeholder="Herdar chamada da campanha"></div>
+                <p id="total-roteiro-video" role="status" aria-live="polite" class="sub"></p>
+                <button type="button" id="equilibrar-roteiro-video" class="botao pequeno">Redistribuir duração</button>
+              </details>
               <label for="estilo-trilha">Trilha sonora do vídeo (opcional, local)</label>
               <select name="trilha" id="estilo-trilha">
                 <option value="sem">Sem áudio</option>

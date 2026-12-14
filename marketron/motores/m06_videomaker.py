@@ -6,6 +6,8 @@ um MP4 pronto; sem ele, ficam os quadros e o roteiro para montar à mão.
 """
 from __future__ import annotations
 
+import json
+import math
 import shutil
 import subprocess
 import uuid
@@ -33,12 +35,42 @@ def opcoes_video(contexto: dict) -> dict:
         raise ValueError("Duração de vídeo inválida.")
     if not isinstance(movimento, str) or movimento not in MOVIMENTOS_VIDEO:
         raise ValueError("Movimento de vídeo inválido.")
-    return {"formato_video": formato, "duracao_video": float(duracao),
-            "movimento_video": movimento}
+    opcoes = {"formato_video": formato, "duracao_video": float(duracao),
+              "movimento_video": movimento}
+    if "cenas_video" in contexto:
+        opcoes["cenas_video"] = roteiro_video(float(duracao), contexto["cenas_video"])
+    return opcoes
 
 
 def duracoes_cenas(duracao: float) -> tuple[float, float, float]:
     return (2., 2., 2.4) if duracao == 6.4 else (duracao / 3,) * 3
+
+
+def roteiro_video(duracao: float, cenas=None) -> list[dict]:
+    """Três cenas em décimos de segundo, com CTA opcional e total validado."""
+    if cenas is None:
+        cenas = [{"duracao": segundos, "cta": ""} for segundos in duracoes_cenas(duracao)]
+    if not isinstance(cenas, list) or len(cenas) != 3:
+        raise ValueError("O roteiro deve conter exatamente três cenas.")
+    roteiro = []
+    total = 0
+    for indice, cena in enumerate(cenas, 1):
+        if not isinstance(cena, dict):
+            raise ValueError(f"Cena {indice} inválida.")
+        segundos = cena.get("duracao")
+        if (type(segundos) not in (int, float) or not math.isfinite(segundos)
+                or not 1 <= segundos <= 28
+                or abs(segundos * 10 - round(segundos * 10)) > 1e-6):
+            raise ValueError(f"Cena {indice}: duração de 1 a 28 s, em passos de 0,1 s.")
+        cta = cena.get("cta", "")
+        if not isinstance(cta, str) or len(cta) > 60:
+            raise ValueError(f"Cena {indice}: chamada de até 60 caracteres.")
+        decimos = round(segundos * 10)
+        total += decimos
+        roteiro.append({"duracao": decimos / 10, "cta": " ".join(cta.split())})
+    if total != round(duracao * 10):
+        raise ValueError("A soma das cenas deve coincidir com a duração total do vídeo.")
+    return roteiro
 
 
 def filtro_video(largura: int, altura: int, duracao: float, movimento: str) -> str:
@@ -82,7 +114,8 @@ class Videomaker(Motor):
         orientacao = FORMATOS_VIDEO[formato]
         dimensoes = config.FORMATOS_ANUNCIO[formato]
         largura, altura = dimensoes["largura"], dimensoes["altura"]
-        duracoes = duracoes_cenas(duracao)
+        cenas = opcoes.get("cenas_video") or roteiro_video(duracao)
+        duracoes = [cena["duracao"] for cena in cenas]
         estilo = contexto.get("trilha") or "sem"
         if estilo != "sem" and estilo not in ESTILOS:
             raise ValueError("Escolha uma trilha disponível.")
@@ -108,11 +141,27 @@ class Videomaker(Motor):
             ("A chamada", "Cartão com chamada para conhecer o produto."),
         ]
         quadros = []
-        for indice in range(3):
-            imagem = montar_anuncio(produto, formato, semente, indice)
+        metadados = []
+        inicio_decimos = 0
+        for indice, cena in enumerate(cenas):
+            # O briefing comercial permanece intacto; a chamada vale apenas para esta cena.
+            dados_cena = dict(produto)
+            if cena["cta"]:
+                dados_cena["cta"] = cena["cta"]
+            imagem = montar_anuncio(dados_cena, formato, semente, indice)
             arquivo = pasta / f"video_quadro_{indice + 1:02d}.jpg"
             imagem.save(arquivo, "JPEG", quality=92, optimize=True)
             quadros.append(arquivo)
+            metadados.append({"cena": roteiro[indice][0], "instrucao": roteiro[indice][1],
+                              "inicio": inicio_decimos / 10, "duracao": cena["duracao"],
+                              "cta": dados_cena.get("cta") or "",
+                              "arquivo": arquivo.name})
+            inicio_decimos += round(cena["duracao"] * 10)
+        arquivo_roteiro = pasta / "roteiro.json"
+        arquivo_roteiro.write_text(json.dumps({
+            "versao": 1, "formato": formato, "duracao": duracao,
+            "movimento": movimento, "cenas": metadados,
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
 
         trilha = criar_trilha(pasta / "trilha.wav", estilo, duracao=duracao) if estilo != "sem" else None
         ffmpeg = _achar_ffmpeg()
@@ -174,10 +223,10 @@ class Videomaker(Motor):
                 "pecas": ([{"arquivo": video, "formato": formato, "nome_formato": f"Vídeo {orientacao}",
                             "largura": largura, "altura": altura, "duracao": duracao,
                             "conteudo_id": conteudo_id}] if video else
-                          [{"arquivo": str(q), "formato": formato, "nome_formato": f"Storyboard — cena {i + 1}",
+                          [{"arquivo": str(q), "formato": formato, "nome_formato": f"Storyboard — cena {i + 1} ({duracoes[i]:g} s)",
                             "largura": largura, "altura": altura} for i, q in enumerate(quadros)])
                          + ([{"arquivo": str(trilha), "formato": "audio", "nome_formato": "Trilha instrumental"}] if trilha else []),
                 "quadros": [str(quadro) for quadro in quadros],
-                "roteiro": [{"cena": cena, "instrucao": texto, "duracao": duracoes[i]}
-                            for i, (cena, texto) in enumerate(roteiro)],
+                "roteiro": metadados,
+                "arquivo_roteiro": str(arquivo_roteiro),
                 "pasta": str(pasta)}

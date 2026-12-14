@@ -391,3 +391,15 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 
 /* Vídeos de anúncio: preservar enquadramento, inclusive na orientação horizontal. */
 .peca video { object-fit:contain; max-height:70vh; }
+
+/* Roteiro de três cenas: timeline proporcional, responsiva e sem arraste. */
+.editor-roteiro-video { border:1px solid var(--borda); border-radius:12px; padding:12px; margin:10px 0; }
+.editor-roteiro-video summary { cursor:pointer; font-weight:600; }
+.linha-tempo-video { display:flex; gap:4px; min-height:30px; margin:12px 0; }
+.linha-tempo-video span { flex-basis:0; min-width:24px; display:grid; place-items:center; border-radius:6px; background:var(--azul); color:white; }
+.linha-tempo-video span:nth-child(2) { background:#6357c8; }
+.linha-tempo-video span:nth-child(3) { background:#227d80; }
+.cena-video { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:6px 10px; align-items:center; border-bottom:1px solid var(--borda); padding:10px 0; }
+.cena-video b { grid-column:1/-1; }
+.cena-video input { min-width:0; width:100%; }
+.roteiro-invalido { color:#ff9b8a !important; }
