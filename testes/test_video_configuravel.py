@@ -91,3 +91,16 @@ class TesteVideoConfiguravel(unittest.TestCase):
         self.assertEqual(opcoes_video({"transicao_video": "escurecer"})["transicao_video"], "escurecer")
         with self.assertRaises(ValueError):
             opcoes_video({"transicao_video": "arbitraria"})
+
+    def test_cores_e_duracoes_transicao(self):
+        for nome, cor in (("escurecer", "black"), ("clarear", "white")):
+            for tempo in (0.2, 0.4, 0.6):
+                with self.subTest(nome=nome, tempo=tempo):
+                    filtro = filtro_transicoes([2, 2, 2.4], nome, tempo)
+                    self.assertEqual(filtro.count("color=" + cor), 4)
+                    self.assertIn(f"st={2 - tempo/2:.3f}:d={tempo/2:g}", filtro)
+                    self.assertEqual(opcoes_video({"transicao_video": nome,
+                        "duracao_transicao": tempo})["duracao_transicao"], tempo)
+        for tempo in (0, 1, True, "0.4"):
+            with self.assertRaises(ValueError):
+                opcoes_video({"duracao_transicao": tempo})

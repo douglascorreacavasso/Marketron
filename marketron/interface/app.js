@@ -981,11 +981,12 @@ function efeitoPreviaVideo(movimento, tempo, duracao) {
     opacidade: movimento === "fade" ? Math.max(0, Math.min(1, t / .35, (duracao - t) / .35)) : 1,
   };
 }
-function opacidadeTransicaoVideo(quadros, tempo, transicao) {
-  if (transicao !== "escurecer") return 1;
+function opacidadeTransicaoVideo(quadros, tempo, transicao, duracao = .4) {
+  if (!["escurecer", "clarear"].includes(transicao)) return 1;
+  const meia = [.2,.4,.6].includes(duracao) ? duracao / 2 : .2;
   let opacidade = 1;
   for (let i = 1; i < quadros.length; i++) {
-    opacidade = Math.min(opacidade, Math.abs(tempo - quadros[i].inicio) / .2);
+    opacidade = Math.min(opacidade, Math.abs(tempo - quadros[i].inicio) / meia);
   }
   return Math.max(0, opacidade);
 }
@@ -1035,7 +1036,9 @@ function abrirPlayerRoteiro(resultado) {
     }
     const efeito = efeitoPreviaVideo(resultado.movimento, tempo, duracao);
     img.style.transform = "scale(" + efeito.escala + ")";
-    img.style.opacity = String(efeito.opacidade * opacidadeTransicaoVideo(quadros, tempo, resultado.transicao));
+    const opacidade = opacidadeTransicaoVideo(quadros, tempo, resultado.transicao, resultado.duracao_transicao);
+    img.parentElement.style.backgroundColor = resultado.transicao === "clarear" && opacidade < 1 ? "#ffffff" : "#000000";
+    img.style.opacity = String(efeito.opacidade * opacidade);
     barra.value = String(tempo);
     legenda.textContent = tempo.toFixed(1) + " / " + duracao.toFixed(1) + " s · Cena " + (indice+1);
   }
@@ -1075,7 +1078,8 @@ document.getElementById("previa-roteiro-video").addEventListener("click", async 
     const resultado = await api("/api/estudio/previa-video", {method:"POST", body:JSON.stringify({
       produto_id:form.get("produto_id"), formato_video:form.get("formato_video"),
       duracao_video:duracao, movimento_video:form.get("movimento_video"),
-      transicao_video:form.get("transicao_video") || "corte", cenas_video:cenas,
+      transicao_video:form.get("transicao_video") || "corte",
+      duracao_transicao:Number(form.get("duracao_transicao") || .4), cenas_video:cenas,
       ...briefingAnuncio(form)
     })});
     if (resultado.erro) throw new Error(resultado.erro);
@@ -1118,6 +1122,7 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
         duracao_video: Number(formulario.get("duracao_video") || 6.4),
         movimento_video: formulario.get("movimento_video") || "estatico",
         transicao_video: formulario.get("transicao_video") || "corte",
+        duracao_transicao: Number(formulario.get("duracao_transicao") || .4),
         cenas_video: cenas,
         variantes: Number(formulario.get("variantes") || 1),
         ...briefingAnuncio(formulario),

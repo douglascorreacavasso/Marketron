@@ -216,8 +216,10 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
               <label for="movimento-video">Movimento</label>
               <select id="movimento-video" name="movimento_video"><option value="estatico">Cartões estáticos</option><option value="zoom">Zoom suave (2,5%)</option><option value="fade">Entrada e saída suaves</option></select>
               <label for="transicao-video">Transição entre cenas</label>
-              <select id="transicao-video" name="transicao_video"><option value="corte">Corte direto</option><option value="escurecer">Escurecimento suave (0,4 s)</option></select>
-              <p class="sub">A transição ocupa 0,2 s no fim e 0,2 s no início das cenas vizinhas, sem aumentar ou reduzir o vídeo. De duas a seis cenas editáveis. Sem FFmpeg, são exibidos os quadros do storyboard.</p>
+              <select id="transicao-video" name="transicao_video"><option value="corte">Corte direto</option><option value="escurecer">Escurecimento suave</option><option value="clarear">Clareamento suave</option></select>
+              <label for="duracao-transicao">Duração da transição</label>
+              <select id="duracao-transicao" name="duracao_transicao"><option value="0.2">Rápida — 0,2 s</option><option value="0.4" selected>Normal — 0,4 s</option><option value="0.6">Suave — 0,6 s</option></select>
+              <p class="sub">No clareamento e escurecimento, metade da transição ocorre em cada cena vizinha, sem aumentar ou reduzir o vídeo. O corte direto ignora esta duração. De duas a seis cenas editáveis. Sem FFmpeg, são exibidos os quadros do storyboard.</p>
               <details id="editor-roteiro-video" class="editor-roteiro-video">
                 <summary>Editar roteiro e duração de cada cena</summary>
                 <p class="sub">A soma precisa ser igual à duração total. A chamada individual é opcional.</p>
