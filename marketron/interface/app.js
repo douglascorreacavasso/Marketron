@@ -1081,7 +1081,7 @@ async function acompanharPagina(inicio) {
       <span class="etiqueta">lendo</span></div>`;
   }
   aviso(inicio.resumo || "Lendo os links dos produtos…");
-  for (let tentativa = 0; tentativa < 120; tentativa++) {
+  for (let tentativa = 0; tentativa < 900; tentativa++) {
     await new Promise(espera => setTimeout(espera, 1000));
     let estado;
     try { estado = await api("/api/catalogo/pagina"); } catch (erro) { continue; }

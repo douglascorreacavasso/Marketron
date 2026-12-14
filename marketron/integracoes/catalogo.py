@@ -418,7 +418,7 @@ def importar_pagina(texto: str, coletar_dados: bool = False) -> dict:
 
 def coletar_pagina(links: list[str], nomes: list[str] | None = None,
                    precos: list[float] | None = None, progresso=None,
-                   limite: int = 80) -> dict:
+                   limite: int = 200) -> dict:
     """Abre cada link de produto sem abrir janela e cria o produto com os dados reais."""
     nomes = nomes or []
     precos = precos or []
