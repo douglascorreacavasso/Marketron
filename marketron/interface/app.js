@@ -981,6 +981,14 @@ function efeitoPreviaVideo(movimento, tempo, duracao) {
     opacidade: movimento === "fade" ? Math.max(0, Math.min(1, t / .35, (duracao - t) / .35)) : 1,
   };
 }
+function opacidadeTransicaoVideo(quadros, tempo, transicao) {
+  if (transicao !== "escurecer") return 1;
+  let opacidade = 1;
+  for (let i = 1; i < quadros.length; i++) {
+    opacidade = Math.min(opacidade, Math.abs(tempo - quadros[i].inicio) / .2);
+  }
+  return Math.max(0, opacidade);
+}
 function quadrosPreviaValidos(quadros, duracao) {
   if (!Array.isArray(quadros) || quadros.length < 2 || quadros.length > 6 || ![6.4,9,15,30].includes(duracao)) return false;
   let inicio = 0;
@@ -1027,7 +1035,7 @@ function abrirPlayerRoteiro(resultado) {
     }
     const efeito = efeitoPreviaVideo(resultado.movimento, tempo, duracao);
     img.style.transform = "scale(" + efeito.escala + ")";
-    img.style.opacity = String(efeito.opacidade);
+    img.style.opacity = String(efeito.opacidade * opacidadeTransicaoVideo(quadros, tempo, resultado.transicao));
     barra.value = String(tempo);
     legenda.textContent = tempo.toFixed(1) + " / " + duracao.toFixed(1) + " s · Cena " + (indice+1);
   }
@@ -1066,7 +1074,8 @@ document.getElementById("previa-roteiro-video").addEventListener("click", async 
   try {
     const resultado = await api("/api/estudio/previa-video", {method:"POST", body:JSON.stringify({
       produto_id:form.get("produto_id"), formato_video:form.get("formato_video"),
-      duracao_video:duracao, movimento_video:form.get("movimento_video"), cenas_video:cenas,
+      duracao_video:duracao, movimento_video:form.get("movimento_video"),
+      transicao_video:form.get("transicao_video") || "corte", cenas_video:cenas,
       ...briefingAnuncio(form)
     })});
     if (resultado.erro) throw new Error(resultado.erro);
@@ -1108,6 +1117,7 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
         formato_video: formulario.get("formato_video") || "story",
         duracao_video: Number(formulario.get("duracao_video") || 6.4),
         movimento_video: formulario.get("movimento_video") || "estatico",
+        transicao_video: formulario.get("transicao_video") || "corte",
         cenas_video: cenas,
         variantes: Number(formulario.get("variantes") || 1),
         ...briefingAnuncio(formulario),

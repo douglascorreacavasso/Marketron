@@ -1,6 +1,6 @@
 """Opções e geração de vídeo: regressão local sem distribuição."""
 import unittest
-from marketron.motores.m06_videomaker import opcoes_video, duracoes_cenas, filtro_video, roteiro_video, preparar_cena
+from marketron.motores.m06_videomaker import opcoes_video, duracoes_cenas, filtro_video, roteiro_video, preparar_cena, filtro_transicoes
 
 
 class TesteVideoConfiguravel(unittest.TestCase):
@@ -81,3 +81,13 @@ class TesteVideoConfiguravel(unittest.TestCase):
             preparar_cena({"fotos_lista": ["2/a.jpg"]}, {"foto": "3/a.jpg"})
         with self.assertRaises(ValueError):
             roteiro_video(6.4, [{"duracao": 3, "foto": []}, {"duracao": 3.4}])
+
+    def test_transicao_preserva_cortes_e_limites(self):
+        self.assertEqual(filtro_transicoes([2, 2, 2.4], "corte"), "")
+        filtro = filtro_transicoes([2, 2, 2.4], "escurecer")
+        self.assertEqual(filtro.count("fade=t="), 4)
+        self.assertIn("between(t,1.800,2.000)", filtro)
+        self.assertIn("between(t,4.000,4.200)", filtro)
+        self.assertEqual(opcoes_video({"transicao_video": "escurecer"})["transicao_video"], "escurecer")
+        with self.assertRaises(ValueError):
+            opcoes_video({"transicao_video": "arbitraria"})

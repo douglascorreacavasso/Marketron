@@ -23,6 +23,8 @@ from .audio_local import ESTILOS, criar_trilha
 FORMATOS_VIDEO = {"story": "vertical", "horizontal": "horizontal"}
 DURACOES_VIDEO = (6.4, 9, 15, 30)
 MOVIMENTOS_VIDEO = ("estatico", "zoom", "fade")
+TRANSICOES_VIDEO = ("corte", "escurecer")
+MEIA_TRANSICAO = 0.2
 MIN_CENAS = 2
 MAX_CENAS = 6
 
@@ -39,6 +41,11 @@ def opcoes_video(contexto: dict) -> dict:
         raise ValueError("Movimento de vídeo inválido.")
     opcoes = {"formato_video": formato, "duracao_video": float(duracao),
               "movimento_video": movimento}
+    transicao = contexto.get("transicao_video", "corte")
+    if not isinstance(transicao, str) or transicao not in TRANSICOES_VIDEO:
+        raise ValueError("Transição de vídeo inválida.")
+    if "transicao_video" in contexto:
+        opcoes["transicao_video"] = transicao
     if "cenas_video" in contexto:
         opcoes["cenas_video"] = roteiro_video(float(duracao), contexto["cenas_video"])
     return opcoes
@@ -104,6 +111,24 @@ def filtro_video(largura: int, altura: int, duracao: float, movimento: str) -> s
     return filtro + ",format=yuv420p"
 
 
+def filtro_transicoes(duracoes: list[float], transicao: str) -> str:
+    """Escurece 0,2 s antes/depois de cada corte, sem sobrepor cenas."""
+    if transicao not in TRANSICOES_VIDEO:
+        raise ValueError("Transição de vídeo inválida.")
+    if transicao == "corte":
+        return ""
+    filtros = []
+    limite = 0.0
+    for segundos in duracoes[:-1]:
+        limite += segundos
+        antes, depois = limite - MEIA_TRANSICAO, limite + MEIA_TRANSICAO
+        filtros.append(f"fade=t=out:st={antes:.3f}:d=0.2:"
+                       f"enable='between(t,{antes:.3f},{limite:.3f})'")
+        filtros.append(f"fade=t=in:st={limite:.3f}:d=0.2:"
+                       f"enable='between(t,{limite:.3f},{depois:.3f})'")
+    return "," + ",".join(filtros) if filtros else ""
+
+
 def _achar_ffmpeg() -> str | None:
     caminho = shutil.which("ffmpeg")
     if caminho:
@@ -130,6 +155,7 @@ class Videomaker(Motor):
         formato = opcoes["formato_video"]
         duracao = opcoes["duracao_video"]
         movimento = opcoes["movimento_video"]
+        transicao = opcoes.get("transicao_video", "corte")
         orientacao = FORMATOS_VIDEO[formato]
         dimensoes = config.FORMATOS_ANUNCIO[formato]
         largura, altura = dimensoes["largura"], dimensoes["altura"]
@@ -175,7 +201,7 @@ class Videomaker(Motor):
         arquivo_roteiro = pasta / "roteiro.json"
         arquivo_roteiro.write_text(json.dumps({
             "versao": 1, "formato": formato, "duracao": duracao,
-            "movimento": movimento, "cenas": metadados,
+            "movimento": movimento, "transicao": transicao, "cenas": metadados,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
 
         trilha = criar_trilha(pasta / "trilha.wav", estilo, duracao=duracao) if estilo != "sem" else None
@@ -196,7 +222,8 @@ class Videomaker(Motor):
             if trilha:
                 comando += ["-i", str(trilha), "-map", "0:v:0", "-map", "1:a:0",
                             "-c:a", "aac", "-b:a", "128k", "-af", "apad", "-shortest"]
-            comando += ["-vf", filtro_video(largura, altura, duracao, movimento),
+            filtro = filtro_video(largura, altura, duracao, movimento) + filtro_transicoes(duracoes, transicao)
+            comando += ["-vf", filtro,
                         "-t", str(duracao), "-r", "30", "-c:v", "libx264",
                         "-preset", "veryfast", "-movflags", "+faststart", str(parcial)]
             try:

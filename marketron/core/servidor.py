@@ -758,6 +758,7 @@ class Aplicacao:
             return {"erro": str(erro)}
         return {"ok": True, "quadros": quadros, "duracao": duracao,
                 "formato": formato, "movimento": opcoes["movimento_video"],
+                "transicao": opcoes.get("transicao_video", "corte"),
                 "audio": False}
 
     def estudio(self, dados: dict) -> dict:
