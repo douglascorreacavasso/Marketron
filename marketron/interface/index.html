@@ -208,7 +208,14 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
             </div>
             <div class="campo" style="grid-column:1/-1"><label>Peças</label>
               <label class="linha-check"><input type="checkbox" name="com_imagem" checked> Imagem em cada formato</label>
-              <label class="linha-check"><input type="checkbox" name="com_video"> Vídeo vertical (FFmpeg)</label>
+              <label class="linha-check"><input type="checkbox" name="com_video"> Vídeo publicitário (FFmpeg)</label>
+              <label for="formato-video">Orientação do vídeo</label>
+              <select id="formato-video" name="formato_video"><option value="story">Vertical — 1080 × 1920</option><option value="horizontal">Horizontal — 1920 × 1080</option></select>
+              <label for="duracao-video">Duração total</label>
+              <select id="duracao-video" name="duracao_video"><option value="6.4">6,4 segundos</option><option value="9">9 segundos</option><option value="15">15 segundos</option><option value="30">30 segundos</option></select>
+              <label for="movimento-video">Movimento</label>
+              <select id="movimento-video" name="movimento_video"><option value="estatico">Cartões estáticos</option><option value="zoom">Zoom suave (2,5%)</option><option value="fade">Entrada e saída suaves</option></select>
+              <p class="sub">Três cenas com duração distribuída automaticamente. Sem FFmpeg, são exibidos os quadros do storyboard.</p>
               <label for="estilo-trilha">Trilha sonora do vídeo (opcional, local)</label>
               <select name="trilha" id="estilo-trilha">
                 <option value="sem">Sem áudio</option>

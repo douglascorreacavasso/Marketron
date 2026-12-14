@@ -420,7 +420,7 @@ function galeria(resultados) {
     const audio = arquivo.endsWith(".wav");
     if (!url) return "";
     return `<figure class="peca">
-      ${video ? `<video src="${url}" controls preload="metadata"></video>`
+      ${video ? `<video src="${url}" controls preload="metadata" style="aspect-ratio:${peca.formato === "horizontal" ? "16 / 9" : "9 / 16"}"></video>`
               : audio ? `<audio src="${url}" controls preload="none" style="width:100%"></audio>`
               : `<img src="${url}" alt="${texto(peca.nome_formato || peca.formato || "peça")}">`}
       <figcaption>${texto(peca.nome_formato || peca.formato || "")}${peca.largura ? ` · ${peca.largura}×${peca.altura}` : ""}${peca.variante ? ` · Variante ${texto(peca.variante)}` : ""}</figcaption>
@@ -778,6 +778,9 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
         com_imagem: formulario.get("com_imagem") === "on",
         com_video: formulario.get("com_video") === "on",
         trilha: formulario.get("trilha") || "sem",
+        formato_video: formulario.get("formato_video") || "story",
+        duracao_video: Number(formulario.get("duracao_video") || 6.4),
+        movimento_video: formulario.get("movimento_video") || "estatico",
         variantes: Number(formulario.get("variantes") || 1),
         ...briefingAnuncio(formulario),
       }),

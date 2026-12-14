@@ -732,7 +732,9 @@ class Aplicacao:
         if trilha != "sem" and trilha not in ESTILOS:
             return {"erro": "Escolha uma trilha disponível."}
         from ..motores.m05_designer import aplicar_briefing
+        from ..motores.m06_videomaker import opcoes_video
         try:
+            video_opcoes = opcoes_video(dados) if dados.get("com_video") else {}
             briefing = aplicar_briefing(db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) or {}, dados)
         except ValueError as erro:
             return {"erro": str(erro)}
@@ -744,7 +746,7 @@ class Aplicacao:
         canais = _lista(dados.get("canais")) or None
         contexto = {"produto_id": produto_id, "formatos": formatos,
                     "tipos": ["post"], "canais": canais, "quantidade": 1,
-                    "trilha": trilha, "variantes": variantes,
+                    "trilha": trilha, "variantes": variantes, **video_opcoes,
                     **{k: briefing[k] for k in ("estilo_anuncio", "composicao", "exibir_preco", "slogan", "cta", "paleta_anuncio")}}
         resultados = {}
         redator = obter("M04")

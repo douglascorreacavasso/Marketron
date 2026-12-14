@@ -18,6 +18,40 @@ from .base import Motor
 from .m05_designer import aplicar_briefing, montar_anuncio
 from .audio_local import ESTILOS, criar_trilha
 
+FORMATOS_VIDEO = {"story": "vertical", "horizontal": "horizontal"}
+DURACOES_VIDEO = (6.4, 9, 15, 30)
+MOVIMENTOS_VIDEO = ("estatico", "zoom", "fade")
+
+
+def opcoes_video(contexto: dict) -> dict:
+    formato = contexto.get("formato_video", "story")
+    duracao = contexto.get("duracao_video", 6.4)
+    movimento = contexto.get("movimento_video", "estatico")
+    if not isinstance(formato, str) or formato not in FORMATOS_VIDEO:
+        raise ValueError("Formato de vídeo inválido.")
+    if type(duracao) not in (int, float) or duracao not in DURACOES_VIDEO:
+        raise ValueError("Duração de vídeo inválida.")
+    if not isinstance(movimento, str) or movimento not in MOVIMENTOS_VIDEO:
+        raise ValueError("Movimento de vídeo inválido.")
+    return {"formato_video": formato, "duracao_video": float(duracao),
+            "movimento_video": movimento}
+
+
+def duracoes_cenas(duracao: float) -> tuple[float, float, float]:
+    return (2., 2., 2.4) if duracao == 6.4 else (duracao / 3,) * 3
+
+
+def filtro_video(largura: int, altura: int, duracao: float, movimento: str) -> str:
+    if movimento == "zoom":
+        # Oscilação central de 0 a 2,5%; mantém as margens de composição.
+        return (f"fps=30,zoompan=z='1+0.025*(1-cos(2*PI*on/90))/2':"
+                f"x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s={largura}x{altura}:fps=30,"
+                "format=yuv420p")
+    filtro = f"scale={largura}:{altura},fps=30"
+    if movimento == "fade":
+        filtro += f",fade=t=in:st=0:d=0.35,fade=t=out:st={duracao - .35:.3f}:d=0.35"
+    return filtro + ",format=yuv420p"
+
 
 def _achar_ffmpeg() -> str | None:
     caminho = shutil.which("ffmpeg")
@@ -26,7 +60,6 @@ def _achar_ffmpeg() -> str | None:
     for candidato in [
         r"C:\ffmpeg\bin\ffmpeg.exe",
         r"C:\Program Files\ffmpeg\bin\ffmpeg.exe",
-        r"C:\Users\Douglas\ffmpeg\bin\ffmpeg.exe",
         r"C:\ProgramData\chocolatey\bin\ffmpeg.exe",
     ]:
         if Path(candidato).exists():
@@ -37,11 +70,19 @@ def _achar_ffmpeg() -> str | None:
 class Videomaker(Motor):
     identificador = "M06"
     nome = "Videomaker"
-    responsabilidade = "Monta o anúncio em vídeo vertical com os cartões e o FFmpeg."
+    responsabilidade = "Monta vídeos verticais ou horizontais com duração e movimento configuráveis."
     categoria = "conteudo"
 
     def executar(self, contexto: dict | None = None) -> dict:
         contexto = contexto or {}
+        opcoes = opcoes_video(contexto)
+        formato = opcoes["formato_video"]
+        duracao = opcoes["duracao_video"]
+        movimento = opcoes["movimento_video"]
+        orientacao = FORMATOS_VIDEO[formato]
+        dimensoes = config.FORMATOS_ANUNCIO[formato]
+        largura, altura = dimensoes["largura"], dimensoes["altura"]
+        duracoes = duracoes_cenas(duracao)
         estilo = contexto.get("trilha") or "sem"
         if estilo != "sem" and estilo not in ESTILOS:
             raise ValueError("Escolha uma trilha disponível.")
@@ -68,12 +109,12 @@ class Videomaker(Motor):
         ]
         quadros = []
         for indice in range(3):
-            imagem = montar_anuncio(produto, "story", semente, indice)
+            imagem = montar_anuncio(produto, formato, semente, indice)
             arquivo = pasta / f"video_quadro_{indice + 1:02d}.jpg"
             imagem.save(arquivo, "JPEG", quality=92, optimize=True)
             quadros.append(arquivo)
 
-        trilha = criar_trilha(pasta / "trilha.wav", estilo) if estilo != "sem" else None
+        trilha = criar_trilha(pasta / "trilha.wav", estilo, duracao=duracao) if estilo != "sem" else None
         ffmpeg = _achar_ffmpeg()
         video: str | None = None
         erro_render = "FFmpeg não encontrado."
@@ -82,17 +123,18 @@ class Videomaker(Motor):
             linhas = []
             for indice, quadro in enumerate(quadros):
                 linhas.append(f"file '{quadro.name}'")
-                linhas.append("duration 2" if indice < len(quadros) - 1 else "duration 2.4")
+                linhas.append(f"duration {duracoes[indice]:.6f}")
             linhas.append(f"file '{quadros[-1].name}'")
             lista.write_text("\n".join(linhas), encoding="utf-8")
-            destino = pasta / "anuncio_vertical.mp4"
+            destino = pasta / f"anuncio_{orientacao}.mp4"
             parcial = pasta / "anuncio_parcial.mp4"
             comando = [ffmpeg, "-y", "-f", "concat", "-safe", "1", "-i", str(lista)]
             if trilha:
                 comando += ["-i", str(trilha), "-map", "0:v:0", "-map", "1:a:0",
                             "-c:a", "aac", "-b:a", "128k", "-af", "apad", "-shortest"]
-            comando += ["-vf", "scale=1080:1920,format=yuv420p", "-r", "30",
-                        "-c:v", "libx264", "-movflags", "+faststart", str(parcial)]
+            comando += ["-vf", filtro_video(largura, altura, duracao, movimento),
+                        "-t", str(duracao), "-r", "30", "-c:v", "libx264",
+                        "-preset", "veryfast", "-movflags", "+faststart", str(parcial)]
             try:
                 resultado = subprocess.run(comando, capture_output=True, timeout=180, check=False)
                 if resultado.returncode == 0 and parcial.is_file() and parcial.stat().st_size > 0:
@@ -107,14 +149,19 @@ class Videomaker(Motor):
                 parcial.unlink(missing_ok=True)
 
         if video:
-            db.inserir(
-                "INSERT INTO conteudos (produto_id, tipo, formato, titulo, corpo, canal, arquivo,"
-                " status, criado_em) VALUES (?, 'video', 'story', ?, ?, 'TikTok', ?, 'rascunho', ?)",
-                (produto["id"], f"Vídeo — {produto['nome']}",
-                 "Sequência de 3 cartões com o produto, a oferta e a chamada.",
-                 video, db.agora()),
+            canais = contexto.get("canais") or []
+            if isinstance(canais, str):
+                canais = [canais]
+            canal = next((c for c in canais if c in config.CANAIS),
+                         "YouTube" if formato == "horizontal" else "TikTok")
+            conteudo_id = db.inserir(
+                "INSERT INTO conteudos (campanha_id, produto_id, tipo, formato, titulo, corpo, canal, arquivo,"
+                " status, criado_em) VALUES (?, ?, 'video', ?, ?, ?, ?, ?, 'rascunho', ?)",
+                (contexto.get("campanha_id"), produto["id"], formato, f"Vídeo {orientacao} — {produto['nome']}",
+                 "Sequência de três cartões com dados do produto e chamada.",
+                 canal, video, db.agora()),
             )
-        resumo = (f"Vídeo vertical de {produto['nome']} montado com FFmpeg." if video
+        resumo = (f"Vídeo {orientacao} de {produto['nome']} montado com FFmpeg." if video
                   else f"{len(quadros)} quadros do vídeo de {produto['nome']} prontos; "
                        f"MP4 não produzido: {erro_render}")
         return {"resumo": resumo,
@@ -123,8 +170,14 @@ class Videomaker(Motor):
                 "trilha": str(trilha) if trilha else None,
                 "estilo_trilha": estilo,
                 "audio_no_video": bool(video and trilha),
-                "pecas": ([{"arquivo": video, "formato": "story", "nome_formato": "Vídeo vertical"}] if video else [])
+                "opcoes_video": opcoes,
+                "pecas": ([{"arquivo": video, "formato": formato, "nome_formato": f"Vídeo {orientacao}",
+                            "largura": largura, "altura": altura, "duracao": duracao,
+                            "conteudo_id": conteudo_id}] if video else
+                          [{"arquivo": str(q), "formato": formato, "nome_formato": f"Storyboard — cena {i + 1}",
+                            "largura": largura, "altura": altura} for i, q in enumerate(quadros)])
                          + ([{"arquivo": str(trilha), "formato": "audio", "nome_formato": "Trilha instrumental"}] if trilha else []),
                 "quadros": [str(quadro) for quadro in quadros],
-                "roteiro": [{"cena": cena, "instrucao": texto} for cena, texto in roteiro],
+                "roteiro": [{"cena": cena, "instrucao": texto, "duracao": duracoes[i]}
+                            for i, (cena, texto) in enumerate(roteiro)],
                 "pasta": str(pasta)}

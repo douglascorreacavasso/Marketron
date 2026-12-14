@@ -388,3 +388,6 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 .cores-anuncio input[type=color] { width:48px; min-height:32px; padding:2px; cursor:pointer; }
 .acoes-modelo-anuncio { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center; }
 .acoes-modelo-anuncio select { flex:1 1 150px; min-width:0; }
+
+/* Vídeos de anúncio: preservar enquadramento, inclusive na orientação horizontal. */
+.peca video { object-fit:contain; max-height:70vh; }
