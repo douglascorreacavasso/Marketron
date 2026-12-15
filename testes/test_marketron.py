@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ))
+sys.path.insert(0, str(RAIZ / "programa"))
 
 _TEMPORARIO = tempfile.mkdtemp(prefix="marketron_teste_")
 os.environ["MARKETRON_DADOS"] = str(Path(_TEMPORARIO) / "dados")
