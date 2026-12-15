@@ -226,8 +226,16 @@ def autoteste_instalador(relatorio: Path) -> int:
             resultado = obter("M05").rodar({"produto_id": produto["id"]})
             if resultado.get("status") != "ok":
                 raise RuntimeError("Designer não executou")
-            if not any(config.DIR_SAIDAS.rglob("*.png")):
+            from PIL import Image
+            pecas = resultado.get("saida", {}).get("pecas", [])
+            if not pecas:
                 raise RuntimeError("Imagem não gerada")
+            for peca in pecas:
+                caminho = Path(peca["arquivo"]).resolve()
+                if not caminho.is_relative_to(config.DIR_SAIDAS.resolve()):
+                    raise RuntimeError("Saída fora da pasta isolada")
+                with Image.open(caminho) as imagem:
+                    imagem.verify()
             relatorio.write_text(json.dumps({"ok": True, "interface": True,
                 "redator": True, "designer": True, "custo_bloqueado": True}), encoding="utf-8")
         finally:
