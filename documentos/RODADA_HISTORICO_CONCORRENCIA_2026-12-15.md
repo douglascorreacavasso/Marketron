@@ -1,0 +1,5 @@
+# Rodada — histórico de concorrência
+
+Base 2ad747481b537db50f9394ca859c1eefb6ed19df. GitHub Actions 49600112589: 131 testes aprovados e autoteste concluído sem falhas.
+
+Nova tabela aditiva de observações por referência, com índice, preserva cadastros existentes. Criação e atualização de referência registram observações em uma transação SQLite. Registros legados são preservados e explicitamente rotulados como não verificados; não entram na variação. A comparação considera as duas últimas observações manuais, sem substituir preço desconhecido por zero nem saltar lacunas. Interface permite consultar e registrar nova observação e retornar à comparação. Histórico mostra até 100 registros mais recentes; banco mantém todos. Variação nominal depende da confirmação humana de condições equivalentes. Não há coleta externa, agendamento de monitoramento ou normalização monetária. Cinco testes Python adicionados, sintaxe JS verificada. Nova suíte pendente de execução no Actions. Sem novas dependências; Windows e interação visual não homologados.

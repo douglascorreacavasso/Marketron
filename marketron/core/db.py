@@ -122,6 +122,16 @@ CREATE TABLE IF NOT EXISTS concorrentes (
     atualizado_em TEXT
 );
 
+CREATE TABLE IF NOT EXISTS concorrentes_observacoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    concorrente_id INTEGER NOT NULL REFERENCES concorrentes(id) ON DELETE CASCADE,
+    preco REAL,
+    notas TEXT,
+    observado_em TEXT,
+    origem TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_concorrentes_observacoes ON concorrentes_observacoes(concorrente_id,id);
+
 CREATE TABLE IF NOT EXISTS campanhas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nome TEXT NOT NULL,

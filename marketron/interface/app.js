@@ -614,6 +614,38 @@ function trocarSecao(nome) {
   if (nome === "integracoes") carregarIntegracoes().catch(erro => aviso(erro.message, "erro"));
 }
 
+async function abrirHistoricoConcorrente(id) {
+  if (!Number.isSafeInteger(id) || id<=0) return aviso("Referência inválida.","erro");
+  try {
+    const r=await api("/api/concorrentes/"+id+"/historico");
+    if(!r.ok) throw new Error(r.erro||"Histórico indisponível.");
+    const moeda = p => Number.isFinite(p) && p>0 ? p.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}) : "Não informado";
+    const variacao = Number.isFinite(r.variacao_pct) ? r.variacao_pct.toFixed(2).replace(".",",")+"%" : "Sem comparação";
+    modal("Histórico — "+r.referencia.nome,`<p>Variação nominal das duas últimas observações manuais: <b>${variacao}</b></p>
+      <p class="sub">${texto(r.aviso)} Até 100 registros mais recentes.</p>
+      <div style="overflow:auto;max-height:340px"><table><thead><tr><th>Data</th><th>Preço</th><th>Origem</th><th>Notas</th></tr></thead>
+      <tbody>${r.observacoes.map(o=>`<tr><td>${texto(o.observado_em||"Sem data")}</td><td>${moeda(o.preco)}</td>
+      <td>${o.origem==="manual"?"Manual":"Legado não verificado"}</td><td>${texto(o.notas||"")}</td></tr>`).join("")}</tbody></table></div>
+      <form id="form-observacao-concorrente"><h4>Nova observação da mesma referência</h4>
+      <label>Preço em R$ (vazio = indisponível)<input name="preco" type="number" min="0.01" max="1000000000000" step="0.01"></label>
+      <label>Notas e condições<textarea name="notas" maxlength="1000"></textarea></label>
+      <button type="submit" class="botao primario">Registrar observação</button>
+      <button type="button" class="botao" id="voltar-comparacao-concorrente">Voltar à comparação</button></form>`,"900px");
+    document.getElementById("voltar-comparacao-concorrente").addEventListener("click",abrirComparacaoConcorrentes);
+    document.getElementById("form-observacao-concorrente").addEventListener("submit",async e=>{
+      e.preventDefault();
+      const f=new FormData(e.currentTarget), b=e.currentTarget.querySelector("button");
+      b.disabled=true;
+      try {
+        const salvo=await api("/api/concorrentes/"+id+"/historico",{method:"POST",body:JSON.stringify({
+          preco_ref:f.get("preco")===""?null:Number(f.get("preco")),notas:f.get("notas")})});
+        if(!salvo.ok)throw new Error(salvo.erro||"Não foi possível registrar.");
+        aviso("Observação registrada.");await abrirHistoricoConcorrente(id);
+      }catch(erro){aviso(erro.message,"erro");b.disabled=false;}
+    });
+  }catch(erro){aviso(erro.message,"erro");}
+}
+
 async function abrirComparacaoConcorrentes() {
   try {
     const [catalogo, refs] = await Promise.all([api("/api/produtos"), api("/api/concorrentes")]);
@@ -624,6 +656,10 @@ async function abrirComparacaoConcorrentes() {
       <div class="lista">${(refs.concorrentes||[]).map(c=>`<label><input type="checkbox" name="referencia" value="${Number(c.id)}"> ${texto(c.nome)} · ${c.preco_ref>0?"R$ "+numero(c.preco_ref):"Preço não informado"} · ${texto(c.notas||"")} · ${texto(c.atualizado_em||"Sem data")}</label>`).join("") || "<p>Nenhuma referência cadastrada.</p>"}</div>
       <p><label><input type="checkbox" name="equivalencia" required> Confirmo unidade, moeda e condições comerciais equivalentes.</label></p>
       <button type="submit" class="botao primario">Comparar selecionados</button></form>
+      <hr><form id="form-historico-concorrente"><h4>Histórico de uma referência</h4>
+      <label>Referência<select name="referencia" required><option value="">Escolha</option>
+      ${(refs.concorrentes||[]).map(c=>`<option value="${Number(c.id)}">${texto(c.nome)}</option>`).join("")}</select></label>
+      <button type="submit" class="botao">Consultar / registrar novo preço</button></form>
       <hr><form id="form-nova-referencia"><h4>Registrar observação manual</h4>
       <label>Produto/concorrente<input name="nome" required maxlength="160"></label>
       <label>Preço observado em R$ (opcional)<input type="number" name="preco" min="0.01" max="1000000000000" step="0.01"></label>
@@ -637,6 +673,10 @@ async function abrirComparacaoConcorrentes() {
       e.currentTarget.querySelector("button").disabled=true;
       await rodarMotor("M02",{produto_id:Number(document.getElementById("produto-comparar").value),
         concorrentes_ids:ids,equivalencia_confirmada:form.get("equivalencia")==="on"});
+    });
+    document.getElementById("form-historico-concorrente").addEventListener("submit", e=>{
+      e.preventDefault();
+      abrirHistoricoConcorrente(Number(new FormData(e.currentTarget).get("referencia")));
     });
     document.getElementById("form-nova-referencia").addEventListener("submit",async e=>{
       e.preventDefault();

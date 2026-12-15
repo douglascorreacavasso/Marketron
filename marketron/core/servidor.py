@@ -846,20 +846,25 @@ class Aplicacao:
         return {"concorrentes": db.consultar("SELECT * FROM concorrentes ORDER BY nome,id")}
 
     def cadastrar_referencia_concorrente(self, dados: dict) -> dict:
-        import math
-        nome = dados.get("nome")
-        notas = dados.get("notas", "")
-        preco = dados.get("preco_ref")
-        if not isinstance(nome, str) or not nome.strip() or len(nome.strip()) > 160:
-            return {"erro": "Informe um nome de referência de até 160 caracteres."}
-        if not isinstance(notas, str) or len(notas) > 1000:
-            return {"erro": "Notas devem ter até 1000 caracteres."}
-        if preco is not None and (type(preco) not in (int,float) or not math.isfinite(preco) or not 0 < preco <= 10**12):
-            return {"erro": "Informe um preço positivo ou deixe vazio."}
-        identificador = db.inserir(
-            "INSERT INTO concorrentes (nome,preco_ref,notas,atualizado_em) VALUES (?,?,?,?)",
-            (nome.strip(),preco,notas.strip(),db.agora()))
-        return {"ok": True, "id": identificador}
+        from . import concorrencia_historico
+        try:
+            return concorrencia_historico.cadastrar(dados)
+        except ValueError as erro:
+            return {"erro": str(erro)}
+
+    def historico_concorrente(self, referencia: int) -> dict:
+        from . import concorrencia_historico
+        try:
+            return concorrencia_historico.historico(referencia)
+        except ValueError as erro:
+            return {"erro": str(erro)}
+
+    def registrar_observacao_concorrente(self, referencia: int, dados: dict) -> dict:
+        from . import concorrencia_historico
+        try:
+            return concorrencia_historico.registrar(referencia, dados)
+        except ValueError as erro:
+            return {"erro": str(erro)}
 
     def listar_motores(self) -> dict:
         estado = {}
@@ -1022,6 +1027,8 @@ class Aplicacao:
             ("POST", r"/api/estudio/previa-video$", lambda m: self.previa_roteiro_video(dados)),
             ("GET", r"/api/concorrentes$", lambda m: self.listar_concorrentes()),
             ("POST", r"/api/concorrentes$", lambda m: self.cadastrar_referencia_concorrente(dados)),
+            ("GET", rf"/api/concorrentes/{ident}/historico$", lambda m: self.historico_concorrente(int(m["id"]))),
+            ("POST", rf"/api/concorrentes/{ident}/historico$", lambda m: self.registrar_observacao_concorrente(int(m["id"]), dados)),
             ("GET", r"/api/motores$", lambda m: self.listar_motores()),
             ("POST", r"/api/motores/(?P<id>M\d\d)/executar$",
              lambda m: self.executar_motor(m["id"], dados)),
