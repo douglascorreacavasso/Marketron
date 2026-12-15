@@ -14,11 +14,12 @@ from marketron.motores.m09_publicador import Publicador
 
 class TesteMarketingLocal(unittest.TestCase):
     def test_estrategia_sem_historico(self):
-        with patch("marketron.motores.m03_estrategia.db") as banco:
-            banco.um.side_effect = [{"nome": "Produto físico"}, None, None, None,
-                                     None, None, None, None]
-            banco.consultar.return_value = []
-            plano = Estrategia().executar({"produto_id": 1, "canais": ["Instagram"]})["plano"]
+        with patch("marketron.motores.m03_estrategia.db") as banco, \
+             patch("marketron.motores.m03_estrategia.metricas_recentes", return_value=[]):
+            banco.um.side_effect = [{"id": 1, "nome": "Produto físico"}] + [None] * 6
+            plano = Estrategia().executar({"produto_id": 1, "canais": ["Instagram"],
+                                           "somente_previa": True})["plano"]
+            banco.conectar.assert_not_called()
             self.assertEqual(len(plano), 6)
             self.assertTrue(all(p["canal"] == "Instagram" and p["ctr_historico_pct"] is None
                                 for p in plano))
