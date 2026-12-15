@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import random
 import sqlite3
+from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -27,7 +28,7 @@ def conectar() -> sqlite3.Connection:
 
 
 def consultar(sql: str, parametros: Iterable[Any] = ()) -> list[dict]:
-    with conectar() as conexao:
+    with closing(conectar()) as conexao, conexao:
         linhas = conexao.execute(sql, tuple(parametros)).fetchall()
     return [dict(linha) for linha in linhas]
 
@@ -38,7 +39,7 @@ def um(sql: str, parametros: Iterable[Any] = ()) -> dict | None:
 
 
 def escalar(sql: str, parametros: Iterable[Any] = (), padrao: Any = 0) -> Any:
-    with conectar() as conexao:
+    with closing(conectar()) as conexao, conexao:
         linha = conexao.execute(sql, tuple(parametros)).fetchone()
     if linha is None or linha[0] is None:
         return padrao
@@ -46,7 +47,7 @@ def escalar(sql: str, parametros: Iterable[Any] = (), padrao: Any = 0) -> Any:
 
 
 def inserir(sql: str, parametros: Iterable[Any] = ()) -> int:
-    with conectar() as conexao:
+    with closing(conectar()) as conexao, conexao:
         cursor = conexao.execute(sql, tuple(parametros))
         identificador = int(cursor.lastrowid or 0)
         conexao.commit()
@@ -54,7 +55,7 @@ def inserir(sql: str, parametros: Iterable[Any] = ()) -> int:
 
 
 def atualizar(sql: str, parametros: Iterable[Any] = ()) -> int:
-    with conectar() as conexao:
+    with closing(conectar()) as conexao, conexao:
         cursor = conexao.execute(sql, tuple(parametros))
         conexao.commit()
         return cursor.rowcount
@@ -318,14 +319,14 @@ EXEMPLOS_V1 = ("Artezão", "Origami", "NexSQL", "CIS")
 
 
 def _colunas(tabela: str) -> set[str]:
-    with conectar() as conexao:
+    with closing(conectar()) as conexao, conexao:
         return {linha["name"] for linha in conexao.execute(f"PRAGMA table_info({tabela})")}
 
 
 def _migrar() -> None:
     """Atualiza um banco da versão 1.0 sem perder o que o Douglas cadastrou."""
     existentes = _colunas("produtos")
-    with conectar() as conexao:
+    with closing(conectar()) as conexao, conexao:
         for nome, tipo in COLUNAS_PRODUTO.items():
             if nome not in existentes:
                 conexao.execute(f"ALTER TABLE produtos ADD COLUMN {nome} {tipo}")
@@ -590,7 +591,7 @@ def _semear_exemplo() -> None:
 
 def inicializar(com_exemplo: bool = True) -> None:
     config.garantir_pastas()
-    with conectar() as conexao:
+    with closing(conectar()) as conexao, conexao:
         conexao.executescript(ESQUEMA)
         conexao.commit()
     _migrar()
