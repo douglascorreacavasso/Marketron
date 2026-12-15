@@ -2,7 +2,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const fonte = fs.readFileSync(path.join(__dirname,"../marketron/interface/app.js"),"utf8");
+const fonte = fs.readFileSync(path.join(__dirname,"../programa/marketron/interface/app.js"),"utf8");
 const codigo = fonte.split("/* BEGIN NARRACAO_PCM */")[1].split("/* END NARRACAO_PCM */")[0];
 const {analisarWavNarracao,limiteInicioNarracao,narracaoCabe,posicaoArrasteVoz} = new Function(codigo+";return {analisarWavNarracao,limiteInicioNarracao,narracaoCabe,posicaoArrasteVoz};")();
 function wav(canais=1,taxa=44100,n=4410,opostos=false) {
