@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
 RAIZ = Path(__file__).resolve().parent.parent
-DESTINO = RAIZ / "identidade_visual"
+DESTINO = RAIZ / "programa" / "identidade_visual"
 FONTE = DESTINO / "fonte"
 
 ICONE = FONTE / "icone_marketron.png"
