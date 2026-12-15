@@ -1,0 +1,5 @@
+# Rodada — orquestração segura dos motores
+
+Base: d41db28ca6b6ea44c552b1d18eddee230b20fbd5. GitHub Actions 49472491329: 120 testes aprovados e autoteste concluído.
+
+M21 valida integralmente o pipeline antes de chamar os motores, rejeita lista vazia, desconhecidos, repetição e autorrecursão. Mantém ordem e estados individuais; para em falha, pausa ou pacotes parciais do M09, preservando resultados anteriores. A base comum permite que o M21 registre status de erro/pausa em vez de sucesso indevido; demais motores mantêm comportamento anterior. Prévia não executa motores filhos, mas registra a execução do próprio M21. Interface revisa a sequência e exige clique para iniciar. M08 e M09 são explicitamente identificados como fila geral; não passam a ser filtrados por campanha nesta rodada. Sem transação global ou rollback de etapas já executadas, sem paralelismo, sem publicação automática. Cinco testes Python acrescentados; sintaxe JS verificada. Nova suíte ainda depende do Actions. Windows e interação visual não homologados. Nenhuma nova dependência.

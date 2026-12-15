@@ -20,6 +20,10 @@ class Motor:
     def executar(self, contexto: dict | None = None) -> dict:
         raise NotImplementedError
 
+    def status_saida(self, saida: dict) -> str:
+        """Motores compostos podem informar conclusão parcial ou interrupção."""
+        return "ok"
+
     def rodar(self, contexto: dict | None = None) -> dict:
         if not Guarda.ativo():
             return {"motor": self.identificador, "status": "pausado",
@@ -28,7 +32,7 @@ class Motor:
         t0 = time.time()
         try:
             saida = self.executar(contexto or {}) or {}
-            status = "ok"
+            status = self.status_saida(saida)
             resumo = saida.get("resumo", "Executado.")
         except Exception as erro:  # noqa: BLE001 - o motor não derruba o programa
             status = "erro"

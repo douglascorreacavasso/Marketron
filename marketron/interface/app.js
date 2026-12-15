@@ -1598,7 +1598,33 @@ document.getElementById("form-va").addEventListener("submit", async (evento) => 
   } catch (erro) { aviso(erro.message, "erro"); }
 });
 
-document.getElementById("botao-pipeline").addEventListener("click", () => rodarMotor("M21"));
+let pipelineOcupado = false;
+document.getElementById("botao-pipeline").addEventListener("click", async () => {
+  if (pipelineOcupado) return;
+  const botao = document.getElementById("botao-pipeline");
+  pipelineOcupado = true; botao.disabled = true;
+  try {
+    const r = await api("/api/motores/M21/executar", {
+      method:"POST", body:JSON.stringify({somente_previa_pipeline:true})
+    });
+    if (r.status !== "ok" || r.saida?.estado_pipeline !== "previa") {
+      throw new Error(r.resumo || "Não foi possível validar o pipeline.");
+    }
+    const plano = r.saida.plano;
+    if (!Array.isArray(plano) || !plano.length) throw new Error("Pipeline vazio.");
+    modal("Revisar sequência de motores", `<p>Confira a ordem antes de executar. A sequência para na primeira falha ou pausa.</p>
+      <div class="lista">${plano.map((e,i)=>`<div class="item-lista"><div><b>${i+1}. ${texto(e.motor)} — ${texto(e.nome)}</b><div class="meta">${texto(e.escopo)}</div></div></div>`).join("")}</div>
+      <p class="sub">Agenda e Publicador podem processar a fila geral de conteúdos aprovados. O Publicador prepara pacotes locais, sem publicar automaticamente.</p>
+      <button type="button" class="botao primario" id="confirmar-pipeline">Executar esta sequência</button>`);
+    document.getElementById("confirmar-pipeline").addEventListener("click", async evento => {
+      if (pipelineOcupado) return;
+      pipelineOcupado = true; botao.disabled = true; evento.currentTarget.disabled = true;
+      try { await rodarMotor("M21",{motores:plano.map(e=>e.motor)}); }
+      finally { pipelineOcupado=false; botao.disabled=false; }
+    }, {once:true});
+  } catch(erro) { aviso(erro.message,"erro"); }
+  finally { pipelineOcupado=false; botao.disabled=false; }
+});
 document.getElementById("botao-atualizar-motores").addEventListener("click", () => carregarMotores());
 document.getElementById("botao-agendar").addEventListener("click", async () => {
   await rodarMotor("M08");
