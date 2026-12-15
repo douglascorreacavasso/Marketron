@@ -13,6 +13,7 @@ import venv
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
+PROGRAMA = RAIZ / 'programa'
 AMBIENTE = RAIZ / ".venv-build"
 
 
@@ -47,13 +48,13 @@ def empacotar(python: Path) -> Path:
         str(python), "-m", "PyInstaller",
         "--noconfirm", "--clean", "--onefile", "--windowed",
         "--name", "Marketron",
-        "--icon", str(RAIZ / "identidade_visual" / "marketron.ico"),
-        "--add-data", f"{RAIZ / 'marketron' / 'interface'}{separador}marketron/interface",
-        "--add-data", f"{RAIZ / 'biblioteca'}{separador}biblioteca",
-        "--add-data", f"{RAIZ / 'identidade_visual'}{separador}identidade_visual",
+        "--icon", str(PROGRAMA / "identidade_visual" / "marketron.ico"),
+        "--add-data", f"{PROGRAMA / 'marketron' / 'interface'}{separador}marketron/interface",
+        "--add-data", f"{PROGRAMA / 'biblioteca'}{separador}biblioteca",
+        "--add-data", f"{PROGRAMA / 'identidade_visual'}{separador}identidade_visual",
         "--hidden-import", "clr",
         "--collect-all", "webview",
-        str(RAIZ / "run_marketron.py"),
+        str(PROGRAMA / "run_marketron.py"),
     ]
     subprocess.run(comando, cwd=RAIZ, check=True)
     gerado = RAIZ / "dist" / "Marketron.exe"
@@ -68,12 +69,7 @@ def principal() -> int:
     python = garantir_ambiente()
     instalar(python)
     gerado = empacotar(python)
-    if os.name == "nt":
-        destino = RAIZ / "Marketron.exe"
-        shutil.copy2(gerado, destino)
-        print(f"\nPronto: {destino}")
-    else:
-        print(f"\nPronto: {gerado}")
+    print(f"\nExecutável de build (não instalador): {gerado}")
     return 0
 
 
