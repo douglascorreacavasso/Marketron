@@ -43,6 +43,7 @@ class TesteRadar(unittest.TestCase):
         with patch("marketron.motores.m01_radar.db") as banco, \
              patch("marketron.motores.m01_radar.date") as data:
             data.today.return_value=HOJE
+            data.fromisoformat.side_effect=date.fromisoformat
             banco.consultar.side_effect=[[dict(x,canal="Instagram") for x in serie([100]*7,[120]*7)],[]]
             r=Radar().executar({"produto_id":3,"campanha_id":4,"somente_previa":True})
             self.assertNotIn("arquivo",r)
