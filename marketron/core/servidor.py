@@ -728,6 +728,7 @@ class Aplicacao:
         from ..motores.m06_videomaker import opcoes_video, roteiro_video, preparar_cena
         from ..motores.audio_local import ESTILOS, validar_volume
         from ..motores.audio_mix import preparar_narracao, mixar_audio, opcoes_narracao, ler_musica_importada
+        from ..motores.audio_audit import auditar_audio
         estilo_trilha = dados.get("trilha") or "sem"
         if not isinstance(estilo_trilha, str) or (estilo_trilha not in ("sem", "importada") and estilo_trilha not in ESTILOS):
             return {"erro": "Escolha uma trilha disponível."}
@@ -765,6 +766,7 @@ class Aplicacao:
             musica = ler_musica_importada(dados.get("musica_wav"), estilo_trilha, dados.get("inicio_musica", 0))
             wav = mixar_audio(estilo_trilha, duracao, opcoes.get("volume_trilha", 100),
                               narracao, volume_voz, musica_importada=musica, **voz_opcoes)
+            auditoria_audio = auditar_audio(wav)
             trilha = "data:audio/wav;base64," + base64.b64encode(wav).decode("ascii") if wav is not None else None
         except (ValueError, OSError) as erro:
             return {"erro": str(erro)}
@@ -773,6 +775,7 @@ class Aplicacao:
                 "transicao": opcoes.get("transicao_video", "corte"),
                 "duracao_transicao": opcoes.get("duracao_transicao", 0.4),
                 "audio": bool(trilha), "trilha_audio": trilha,
+                "auditoria_audio": auditoria_audio,
                 "estilo_trilha": estilo_trilha,
                 "volume_trilha": opcoes.get("volume_trilha", 100) if estilo_trilha != "sem" else 0,
                 "narracao": narracao is not None, "volume_voz": volume_voz if narracao is not None else 0,

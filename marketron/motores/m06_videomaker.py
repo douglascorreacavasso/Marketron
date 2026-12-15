@@ -20,6 +20,7 @@ from .base import Motor
 from .m05_designer import aplicar_briefing, montar_anuncio
 from .audio_local import ESTILOS, validar_volume
 from .audio_mix import preparar_narracao, mixar_audio, opcoes_narracao, ler_musica_importada
+from .audio_audit import auditar_audio
 
 FORMATOS_VIDEO = {"story": "vertical", "horizontal": "horizontal"}
 DURACOES_VIDEO = (6.4, 9, 15, 30)
@@ -186,6 +187,7 @@ class Videomaker(Motor):
         musica = ler_musica_importada(contexto.get("musica_wav"), estilo, inicio_musica)
         audio = mixar_audio(estilo, duracao, volume, narracao, volume_voz,
                             musica_importada=musica, **voz_opcoes)
+        auditoria_audio = auditar_audio(audio)
         produto_id = contexto.get("produto_id")
         produto = db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,)) if produto_id else db.um(
             "SELECT * FROM produtos ORDER BY id LIMIT 1"
@@ -229,6 +231,7 @@ class Videomaker(Motor):
             "inicio_musica": inicio_musica if estilo == "importada" else 0,
             "narracao": narracao is not None, "volume_voz": volume_voz if narracao is not None else 0,
             **voz_opcoes, **recorte_voz,
+            "auditoria_audio": auditoria_audio,
             "cenas": metadados,
         }, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -291,6 +294,7 @@ class Videomaker(Motor):
                 "trilha": str(trilha) if trilha else None,
                 "estilo_trilha": estilo,
                 "audio_no_video": bool(video and trilha),
+                "auditoria_audio": auditoria_audio,
                 "volume_trilha": volume if estilo != "sem" else 0,
                 "narracao": narracao is not None,
                 "volume_voz": volume_voz if narracao is not None else 0,

@@ -442,3 +442,6 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 #faixa-voz-video { cursor:grab; touch-action:none; user-select:none; }
 #faixa-voz-video.voz-arrastando { cursor:grabbing; outline:2px solid var(--ciano); outline-offset:-2px; }
 #onda-voz-video { pointer-events:none; }
+
+.auditoria-audio { padding:12px; border:1px solid var(--borda); border-radius:10px; margin:10px 0; }
+.auditoria-audio p { margin:6px 0; }

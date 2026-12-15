@@ -1307,6 +1307,18 @@ async function lerNarracaoVideo(formulario) {
   });
 }
 
+function painelAuditoriaAudio(auditoria) {
+  if (!auditoria || !["ok","revisar","sem_audio"].includes(auditoria.estado)) return "";
+  const db = v => Number.isFinite(v) ? v.toFixed(1).replace(".",",")+" dBFS" : "−∞ dBFS";
+  if (auditoria.estado === "sem_audio") return '<div class="auditoria-audio"><strong>Auditoria sonora</strong><p class="sub">Sem faixa de áudio selecionada.</p></div>';
+  const avisos = Array.isArray(auditoria.avisos) ? auditoria.avisos : [];
+  const silencio = Number.isFinite(auditoria.silencio_percentual) ? auditoria.silencio_percentual.toFixed(1).replace(".",",")+"%" : "—";
+  return `<div class="auditoria-audio"><strong>Auditoria sonora · ${auditoria.estado === "ok" ? "Sem alertas" : "Revisar"}</strong>
+    <p class="sub">Pico: ${db(auditoria.pico_dbfs)} · RMS: ${db(auditoria.rms_dbfs)} · Silêncio aproximado: ${silencio}</p>
+    ${avisos.map(aviso=>`<p class="roteiro-invalido">${texto(aviso)}</p>`).join("")}
+    <p class="sub">Análise do WAV mixado antes do AAC; não mede inteligibilidade, LUFS ou true peak.</p></div>`;
+}
+
 function abrirPlayerRoteiro(resultado) {
   const quadros = resultado.quadros, duracao = resultado.duracao;
   if (!quadrosPreviaValidos(quadros, duracao)) throw new Error("Roteiro de prévia inválido.");
@@ -1320,7 +1332,7 @@ function abrirPlayerRoteiro(resultado) {
     <div class="player-roteiro-controles" ${temAudio ? "" : "hidden"}><label for="volume-roteiro">Volume de escuta</label><input id="volume-roteiro" type="range" min="0" max="1" step="0.05" value="1"><button type="button" class="botao pequeno" id="mudo-roteiro">Silenciar</button></div>
     <input id="progresso-roteiro" type="range" min="0" max="${duracao}" step="0.1" value="0" aria-label="Posição do vídeo">
     <div id="navegacao-roteiro" class="player-roteiro-controles"></div>
-    <p class="sub">Simulação do roteiro ${temAudio ? (resultado.narracao ? "com narração e mixagem de áudio" : "com a trilha instrumental a " + numero(resultado.volume_trilha ?? 100) + "%") : "sem áudio"}. Os efeitos e a qualidade do MP4 final podem variar. Nada será salvo ou publicado.</p></div>`, "900px");
+    <p class="sub">Simulação do roteiro ${temAudio ? (resultado.narracao ? "com narração e mixagem de áudio" : "com a trilha selecionada a " + numero(resultado.volume_trilha ?? 100) + "%") : "sem áudio"}. Os efeitos e a qualidade do MP4 final podem variar. Nada será salvo ou publicado.</p>${painelAuditoriaAudio(resultado.auditoria_audio)}</div>`, "900px");
   const player = document.getElementById("player-roteiro");
   const img = player.querySelector("img"), play = player.querySelector("#play-roteiro");
   const barra = player.querySelector("#progresso-roteiro"), legenda = player.querySelector("#tempo-previa-roteiro");
@@ -1499,6 +1511,8 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
     });
     if (resultado.erro) { alvo.innerHTML = vazio(resultado.erro); return aviso(resultado.erro, "erro"); }
     alvo.innerHTML = galeria(resultado.resultados) || vazio("Nada gerado.");
+    const auditoria = resultado.resultados?.video?.saida?.auditoria_audio;
+    if (auditoria) alvo.insertAdjacentHTML("beforeend", painelAuditoriaAudio(auditoria));
     const avisos = resultado.avisos || [];
     if (avisos.length) {
       alvo.insertAdjacentHTML("beforeend", `<div class="vazio" role="alert">${avisos.map(texto).join(" · ")}</div>`);
