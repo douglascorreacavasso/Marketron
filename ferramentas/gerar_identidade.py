@@ -10,11 +10,11 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 RAIZ = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ))
+sys.path.insert(0, str(RAIZ / "programa"))
 
 from marketron import config  # noqa: E402
 
-DESTINO = RAIZ / "identidade_visual"
+DESTINO = RAIZ / "programa" / "identidade_visual"
 
 SVG = """<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
