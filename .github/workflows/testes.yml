@@ -2,12 +2,14 @@ name: Testes
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, 'ptsa/marketron-20261215']
   pull_request:
 
 jobs:
   testes:
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: programa
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,4 +22,4 @@ jobs:
       - name: Rodar a suíte
         run: python -m unittest discover -s testes -v
       - name: Autoteste dos motores
-        run: python run_marketron.py --autoteste
+        run: python programa/run_marketron.py --autoteste
