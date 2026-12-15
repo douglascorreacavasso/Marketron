@@ -614,6 +614,44 @@ function trocarSecao(nome) {
   if (nome === "integracoes") carregarIntegracoes().catch(erro => aviso(erro.message, "erro"));
 }
 
+async function abrirComparacaoConcorrentes() {
+  try {
+    const [catalogo, refs] = await Promise.all([api("/api/produtos"), api("/api/concorrentes")]);
+    modal("Comparar referências comerciais", `<form id="form-referencias">
+      <label for="produto-comparar">Produto</label><select id="produto-comparar" required><option value="">Escolha</option>
+      ${(catalogo.produtos||[]).map(p=>`<option value="${Number(p.id)}">${texto(p.nome)}</option>`).join("")}</select>
+      <p class="sub">Selecione somente referências equivalentes. Zero ou preço ausente não significa gratuidade.</p>
+      <div class="lista">${(refs.concorrentes||[]).map(c=>`<label><input type="checkbox" name="referencia" value="${Number(c.id)}"> ${texto(c.nome)} · ${c.preco_ref>0?"R$ "+numero(c.preco_ref):"Preço não informado"} · ${texto(c.notas||"")} · ${texto(c.atualizado_em||"Sem data")}</label>`).join("") || "<p>Nenhuma referência cadastrada.</p>"}</div>
+      <p><label><input type="checkbox" name="equivalencia" required> Confirmo unidade, moeda e condições comerciais equivalentes.</label></p>
+      <button type="submit" class="botao primario">Comparar selecionados</button></form>
+      <hr><form id="form-nova-referencia"><h4>Registrar observação manual</h4>
+      <label>Produto/concorrente<input name="nome" required maxlength="160"></label>
+      <label>Preço observado em R$ (opcional)<input type="number" name="preco" min="0.01" max="1000000000000" step="0.01"></label>
+      <label>Notas: unidade, condições e fonte<textarea name="notas" maxlength="1000"></textarea></label>
+      <button type="submit" class="botao">Registrar referência</button></form>`, "900px");
+    document.getElementById("form-referencias").addEventListener("submit", async e=>{
+      e.preventDefault();
+      const form=new FormData(e.currentTarget);
+      const ids=form.getAll("referencia").map(Number);
+      if(!ids.length) return aviso("Selecione pelo menos uma referência.","erro");
+      e.currentTarget.querySelector("button").disabled=true;
+      await rodarMotor("M02",{produto_id:Number(document.getElementById("produto-comparar").value),
+        concorrentes_ids:ids,equivalencia_confirmada:form.get("equivalencia")==="on"});
+    });
+    document.getElementById("form-nova-referencia").addEventListener("submit",async e=>{
+      e.preventDefault();
+      const form=new FormData(e.currentTarget), btn=e.currentTarget.querySelector("button");
+      btn.disabled=true;
+      try {
+        const r=await api("/api/concorrentes",{method:"POST",body:JSON.stringify({nome:form.get("nome"),notas:form.get("notas"),
+          preco_ref:form.get("preco")===""?null:Number(form.get("preco"))})});
+        if(!r.ok) throw new Error(r.erro||"Não foi possível registrar.");
+        aviso("Referência registrada."); await abrirComparacaoConcorrentes();
+      } catch(erro){aviso(erro.message,"erro");btn.disabled=false;}
+    });
+  } catch(erro) {aviso(erro.message,"erro");}
+}
+
 async function rodarMotor(identificador, contexto = {}) {
   try {
     aviso(`Executando ${identificador}…`);
@@ -1653,6 +1691,7 @@ document.addEventListener("click", async (evento) => {
     const produto = estado.produtos.find(p => String(p.id) === alvo.dataset.abrirProduto);
     return fichaProduto(produto || null);
   }
+  if (alvo.dataset.rodarMotor === "M02") return abrirComparacaoConcorrentes();
   if (alvo.dataset.rodarMotor) return rodarMotor(alvo.dataset.rodarMotor);
   if (alvo.dataset.alternarRegra) {
     await api(`/api/regras/${alvo.dataset.alternarRegra}/alternar`, { method: "POST", body: "{}" });

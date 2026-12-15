@@ -842,6 +842,25 @@ class Aplicacao:
         return {"ok": not avisos, "resultados": resultados, "formatos": formatos, "avisos": avisos}
 
     # ------------------------------------------------------------- motores
+    def listar_concorrentes(self) -> dict:
+        return {"concorrentes": db.consultar("SELECT * FROM concorrentes ORDER BY nome,id")}
+
+    def cadastrar_referencia_concorrente(self, dados: dict) -> dict:
+        import math
+        nome = dados.get("nome")
+        notas = dados.get("notas", "")
+        preco = dados.get("preco_ref")
+        if not isinstance(nome, str) or not nome.strip() or len(nome.strip()) > 160:
+            return {"erro": "Informe um nome de referência de até 160 caracteres."}
+        if not isinstance(notas, str) or len(notas) > 1000:
+            return {"erro": "Notas devem ter até 1000 caracteres."}
+        if preco is not None and (type(preco) not in (int,float) or not math.isfinite(preco) or not 0 < preco <= 10**12):
+            return {"erro": "Informe um preço positivo ou deixe vazio."}
+        identificador = db.inserir(
+            "INSERT INTO concorrentes (nome,preco_ref,notas,atualizado_em) VALUES (?,?,?,?)",
+            (nome.strip(),preco,notas.strip(),db.agora()))
+        return {"ok": True, "id": identificador}
+
     def listar_motores(self) -> dict:
         estado = {}
         for linha in db.consultar(
@@ -1001,6 +1020,8 @@ class Aplicacao:
             ("POST", r"/api/estudio$", lambda m: self.estudio(dados)),
             ("POST", r"/api/estudio/previa$", lambda m: self.previa_anuncio(dados)),
             ("POST", r"/api/estudio/previa-video$", lambda m: self.previa_roteiro_video(dados)),
+            ("GET", r"/api/concorrentes$", lambda m: self.listar_concorrentes()),
+            ("POST", r"/api/concorrentes$", lambda m: self.cadastrar_referencia_concorrente(dados)),
             ("GET", r"/api/motores$", lambda m: self.listar_motores()),
             ("POST", r"/api/motores/(?P<id>M\d\d)/executar$",
              lambda m: self.executar_motor(m["id"], dados)),
