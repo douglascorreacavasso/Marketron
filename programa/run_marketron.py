@@ -192,12 +192,60 @@ def autoteste(porta: int) -> int:
     return 0
 
 
+def autoteste_instalador(relatorio: Path) -> int:
+    """Teste local do pacote, com dados sintéticos isolados e sem envio externo."""
+    from marketron.core.guarda import Guarda
+    from marketron.motores import obter
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="marketron-pacote-") as tmp:
+        config.DIR_DADOS = Path(tmp) / "dados"
+        config.DIR_FOTOS = config.DIR_DADOS / "fotos"
+        config.BANCO = config.DIR_DADOS / "marketron.db"
+        config.DIR_SAIDAS = Path(tmp) / "saidas"
+        config.PECAS = []
+        db.inicializar()
+        db.config_definir("modo_gratuito", True)
+        permitido, _ = Guarda.pode_gastar(10.0, "autoteste")
+        if permitido:
+            raise RuntimeError("Proteção de custos falhou")
+        servidor, linha = iniciar_em_segundo_plano(0)
+        try:
+            base = f"http://127.0.0.1:{servidor.server_port}"
+            with urllib.request.urlopen(base + "/", timeout=10) as resposta:
+                if resposta.status != 200 or len(resposta.read()) < 500:
+                    raise RuntimeError("Interface ausente")
+            with urllib.request.urlopen(base + "/api/motores", timeout=10) as resposta:
+                if resposta.status != 200 or not json.load(resposta):
+                    raise RuntimeError("API dos motores indisponível")
+            produto = db.um("SELECT * FROM produtos ORDER BY id LIMIT 1")
+            if produto is None:
+                raise RuntimeError("Catálogo sintético indisponível")
+            resultado = obter("M04").rodar({"produto_id": produto["id"], "tipos": ["post"]})
+            if resultado.get("status") != "ok":
+                raise RuntimeError("Redator não executou")
+            resultado = obter("M05").rodar({"produto_id": produto["id"]})
+            if resultado.get("status") != "ok":
+                raise RuntimeError("Designer não executou")
+            if not any(config.DIR_SAIDAS.rglob("*.png")):
+                raise RuntimeError("Imagem não gerada")
+            relatorio.write_text(json.dumps({"ok": True, "interface": True,
+                "redator": True, "designer": True, "custo_bloqueado": True}), encoding="utf-8")
+        finally:
+            servidor.shutdown()
+            servidor.server_close()
+            linha.join(timeout=10)
+    return 0
+
+
 def principal() -> int:
     parser = argparse.ArgumentParser(description=f"{APP_NOME} — {APP_SLOGAN}")
     parser.add_argument("--porta", type=int, default=int(os.environ.get("MARKETRON_PORTA", 8765)))
     parser.add_argument("--web", action="store_true", help="somente servidor, sem janela")
     parser.add_argument("--autoteste", action="store_true", help="verifica tudo sem abrir janela")
+    parser.add_argument("--autoteste-instalador", type=Path, help="teste sintético isolado; caminho de relatório")
     argumentos = parser.parse_args()
+    if argumentos.autoteste_instalador:
+        return autoteste_instalador(argumentos.autoteste_instalador)
 
     identificar_no_windows()
     db.inicializar()
