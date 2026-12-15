@@ -711,13 +711,17 @@ class Aplicacao:
         for indice in indices:
             imagem = montar_anuncio(produto, formato, int(produto["id"] or 1) * 13 + 7, indice)
             dimensoes = imagem.size
-            imagem.thumbnail((768, 960))
-            with io.BytesIO() as buffer:
-                imagem.convert("RGB").save(buffer, "JPEG", quality=88)
-                codificado = base64.b64encode(buffer.getvalue()).decode("ascii")
+            auditoria = imagem.info.get("auditoria_visual")
+            try:
+                imagem.thumbnail((768, 960))
+                with io.BytesIO() as buffer:
+                    imagem.convert("RGB").save(buffer, "JPEG", quality=88)
+                    codificado = base64.b64encode(buffer.getvalue()).decode("ascii")
+            finally:
+                imagem.close()
             previas.append({"imagem": "data:image/jpeg;base64," + codificado,
                             "largura": dimensoes[0], "altura": dimensoes[1],
-                            "formato": formato, "variante": indice + 1})
+                            "formato": formato, "variante": indice + 1, "auditoria_visual": auditoria})
         if comparar:
             return {"ok": True, "formato": formato, "previas": previas}
         return {"ok": True, **previas[0]}
@@ -752,6 +756,7 @@ class Aplicacao:
             inicio = 0
             for indice, (cena, dados_cena) in enumerate(zip(cenas, produtos_cenas)):
                 imagem = montar_anuncio(dados_cena, formato, semente, indice)
+                auditoria = imagem.info.get("auditoria_visual")
                 try:
                     imagem.thumbnail((480, 720))
                     with io.BytesIO() as buffer:
@@ -761,7 +766,7 @@ class Aplicacao:
                     imagem.close()
                 quadros.append({"imagem": "data:image/jpeg;base64," + codigo,
                                 "inicio": inicio / 10, "duracao": cena["duracao"],
-                                "cena": indice + 1})
+                                "cena": indice + 1, "auditoria_visual": auditoria})
                 inicio += round(cena["duracao"] * 10)
             musica = ler_musica_importada(dados.get("musica_wav"), estilo_trilha, dados.get("inicio_musica", 0))
             wav = mixar_audio(estilo_trilha, duracao, opcoes.get("volume_trilha", 100),

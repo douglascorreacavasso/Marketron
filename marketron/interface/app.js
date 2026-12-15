@@ -403,6 +403,18 @@ function montarFormatos() {
     .map(canal => `<option value="${texto(canal)}">${texto(canal)}</option>`).join("");
 }
 
+function painelAuditoriaVisual(auditoria) {
+  if (!auditoria || !["ok","revisar"].includes(auditoria.estado)) return "";
+  const avisos = Array.isArray(auditoria.avisos) ? auditoria.avisos : [];
+  return `<div class="auditoria-visual"><strong>Layout · ${auditoria.estado==="ok"?"Sem alertas":"Revisar"}</strong>
+    ${avisos.map(a=>`<p class="roteiro-invalido">${texto(a)}</p>`).join("")}
+    <p class="sub">Encaixe dos textos e presença de foto; não é avaliação estética ou OCR.</p></div>`;
+}
+function painelAuditoriaCenas(cenas) {
+  return (Array.isArray(cenas)?cenas:[]).map((c,i)=>c.auditoria_visual
+    ? `<div><b>Cena ${i+1}</b>${painelAuditoriaVisual(c.auditoria_visual)}</div>`:"").join("");
+}
+
 function galeria(resultados) {
   const pecas = [];
   const coletar = objeto => {
@@ -433,6 +445,7 @@ function galeria(resultados) {
               : audio ? `<audio src="${url}" controls preload="none" style="width:100%"></audio>`
               : `<img src="${url}" alt="${texto(peca.nome_formato || peca.formato || "peça")}">`}
       <figcaption>${texto(peca.nome_formato || peca.formato || "")}${peca.largura ? ` · ${peca.largura}×${peca.altura}` : ""}${peca.variante ? ` · Variante ${texto(peca.variante)}` : ""}</figcaption>
+      ${painelAuditoriaVisual(peca.auditoria_visual)}
     </figure>`;
   }).join("");
 }
@@ -756,7 +769,7 @@ document.getElementById("botao-previa-anuncio").addEventListener("click", () => 
         throw new Error("Prévia inválida.");
       }
       if (atual !== pedido || !painel.isConnected) return;
-      painel.innerHTML = previas.map(p => `<figure class="peca"><img src="${p.imagem}" alt="Variante ${texto(p.variante)}"><figcaption>Variante ${texto(p.variante)} · ${numero(p.largura)} × ${numero(p.altura)}</figcaption></figure>`).join("");
+      painel.innerHTML = previas.map(p => `<figure class="peca"><img src="${p.imagem}" alt="Variante ${texto(p.variante)}"><figcaption>Variante ${texto(p.variante)} · ${numero(p.largura)} × ${numero(p.altura)}</figcaption>${painelAuditoriaVisual(p.auditoria_visual)}</figure>`).join("");
     } catch (erro) {
       if (painel.isConnected && atual === pedido) painel.textContent = erro.message;
     } finally {
@@ -1332,7 +1345,7 @@ function abrirPlayerRoteiro(resultado) {
     <div class="player-roteiro-controles" ${temAudio ? "" : "hidden"}><label for="volume-roteiro">Volume de escuta</label><input id="volume-roteiro" type="range" min="0" max="1" step="0.05" value="1"><button type="button" class="botao pequeno" id="mudo-roteiro">Silenciar</button></div>
     <input id="progresso-roteiro" type="range" min="0" max="${duracao}" step="0.1" value="0" aria-label="Posição do vídeo">
     <div id="navegacao-roteiro" class="player-roteiro-controles"></div>
-    <p class="sub">Simulação do roteiro ${temAudio ? (resultado.narracao ? "com narração e mixagem de áudio" : "com a trilha selecionada a " + numero(resultado.volume_trilha ?? 100) + "%") : "sem áudio"}. Os efeitos e a qualidade do MP4 final podem variar. Nada será salvo ou publicado.</p>${painelAuditoriaAudio(resultado.auditoria_audio)}</div>`, "900px");
+    <p class="sub">Simulação do roteiro ${temAudio ? (resultado.narracao ? "com narração e mixagem de áudio" : "com a trilha selecionada a " + numero(resultado.volume_trilha ?? 100) + "%") : "sem áudio"}. Os efeitos e a qualidade do MP4 final podem variar. Nada será salvo ou publicado.</p>${painelAuditoriaAudio(resultado.auditoria_audio)}${painelAuditoriaCenas(quadros)}</div>`, "900px");
   const player = document.getElementById("player-roteiro");
   const img = player.querySelector("img"), play = player.querySelector("#play-roteiro");
   const barra = player.querySelector("#progresso-roteiro"), legenda = player.querySelector("#tempo-previa-roteiro");
@@ -1513,6 +1526,8 @@ document.getElementById("form-anuncio").addEventListener("submit", async (evento
     alvo.innerHTML = galeria(resultado.resultados) || vazio("Nada gerado.");
     const auditoria = resultado.resultados?.video?.saida?.auditoria_audio;
     if (auditoria) alvo.insertAdjacentHTML("beforeend", painelAuditoriaAudio(auditoria));
+    const roteiroAuditado = resultado.resultados?.video?.saida?.roteiro;
+    if (roteiroAuditado) alvo.insertAdjacentHTML("beforeend", painelAuditoriaCenas(roteiroAuditado));
     const avisos = resultado.avisos || [];
     if (avisos.length) {
       alvo.insertAdjacentHTML("beforeend", `<div class="vazio" role="alert">${avisos.map(texto).join(" · ")}</div>`);

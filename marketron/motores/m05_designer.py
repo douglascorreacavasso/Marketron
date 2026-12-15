@@ -243,7 +243,8 @@ def _selo(desenho: ImageDraw.ImageDraw, x: int, y: int, texto: str, cor: str,
     return largura, altura
 
 
-def _texto_limitado(desenho, texto: str, fonte, largura: int, max_linhas: int) -> list[str]:
+def _texto_limitado(desenho, texto: str, fonte, largura: int, max_linhas: int,
+                     truncar: bool = True) -> list[str]:
     """Quebra inclusive palavras longas, com reticência dentro da caixa."""
     linhas, atual = [], ""
     for palavra in str(texto or "").split():
@@ -261,7 +262,7 @@ def _texto_limitado(desenho, texto: str, fonte, largura: int, max_linhas: int) -
             atual += letra
     if atual:
         linhas.append(atual)
-    if len(linhas) > max_linhas:
+    if truncar and len(linhas) > max_linhas:
         linhas = linhas[:max_linhas]
         ultima = linhas[-1]
         while ultima and desenho.textlength(ultima + "…", font=fonte) > largura:
@@ -271,26 +272,58 @@ def _texto_limitado(desenho, texto: str, fonte, largura: int, max_linhas: int) -
 
 
 def _bloco(desenho, caixa, texto: str, tamanho: int, cor: str, max_linhas: int = 2,
-           negrito: bool = True) -> None:
-    """Ajusta o texto às duas dimensões do retângulo, sem invadir outra camada."""
+           negrito: bool = True, auditoria: list | None = None,
+           campo: str = "texto") -> None:
+    """Prioriza texto integral; registra redução, abreviação ou omissão."""
     x, y, direita, baixo = caixa
     largura, altura = direita - x, baixo - y
-    if largura <= 0 or altura <= 0 or not texto:
+    if not texto:
         return
-    for pontos in range(max(12, tamanho), 11, -1):
-        fonte = _fonte(pontos, negrito)
-        linhas = _texto_limitado(desenho, texto, fonte, largura, max_linhas)
-        caixas = [desenho.textbbox((0, 0), l, font=fonte) for l in linhas]
-        if not caixas:
-            return
-        alturas = [b[3] - b[1] for b in caixas]
-        espaco = max(3, pontos // 5)
-        if (sum(alturas) + espaco * (len(linhas) - 1) <= altura
-                and all(b[2] - b[0] <= largura for b in caixas)):
-            for linha, b, medida in zip(linhas, caixas, alturas):
-                desenho.text((x - b[0], y - b[1]), linha, font=fonte, fill=cor)
-                y += medida + espaco
-            return
+    if largura <= 0 or altura <= 0:
+        if auditoria is not None:
+            auditoria.append({"campo": campo, "estado": "omitido", "fonte": None})
+        return
+    ideal = max(12, tamanho)
+    minimo = max(12, round(ideal * .65))
+    for truncar in (False, True):
+        for pontos in range(ideal, minimo - 1, -1):
+            fonte = _fonte(pontos, negrito)
+            integrais = _texto_limitado(desenho, texto, fonte, largura, max_linhas, truncar=False)
+            if not integrais:
+                return
+            abreviado = len(integrais) > max_linhas
+            if abreviado and not truncar:
+                continue
+            linhas = _texto_limitado(desenho, texto, fonte, largura, max_linhas) if abreviado else integrais
+            caixas = [desenho.textbbox((0, 0), l, font=fonte) for l in linhas]
+            alturas = [b[3] - b[1] for b in caixas]
+            espaco = max(3, pontos // 5)
+            if (sum(alturas) + espaco * (len(linhas) - 1) <= altura
+                    and all(b[2] - b[0] <= largura for b in caixas)):
+                for linha, b, medida in zip(linhas, caixas, alturas):
+                    desenho.text((x - b[0], y - b[1]), linha, font=fonte, fill=cor)
+                    y += medida + espaco
+                if auditoria is not None:
+                    auditoria.append({"campo": campo,
+                        "estado": "abreviado" if abreviado else "reduzido" if pontos < ideal else "ok",
+                        "fonte": pontos})
+                return
+    if auditoria is not None:
+        auditoria.append({"campo": campo, "estado": "omitido", "fonte": None})
+
+
+def diagnostico_visual(campos: list, foto_presente: bool, foto_solicitada: bool) -> dict:
+    avisos = []
+    if not foto_presente:
+        avisos.append("Foto cadastrada não pôde ser usada." if foto_solicitada else
+                      "Peça sem foto do produto; confirme se é intencional.")
+    for item in campos:
+        if item["estado"] == "omitido":
+            avisos.append(item["campo"] + ": não coube na área reservada.")
+        elif item["estado"] == "abreviado":
+            avisos.append(item["campo"] + ": texto abreviado; revise a peça.")
+    return {"estado": "revisar" if avisos else "ok", "avisos": avisos,
+            "campos": campos, "foto_presente": foto_presente}
 
 
 def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0) -> Image.Image:
@@ -298,6 +331,7 @@ def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0)
     largura, altura = LARGURAS.get(formato, (1080, 1080))
     estilo = produto.get("estilo_anuncio") or "neon"
     cores = cores_anuncio(produto)
+    campos_auditados = []
     foto = _foto_do_produto(produto, variante)
     if foto is None and produto.get("foto_obrigatoria"):
         raise ValueError("A foto selecionada está ausente ou não pode ser lida.")
@@ -350,23 +384,28 @@ def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0)
     cabecalho = " · ".join(t for t in (marca, produto.get("slogan") or "") if t)
     if cabecalho:
         _bloco(desenho, (x, y, r, y + int(area * .16)), cabecalho, int(unidade * .034),
-               cores["destaque"], 2)
+               cores["destaque"], 2, auditoria=campos_auditados, campo="Marca/slogan")
     _bloco(desenho, (x, y + int(area * .19), r, y + int(area * .48)),
-           str(produto.get("nome") or "Produto"), int(unidade * .052), cores["texto"], 2)
+           str(produto.get("nome") or "Produto"), int(unidade * .052), cores["texto"], 2,
+           auditoria=campos_auditados, campo="Nome")
     if exibir_preco:
         valor = _reais(preco) if preco > 0 else "Sob consulta"
         if antigo > preco > 0:
             valor = _reais(preco) + " | Antes: " + _reais(antigo)
         _bloco(desenho, (x, y + int(area * .51), r, y + int(area * .72)),
-               valor, int(unidade * .052), cores["destaque"], 2)
+               valor, int(unidade * .052), cores["destaque"], 2,
+               auditoria=campos_auditados, campo="Preço")
     elif produto.get("descricao"):
         _bloco(desenho, (x, y + int(area * .51), r, y + int(area * .72)),
-               str(produto["descricao"]), int(unidade * .032), cores["texto"], 2, False)
+               str(produto["descricao"]), int(unidade * .032), cores["texto"], 2, False,
+               auditoria=campos_auditados, campo="Descrição")
     botao = (x, y + int(area * .77), r, b)
     desenho.rounded_rectangle(botao, radius=max(8, folga // 2), fill=cores["botao"])
     bx, by, br, bb = botao
     _bloco(desenho, (bx + folga, by + folga // 2, br - folga, bb - folga // 3),
-           chamada, int(unidade * .034), cores["texto_botao"], 1)
+           chamada, int(unidade * .034), cores["texto_botao"], 1,
+           auditoria=campos_auditados, campo="Chamada")
+    imagem.info["auditoria_visual"] = diagnostico_visual(campos_auditados, foto is not None, bool(produto.get("fotos_lista")))
     return imagem
 
 
@@ -409,12 +448,16 @@ class Designer(Motor):
             cartoes = 3 if formato == "carrossel" else quantidade
             for indice in range(1, cartoes + 1):
                 imagem = montar_anuncio(produto, formato, semente, indice - 1)
-                arquivo = self._salvar(imagem, produto, formato, pasta, indice)
+                auditoria = imagem.info.get("auditoria_visual")
+                try:
+                    arquivo = self._salvar(imagem, produto, formato, pasta, indice)
+                finally:
+                    imagem.close()
                 largura, altura = LARGURAS[formato]
                 pecas.append({"arquivo": arquivo, "formato": formato,
                               "nome_formato": config.FORMATOS_ANUNCIO[formato]["nome"],
                               "largura": largura, "altura": altura,
-                              "estilo": estilo, "variante": indice})
+                              "estilo": estilo, "variante": indice, "auditoria_visual": auditoria})
 
         # Cada formato tem seu próprio rascunho. Nunca substituir a mídia
         # de um conteúdo aprovado ou de um anúncio de outra campanha.

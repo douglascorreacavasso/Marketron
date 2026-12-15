@@ -445,3 +445,6 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 
 .auditoria-audio { padding:12px; border:1px solid var(--borda); border-radius:10px; margin:10px 0; }
 .auditoria-audio p { margin:6px 0; }
+
+.auditoria-visual { padding:10px; border:1px solid var(--borda); border-radius:8px; margin:8px 0; overflow-wrap:anywhere; }
+.auditoria-visual p { margin:5px 0; }

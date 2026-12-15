@@ -213,14 +213,18 @@ class Videomaker(Motor):
             dados_cena = produtos_cenas[indice]
             imagem = montar_anuncio(dados_cena, formato, semente, indice)
             arquivo = pasta / f"video_quadro_{indice + 1:02d}.jpg"
-            imagem.save(arquivo, "JPEG", quality=92, optimize=True)
+            auditoria = imagem.info.get("auditoria_visual")
+            try:
+                imagem.save(arquivo, "JPEG", quality=92, optimize=True)
+            finally:
+                imagem.close()
             quadros.append(arquivo)
             metadados.append({"cena": f"Cena {indice + 1}",
                               "instrucao": "Cartão de anúncio com dados e fotos disponíveis do produto.",
                               "inicio": inicio_decimos / 10, "duracao": cena["duracao"],
                               "cta": dados_cena.get("cta") or "",
                               "foto_selecionada": cena["foto"] or None,
-                              "arquivo": arquivo.name})
+                              "arquivo": arquivo.name, "auditoria_visual": auditoria})
             inicio_decimos += round(cena["duracao"] * 10)
         arquivo_roteiro = pasta / "roteiro.json"
         arquivo_roteiro.write_text(json.dumps({
@@ -304,7 +308,7 @@ class Videomaker(Motor):
                             "largura": largura, "altura": altura, "duracao": duracao,
                             "conteudo_id": conteudo_id}] if video else
                           [{"arquivo": str(q), "formato": formato, "nome_formato": f"Storyboard — cena {i + 1} ({duracoes[i]:g} s)",
-                            "largura": largura, "altura": altura} for i, q in enumerate(quadros)])
+                            "largura": largura, "altura": altura, "auditoria_visual": metadados[i]["auditoria_visual"]} for i, q in enumerate(quadros)])
                          + ([{"arquivo": str(trilha), "formato": "audio", "nome_formato": "Áudio mixado" if narracao is not None else "Trilha instrumental"}] if trilha else []),
                 "quadros": [str(quadro) for quadro in quadros],
                 "roteiro": metadados,
