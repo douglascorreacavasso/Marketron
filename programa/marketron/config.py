@@ -22,14 +22,18 @@ VERSAO = "1.2.0"
 APP_ID_WINDOWS = "DouglasCorrea.Marketron.1"
 
 # Quando empacotado (PyInstaller), os recursos ficam na pasta temporária do
-# executável, mas os dados e as saídas precisam morar ao lado do .exe.
+# executável. Instalações convencionais têm dados fora da pasta do programa.
 EMPACOTADO = bool(getattr(sys, "frozen", False))
 if EMPACOTADO:
     RAIZ = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
     BASE_EXECUTAVEL = Path(sys.executable).resolve().parent
 else:
     RAIZ = Path(__file__).resolve().parent.parent
-    BASE_EXECUTAVEL = RAIZ
+    BASE_EXECUTAVEL = RAIZ.parent if RAIZ.name == 'programa' else RAIZ
+
+# Preserva o perfil portátil legado; somente o instalador cria este marcador.
+if EMPACOTADO and (BASE_EXECUTAVEL / 'marketron-install.flag').is_file():
+    BASE_EXECUTAVEL = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'Marketron'
 
 DIR_DADOS = Path(os.environ.get("MARKETRON_DADOS") or (BASE_EXECUTAVEL / "dados"))
 DIR_SAIDAS = Path(os.environ.get("MARKETRON_SAIDAS") or (BASE_EXECUTAVEL / "saidas"))
