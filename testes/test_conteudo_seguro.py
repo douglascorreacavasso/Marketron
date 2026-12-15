@@ -28,7 +28,7 @@ class TesteConteudoSeguro(unittest.TestCase):
         produto = {"id": 1, "nome": "Copo", "fotos": "[]"}
         with tempfile.TemporaryDirectory() as tmp, patch.object(config, "DIR_SAIDAS", Path(tmp)), \
              patch("marketron.motores.m05_designer.db") as banco, \
-             patch("marketron.motores.m05_designer.montar_anuncio", return_value=Image.new("RGB", (10, 10))):
+             patch("marketron.motores.m05_designer.montar_anuncio", side_effect=lambda *args, **kwargs: Image.new("RGB", (10, 10))):
             banco.um.return_value = produto.copy()
             primeira = Designer().executar({"produto_id": 1, "formatos": ["feed"]})
             segunda = Designer().executar({"produto_id": 1, "formatos": ["feed"]})
@@ -41,7 +41,7 @@ class TesteConteudoSeguro(unittest.TestCase):
         produto = {"id": 1, "nome": "Copo", "fotos": "[]"}
         with tempfile.TemporaryDirectory() as tmp, patch.object(config, "DIR_SAIDAS", Path(tmp)), \
              patch("marketron.motores.m06_videomaker.db") as banco, \
-             patch("marketron.motores.m06_videomaker.montar_anuncio", return_value=Image.new("RGB", (10, 10))), \
+             patch("marketron.motores.m06_videomaker.montar_anuncio", side_effect=lambda *args, **kwargs: Image.new("RGB", (10, 10))), \
              patch("marketron.motores.m06_videomaker._achar_ffmpeg", return_value="ffmpeg"), \
              patch("marketron.motores.m06_videomaker.subprocess.run") as executar:
             banco.um.return_value = produto.copy()

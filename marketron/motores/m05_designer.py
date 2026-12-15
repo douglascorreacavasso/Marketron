@@ -312,7 +312,18 @@ def _bloco(desenho, caixa, texto: str, tamanho: int, cor: str, max_linhas: int =
         auditoria.append({"campo": campo, "estado": "omitido", "fonte": None})
 
 
-def diagnostico_visual(campos: list, foto_presente: bool, foto_solicitada: bool) -> dict:
+def auditar_contraste(cores: dict) -> list[dict]:
+    """Contraste nominal em regiões sólidas, com limiar conservador de 4,5:1."""
+    pares = (("Texto principal", "texto", "painel"),
+             ("Destaques", "destaque", "painel"),
+             ("Chamada", "texto_botao", "botao"))
+    return [{"campo": nome, "razao": round(_contraste(cores[frente], cores[fundo]), 2),
+             "adequado": _contraste(cores[frente], cores[fundo]) >= 4.5}
+            for nome, frente, fundo in pares]
+
+
+def diagnostico_visual(campos: list, foto_presente: bool, foto_solicitada: bool,
+                       contraste: list | None = None) -> dict:
     avisos = []
     if not foto_presente:
         avisos.append("Foto cadastrada não pôde ser usada." if foto_solicitada else
@@ -322,8 +333,12 @@ def diagnostico_visual(campos: list, foto_presente: bool, foto_solicitada: bool)
             avisos.append(item["campo"] + ": não coube na área reservada.")
         elif item["estado"] == "abreviado":
             avisos.append(item["campo"] + ": texto abreviado; revise a peça.")
+    for item in contraste or []:
+        if not item["adequado"]:
+            avisos.append(item["campo"] + ": contraste nominal abaixo de 4,5:1.")
     return {"estado": "revisar" if avisos else "ok", "avisos": avisos,
-            "campos": campos, "foto_presente": foto_presente}
+            "campos": campos, "foto_presente": foto_presente,
+            "contraste": contraste or []}
 
 
 def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0) -> Image.Image:
@@ -405,7 +420,7 @@ def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0)
     _bloco(desenho, (bx + folga, by + folga // 2, br - folga, bb - folga // 3),
            chamada, int(unidade * .034), cores["texto_botao"], 1,
            auditoria=campos_auditados, campo="Chamada")
-    imagem.info["auditoria_visual"] = diagnostico_visual(campos_auditados, foto is not None, bool(produto.get("fotos_lista")))
+    imagem.info["auditoria_visual"] = diagnostico_visual(campos_auditados, foto is not None, bool(produto.get("fotos_lista")), auditar_contraste(cores))
     return imagem
 
 

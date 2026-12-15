@@ -1,6 +1,6 @@
 import unittest
 from PIL import Image, ImageDraw
-from marketron.motores.m05_designer import _bloco, diagnostico_visual, montar_anuncio
+from marketron.motores.m05_designer import _bloco, diagnostico_visual, montar_anuncio, auditar_contraste, cores_anuncio, ESTILOS_ANUNCIO
 
 
 class TesteAuditoriaVisual(unittest.TestCase):
@@ -33,3 +33,25 @@ class TesteAuditoriaVisual(unittest.TestCase):
             self.assertFalse(a["foto_presente"])
             self.assertEqual(a["estado"], "revisar")
             self.assertIn("Nome", [c["campo"] for c in a["campos"]])
+
+    def test_contraste_preto_branco(self):
+        cores = {"texto":"#FFFFFF", "destaque":"#777777", "painel":"#000000",
+                 "texto_botao":"#FFFFFF", "botao":"#FFFFFF"}
+        r = auditar_contraste(cores)
+        self.assertEqual(r[0]["razao"], 21)
+        self.assertTrue(r[0]["adequado"])
+        self.assertEqual(r[2]["razao"], 1)
+        self.assertFalse(r[2]["adequado"])
+        self.assertEqual(diagnostico_visual([], True, True, r)["estado"], "revisar")
+
+    def test_paletas_personalizadas(self):
+        for fundo, destaque in (("#FFFFFF","#EEEEEE"), ("#000000","#111111"), ("#888888","#999999")):
+            cores = cores_anuncio({"paleta_anuncio":{"fundo":fundo,"destaque":destaque}})
+            self.assertTrue(all(c["adequado"] for c in auditar_contraste(cores)))
+
+    def test_paletas_predefinidas_tem_diagnostico(self):
+        for estilo in ESTILOS_ANUNCIO:
+            with self.subTest(estilo=estilo):
+                r = auditar_contraste(cores_anuncio({"estilo_anuncio":estilo}))
+                self.assertEqual(len(r),3)
+                self.assertTrue(all(1 <= c["razao"] <= 21 for c in r))

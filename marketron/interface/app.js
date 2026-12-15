@@ -406,9 +406,16 @@ function montarFormatos() {
 function painelAuditoriaVisual(auditoria) {
   if (!auditoria || !["ok","revisar"].includes(auditoria.estado)) return "";
   const avisos = Array.isArray(auditoria.avisos) ? auditoria.avisos : [];
+  const contraste = Array.isArray(auditoria.contraste) ? auditoria.contraste : [];
+  const campos = Array.isArray(auditoria.campos) ? auditoria.campos : [];
+  const rotulos = {ok:"Integral", reduzido:"Fonte reduzida", abreviado:"Abreviado", omitido:"Omitido"};
   return `<div class="auditoria-visual"><strong>Layout · ${auditoria.estado==="ok"?"Sem alertas":"Revisar"}</strong>
     ${avisos.map(a=>`<p class="roteiro-invalido">${texto(a)}</p>`).join("")}
-    <p class="sub">Encaixe dos textos e presença de foto; não é avaliação estética ou OCR.</p></div>`;
+    ${campos.length || contraste.length ? `<details><summary>Detalhes de legibilidade</summary>
+      ${campos.map(c=>`<p class="sub">${texto(c.campo)}: ${texto(rotulos[c.estado] || c.estado)}${Number.isFinite(c.fonte) ? " · "+c.fonte+" px" : ""}</p>`).join("")}
+      ${contraste.map(c=>`<p class="sub">${texto(c.campo)}: ${Number.isFinite(c.razao) ? c.razao.toFixed(2).replace(".",",") : "—"}:1 · ${c.adequado ? "adequado" : "revisar"}</p>`).join("")}
+      </details>` : ""}
+    <p class="sub">Encaixe e contraste nominal dos textos, presença de foto; não é OCR nem avaliação estética.</p></div>`;
 }
 function painelAuditoriaCenas(cenas) {
   return (Array.isArray(cenas)?cenas:[]).map((c,i)=>c.auditoria_visual
