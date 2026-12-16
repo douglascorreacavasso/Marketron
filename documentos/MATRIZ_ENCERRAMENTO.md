@@ -25,3 +25,7 @@ Referência: ESPECIFICACAO_MARKETRON_VA.md, seções 3–11, e pendências acumu
 - Homologar fluxo completo com produto local sem integrações e produto VA somente leitura; validar exportação, aprovação e ausência de falsa publicação.
 - Validar Windows e instalador, atualização e preservação de dados; publicar evidências e release apenas quando aprovadas.
 - Não prometer desempenho de marketing; diferenciar métricas observadas de estimativas e dados demonstrativos.
+
+## Arquitetura dos quatro especialistas — revisão de 16/12/2026
+
+O desenho histórico foi recuperado no documento 49, seção 45, da Documentação Base. O gerente Marketron e os quatro especialistas independentes (Pesquisador de Marketing, Criador de Conteúdo, Publicador, Analista de Marketing) têm especificações V1 individuais em [planejamento/Marketron](https://github.com/douglascorreacavasso/DOCUMENTA-O-BASE/tree/30b9b80a873b18910a884ecfac7e63495214b4ff/planejamento/Marketron). Estado: desenho publicado; implementação autônoma e homologação pendentes. O Pesquisador deve investigar técnicas e padrões de marketing externos e adaptá-los aos produtos próprios; o Analista mede os resultados internos. Publicador usa CMP como transporte, sem duplicar contas/APIs. Nenhuma retirada dos motores atuais antes de equivalência comprovada. Wordflow/Warflow não é programa aprovado, conforme catálogo corrigido; a referência legada na configuração precisa ser corrigida em rodada de implementação. O aceite de 100% inclui os quatro especialistas e seus contratos, além dos requisitos existentes.
