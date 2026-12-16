@@ -1,0 +1,5 @@
+# Rodada — biblioteca de campanhas orgânicas
+
+Base 3b36174f52e8c632b28580ac2f4f1dfad8ab3df5. GitHub Actions 49605820681: 136 testes aprovados e autoteste concluído.
+
+Tabelas aditivas, modelos persistentes com público definido pelo usuário, mensagem, restrições, objetivo, 1–4 canais e frequência 1–6 dias/semana. Aplicação cria campanha manual com orçamento zero e snapshot próprio; alteração/exclusão futura do modelo não altera snapshot. M03 usa o briefing salvo, distribui dias, permite prévia e evita duplicações; campanha pausada/cancelada/concluída não recebe novos horários. Interface de criação, reutilização e revisão de planos. Público e mensagem são briefing declarado, ainda não alimentam automaticamente redação M04 nem segmentação de plataforma. Não envia mensagens, não gera anúncios pagos. Não implementa edição/exclusão de modelos pela interface nesta rodada. Cinco testes Python adicionados, sintaxe JS validada, execução do novo CI pendente. Sem dependências novas. Matriz de encerramento criada para medir conclusão sem percentuais fictícios. Windows e instalador ainda não homologados.

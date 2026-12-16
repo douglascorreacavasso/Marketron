@@ -7,6 +7,7 @@ from .. import config
 from ..core import db
 from .base import Motor
 from .evidencia_marketing import metricas_recentes
+from ..core.modelos_campanha import briefing_da_campanha
 
 FORMATOS_CANAL = {
     "Instagram": ("Carrossel", "Reels", "Stories"),
@@ -51,7 +52,10 @@ class Estrategia(Motor):
             "SELECT * FROM produtos ORDER BY id LIMIT 1")
         if not produto:
             return {"resumo": "Cadastre um produto antes de planejar.", "plano": []}
-        solicitados = contexto.get("canais")
+        briefing = briefing_da_campanha(campanha_id) if campanha_id else None
+        if campanha and campanha.get("status") in ("pausada", "cancelada", "concluida") and contexto.get("somente_previa") is not True:
+            raise ValueError("Campanha não está disponível para planejamento.")
+        solicitados = contexto.get("canais", briefing["canais"] if briefing else None)
         if isinstance(solicitados, str):
             solicitados = [solicitados]
         if solicitados is not None and (not isinstance(solicitados, list) or
@@ -66,10 +70,12 @@ class Estrategia(Motor):
         canais = (confiaveis + [c for c in permitidos if c not in confiaveis])[:4]
         inicio = date.today() + timedelta(days=1)
         plano = []
-        for indice in range(7):
-            dia = inicio + timedelta(days=indice)
-            if dia.weekday() == 6:
-                continue
+        dias = [inicio + timedelta(days=i) for i in range(7)
+                if (inicio + timedelta(days=i)).weekday() != 6]
+        frequencia = briefing["frequencia"] if briefing else 6
+        # Distribui as datas ao longo da semana, sem concentrar os primeiros dias.
+        dias = [dias[i * len(dias) // frequencia] for i in range(frequencia)]
+        for dia in dias:
             canal = canais[len(plano) % len(canais)]
             hora, origem = self._melhor_hora(canal)
             quando = datetime.combine(dia, datetime.min.time()).replace(hour=hora)
@@ -111,4 +117,4 @@ class Estrategia(Motor):
         return {"resumo": f"Plano de {len(plano)} dias para {produto['nome']} em {len(canais)} canais; "
                           f"{criados} novos horários. Dados dos últimos 30 dias; demais canais são testes.",
                 "produto": produto["nome"], "campanha_id": campanha_id, "somente_previa": previa,
-                "agenda_criada": criados, "plano": plano}
+                "agenda_criada": criados, "plano": plano, "briefing": briefing}

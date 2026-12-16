@@ -314,9 +314,28 @@ class Aplicacao:
     # ------------------------------------------------------------- campanhas
     def listar_campanhas(self) -> dict:
         return {"campanhas": db.consultar(
-            "SELECT c.*, p.nome AS produto FROM campanhas c LEFT JOIN produtos p ON p.id = c.produto_id "
-            "ORDER BY c.id DESC"
+            "SELECT c.*, p.nome AS produto, b.modelo_id, (b.campanha_id IS NOT NULL) AS tem_briefing "
+            "FROM campanhas c LEFT JOIN produtos p ON p.id = c.produto_id "
+            "LEFT JOIN briefings_campanha b ON b.campanha_id=c.id ORDER BY c.id DESC"
         )}
+
+    def listar_modelos_campanha(self) -> dict:
+        from . import modelos_campanha
+        return {"modelos": modelos_campanha.listar()}
+
+    def criar_modelo_campanha(self, dados: dict) -> dict:
+        from . import modelos_campanha
+        try:
+            return modelos_campanha.criar(dados)
+        except ValueError as erro:
+            return {"erro": str(erro)}
+
+    def aplicar_modelo_campanha(self, identificador: int, dados: dict) -> dict:
+        from . import modelos_campanha
+        try:
+            return modelos_campanha.aplicar(identificador, dados)
+        except ValueError as erro:
+            return {"erro": str(erro)}
 
     def salvar_campanha(self, dados: dict) -> dict:
         identificador = _numero(dados.get("id"))
@@ -1003,6 +1022,9 @@ class Aplicacao:
             ("GET", r"/api/integracoes$", lambda m: self.integracoes()),
             ("GET", r"/api/campanhas$", lambda m: self.listar_campanhas()),
             ("POST", r"/api/campanhas$", lambda m: self.salvar_campanha(dados)),
+            ("GET", r"/api/modelos-campanha$", lambda m: self.listar_modelos_campanha()),
+            ("POST", r"/api/modelos-campanha$", lambda m: self.criar_modelo_campanha(dados)),
+            ("POST", rf"/api/modelos-campanha/{ident}/aplicar$", lambda m: self.aplicar_modelo_campanha(int(m["id"]),dados)),
             ("GET", r"/api/conteudos$", lambda m: self.listar_conteudos()),
             ("GET", rf"/api/conteudos/{ident}$", lambda m: self.abrir_conteudo(int(m["id"]))),
             ("POST", rf"/api/conteudos/{ident}/aprovar$", lambda m: self.aprovar_conteudo(int(m["id"]))),

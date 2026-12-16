@@ -145,6 +145,18 @@ CREATE TABLE IF NOT EXISTS campanhas (
     criado_em TEXT
 );
 
+CREATE TABLE IF NOT EXISTS modelos_campanha (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    briefing TEXT NOT NULL,
+    criado_em TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS briefings_campanha (
+    campanha_id INTEGER PRIMARY KEY REFERENCES campanhas(id) ON DELETE CASCADE,
+    modelo_id INTEGER REFERENCES modelos_campanha(id) ON DELETE SET NULL,
+    briefing TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS conteudos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     campanha_id INTEGER REFERENCES campanhas(id) ON DELETE SET NULL,

@@ -492,15 +492,83 @@ async function carregarIntegracoes() {
 }
 
 /* ------------------------------------------------------------------ resto */
+async function abrirModelosCampanha() {
+  try {
+    const [r,p] = await Promise.all([api("/api/modelos-campanha"),api("/api/produtos")]);
+    const modelos = r.modelos || [];
+    const canais = ["Instagram","Facebook","TikTok","Kwai","YouTube","Shopee","Mercado Livre","Pinterest","Telegram","WhatsApp Business","Google","E-mail","Site próprio"];
+    modal("Biblioteca de campanhas orgânicas",`<form id="usar-modelo-campanha">
+      <label>Modelo<select name="modelo" required><option value="">Escolha</option>${modelos.map(m=>`<option value="${Number(m.id)}">${texto(m.nome)}</option>`).join("")}</select></label>
+      <p id="resumo-modelo-campanha" class="sub">Selecione um modelo para ver o briefing.</p>
+      <label>Produto<select name="produto_id" required><option value="">Escolha</option>${(p.produtos||[]).map(x=>`<option value="${Number(x.id)}">${texto(x.nome)}</option>`).join("")}</select></label>
+      <label>Nome da nova campanha<input name="nome" required maxlength="90"></label>
+      <button class="botao primario">Criar campanha manual, custo zero</button>
+      </form><hr><form id="novo-modelo-campanha">
+      <h4>Novo modelo reutilizável</h4><label>Nome<input name="nome" required maxlength="90"></label>
+      <label>Objetivo<select name="objetivo"><option value="alcance">Alcance</option><option value="vendas">Vendas</option><option value="cliques">Cliques</option><option value="seguidores">Seguidores</option></select></label>
+      <label>Público pretendido (segmento definido por você)<textarea name="publico" required maxlength="500"></textarea></label>
+      <label>Mensagem central<textarea name="mensagem" required maxlength="1000"></textarea></label>
+      <label>Restrições e cuidados<textarea name="restricoes" maxlength="500"></textarea></label>
+      <label>Dias por semana<input name="frequencia" type="number" min="1" max="6" value="3" required></label>
+      <p class="sub">Selecione de 1 a 4 canais. Nenhuma mensagem será enviada.</p>
+      <div class="lista">${canais.map(c=>`<label><input type="checkbox" name="canal" value="${texto(c)}"> ${texto(c)}</label>`).join("")}</div>
+      <button class="botao">Salvar modelo</button></form>`,"850px");
+    const usar=document.getElementById("usar-modelo-campanha");
+    usar.elements.modelo.addEventListener("change",()=>{
+      const m=modelos.find(x=>String(x.id)===usar.elements.modelo.value);
+      document.getElementById("resumo-modelo-campanha").textContent=m?
+        [m.briefing.publico,m.briefing.mensagem,m.briefing.restricoes,m.briefing.canais.join(", "),m.briefing.frequencia+" dias/semana"].filter(Boolean).join(" · "):"Escolha um modelo.";
+    });
+    usar.addEventListener("submit",async e=>{
+      e.preventDefault();const f=new FormData(usar),b=usar.querySelector("button");b.disabled=true;
+      try {
+        const r=await api("/api/modelos-campanha/"+Number(f.get("modelo"))+"/aplicar",{method:"POST",
+          body:JSON.stringify({produto_id:Number(f.get("produto_id")),nome:f.get("nome")})});
+        if(!r.ok)throw new Error(r.erro||"Falha ao criar campanha.");
+        aviso("Campanha criada a partir do modelo.");await carregarCampanhas();await revisarPlanoCampanha(r.id);
+      }catch(erro){aviso(erro.message,"erro");b.disabled=false;}
+    });
+    document.getElementById("novo-modelo-campanha").addEventListener("submit",async e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget),b=e.currentTarget.querySelector("button");b.disabled=true;
+      try {
+        const dados=Object.fromEntries(f.entries());delete dados.canal;
+        dados.canais=f.getAll("canal");dados.frequencia=Number(dados.frequencia);
+        const r=await api("/api/modelos-campanha",{method:"POST",body:JSON.stringify(dados)});
+        if(!r.ok)throw new Error(r.erro||"Falha ao salvar modelo.");
+        aviso("Modelo salvo.");await abrirModelosCampanha();
+      }catch(erro){aviso(erro.message,"erro");b.disabled=false;}
+    });
+  }catch(erro){aviso(erro.message,"erro");}
+}
+async function revisarPlanoCampanha(id) {
+  try {
+    const r=await api("/api/motores/M03/executar",{method:"POST",body:JSON.stringify({campanha_id:id,somente_previa:true})});
+    if(r.status!=="ok" || !r.saida?.plano?.length)throw new Error(r.resumo||"Plano indisponível.");
+    const b=r.saida.briefing;
+    modal("Planejamento orgânico",`<p>${texto(r.resumo)}</p>
+      ${b?`<p><b>Público:</b> ${texto(b.publico)}</p><p><b>Mensagem:</b> ${texto(b.mensagem)}</p><p><b>Restrições:</b> ${texto(b.restricoes||"—")}</p>`:""}
+      <table><thead><tr><th>Dia</th><th>Hora</th><th>Canal</th><th>Formato</th><th>Base</th></tr></thead><tbody>
+      ${r.saida.plano.map(x=>`<tr><td>${texto(x.data)}</td><td>${texto(x.hora)}</td><td>${texto(x.canal)}</td><td>${texto(x.formato)}</td><td>${texto(x.base)}</td></tr>`).join("")}</tbody></table>
+      <p class="sub">Ao confirmar, o motor recalcula a agenda com os dados disponíveis. Não publica nem gasta dinheiro.</p>
+      <button class="botao primario" id="gravar-plano-campanha">Gerar horários na agenda</button>`,"950px");
+    document.getElementById("gravar-plano-campanha").addEventListener("click",async e=>{
+      e.currentTarget.disabled=true;
+      await rodarMotor("M03",{campanha_id:id});await carregarAgenda();await carregarCampanhas();
+    },{once:true});
+  }catch(erro){aviso(erro.message,"erro");}
+}
+document.getElementById("abrir-modelos-campanha").addEventListener("click",abrirModelosCampanha);
+
 async function carregarCampanhas() {
   const dados = await api("/api/campanhas");
   estado.campanhas = dados.campanhas;
   document.getElementById("tabela-campanhas").innerHTML = estado.campanhas.length ? `
-    <table><thead><tr><th>Campanha</th><th>Produto</th><th>Objetivo</th><th>Automação</th><th>Status</th></tr></thead>
+    <table><thead><tr><th>Campanha</th><th>Produto</th><th>Objetivo</th><th>Automação</th><th>Status</th><th>Planejamento</th></tr></thead>
     <tbody>${estado.campanhas.map(c => `
       <tr><td>${texto(c.nome)}</td><td>${texto(c.produto || "—")}</td><td>${texto(c.objetivo)}</td>
         <td>nível ${texto(c.nivel_automacao)}</td>
-        <td><span class="etiqueta ${c.status === "ativa" ? "ok" : ""}">${texto(c.status)}</span></td></tr>`).join("")}</tbody></table>`
+        <td><span class="etiqueta ${c.status === "ativa" ? "ok" : ""}">${texto(c.status)}</span></td>
+        <td>${c.tem_briefing ? `<button class="botao pequeno" data-planejar-modelo="${Number(c.id)}">Revisar plano</button>` : "—"}</td></tr>`).join("")}</tbody></table>`
     : vazio("Nenhuma campanha criada.");
 }
 
@@ -1715,8 +1783,9 @@ document.querySelectorAll("[data-relatorio]").forEach(botao => {
 });
 
 document.addEventListener("click", async (evento) => {
-  const alvo = evento.target.closest("[data-anunciar-produto], [data-abrir-produto], [data-rodar-motor], [data-alternar-regra], [data-aprovar-conteudo], [data-ver-conteudo], [data-excluir-produto]");
+  const alvo = evento.target.closest("[data-anunciar-produto], [data-abrir-produto], [data-rodar-motor], [data-alternar-regra], [data-aprovar-conteudo], [data-ver-conteudo], [data-excluir-produto], [data-planejar-modelo]");
   if (!alvo) return;
+  if (alvo.dataset.planejarModelo) return revisarPlanoCampanha(Number(alvo.dataset.planejarModelo));
 
   if (alvo.dataset.anunciarProduto) {
     const select = document.getElementById("select-produto-anuncio");
