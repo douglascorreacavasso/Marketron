@@ -14,7 +14,7 @@ do produto em cada formato que a plataforma pede (feed, carrossel, story, banner
 escreve o texto, monta o vídeo vertical, gera a página do produto e deixa o pacote pronto para
 publicar. Quem publica é o **CMP**; quem atende é o **CCS**; as buscas são do **MRC** e do
 **Pesquisador**; a conferência das publicações e dos concorrentes é do **Ocrota**; imagem, vídeo e
-áudio saem do **Imagine**, do **VID&A** e do **Warflow** quando instalados.
+áudio saem do **Imagine**, do **VID&A** e do **ORFEU** quando disponíveis e compatíveis com a política de operação.
 
 Tudo local, sem IA, sem API paga e sem assinatura: os motores usam regras, estatística, modelos
 combinatórios de texto, composição gráfica com Pillow e montagem de vídeo com FFmpeg.
@@ -151,3 +151,6 @@ saidas/        materiais gerados (fora do Git)
 ## Licença
 
 MIT — veja [LICENSE](LICENSE). Autor: Douglas Corrêa Cavasso.
+
+## Ecossistema de especialistas — revisão 16/12/2026
+Quatro programas independentes possuem fundação V0.1: Pesquisador de Marketing, Criador de Conteúdo de Marketing, Publicador de Marketing e Analista de Marketing. FOTON Studio é um editor transversal opcional, com grafo adaptativo interno de efeitos. A configuração apenas detecta caminhos de instalação/repositório; não comprova comunicação funcional. O Marketron conserva os 21 motores. [Desenho atualizado](https://github.com/douglascorreacavasso/DOCUMENTA-O-BASE/tree/main/planejamento/Marketron).

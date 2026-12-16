@@ -108,3 +108,6 @@ Produto físico sem URL/repositório; serviço sob consulta; produto importado d
 - identidade_visual/: ativos existentes, identidade oficial ainda não confirmada.
 
 Documento de proposta. Não afirma alteração da interface, integração implementada, testes executados ou homologação.
+
+## 13. Revisão de arquitetura — 16/12/2026
+A referência histórica a Warflow fica revogada, conforme DOCUMENTA-O-BASE. ORFEU é opcional para áudio autorizado. O FOTON é um editor transversal independente, não mais um gerente ou especialista de publicação. O Marketron permanece gerente dos quatro especialistas e preserva seus motores locais como fallback. Integração FOTON proposta: EffectJob/EffectResult com origem, hash, versão de receita, parâmetros e saída não destrutiva; sem envio de fotos sem autorização. Grafo adaptativo interno no FOTON, sem painel de rede; dados técnicos privados e evolução por experiência validada. [Desenho V1.2](https://github.com/douglascorreacavasso/DOCUMENTA-O-BASE/tree/main/planejamento/Marketron). Registro de caminhos não homologa integração.

@@ -154,14 +154,40 @@ PECAS = [
         ],
     },
     {
-        "chave": "WARFLOW",
-        "nome": "Warflow",
-        "papel": "Cria o áudio dos vídeos, para o anúncio ser visto e ouvido.",
-        "candidatos": [
-            r"E:/PROJETOS/WARFLOW",
-            r"C:/Users/Douglas/Documents/GitHub/WARFLOW",
-            r"E:/PROJETOS/WAR FLOW",
-        ],
+        "chave": "ORFEU",
+        "nome": "Orfeu",
+        "papel": "Produção sonora opcional; capacidade e política de IA devem ser verificadas.",
+        "candidatos": [r"C:/Users/Douglas/Documents/GitHub/ORFEU", r"E:/PROJETOS/ORFEU"],
+    },
+    {
+        "chave": "FOTON",
+        "nome": "FOTON Studio",
+        "papel": "Edição, efeitos fotográficos e receitas; integração ainda não homologada.",
+        "candidatos": [r"C:/Users/Douglas/Documents/GitHub/FOTON-Studio-Est-dio-de-Efeitos-e-Mimetismo-Fotogr-fico", r"E:/PROJETOS/FOTON-Studio-Est-dio-de-Efeitos-e-Mimetismo-Fotogr-fico"],
+    },
+    {
+        "chave": "PESQUISADOR_MARKETING",
+        "nome": "Pesquisador de Marketing",
+        "papel": "Especialista em técnicas externas e receitas de marketing; fundação V0.1.",
+        "candidatos": [r"C:/Users/Douglas/Documents/GitHub/Pesquisador-de-Marketing", r"E:/PROJETOS/Pesquisador-de-Marketing"],
+    },
+    {
+        "chave": "CRIADOR_MARKETING",
+        "nome": "Criador de Conteúdo de Marketing",
+        "papel": "Especialista em produção de materiais; fundação V0.1.",
+        "candidatos": [r"C:/Users/Douglas/Documents/GitHub/Criador-de-Conte-do-de-Marketing", r"E:/PROJETOS/Criador-de-Conte-do-de-Marketing"],
+    },
+    {
+        "chave": "PUBLICADOR_MARKETING",
+        "nome": "Publicador de Marketing",
+        "papel": "Especialista em controle de distribuição; fundação V0.1, sem envio real.",
+        "candidatos": [r"C:/Users/Douglas/Documents/GitHub/Publicador-de-Marketing", r"E:/PROJETOS/Publicador-de-Marketing"],
+    },
+    {
+        "chave": "ANALISTA_MARKETING",
+        "nome": "Analista de Marketing",
+        "papel": "Especialista em métricas e avaliação de campanhas; fundação V0.1.",
+        "candidatos": [r"C:/Users/Douglas/Documents/GitHub/Analista-de-Marketing", r"E:/PROJETOS/Analista-de-Marketing"],
     },
     {
         "chave": "PESQUISADOR",
