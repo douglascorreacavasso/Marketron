@@ -1,0 +1,5 @@
+# Rede especializada — rodada V0.2 de 16/12/2026
+
+O gerente registra observações de Motor.rodar, incluindo chamadas do estúdio, pipeline e API que utilizam essa base. Prévia marcada e aula marcada são excluídas; chamadas diretas a executar() e demais operações que não passam por Motor.rodar ainda precisam ser instrumentadas. Registro ocorre após o log principal, em SQLite próprio, sem repetir a ação se a memória falhar. O aviso de indisponibilidade é devolvido ao chamador. Execução observada não é sucesso de campanha. Feedback manual positivo/negativo ajusta peso de uma aresta por serviço; sem seleção contextual ou criação autônoma de estratégias nesta etapa.
+
+CLI local: python -m marketron.core.experiencia --resumo-rede; --avaliar EVENTO 1 (ou -1); --exportar-experiencias pacote.json. Exportação sem sobrescrita e sem conteúdo bruto. Esquema SkillExperiencePack V1 proposto para Nerael, importação ainda pendente. A mesma fundação de grafo está sendo aplicada aos quatro especialistas. Não é a incorporação direta do motor Arch-Neural original. Testes de prévia, persistência, erro e isolamento do resultado adicionados; CI deve comprovar execução.
