@@ -52,5 +52,18 @@ def studio():
 attempt("RIP Studio",studio)
 for name in ("CIS","OTA","OCROTA","VOTRA","MRC","RIP"):
     report["modulos"][name]={"estado":"executado" if report["telas"] else "sem_captura","telas":len(report["telas"])}
+anterior=R/"anterior/documentos/capturas/rodada-visual"
+comparacoes={}
+for novo in sorted(O.glob("*.png")):
+    velho=anterior/novo.name
+    if velho.exists() and novo.name!="fixture-foton.png":
+        with Image.open(velho) as x,Image.open(novo) as y:
+            same=x.size==y.size
+        if same:
+            d=cis.salvar(velho,novo,O/(novo.stem+"-diferencas.json"),O/(novo.stem+"-diferencas.png"))
+            comparacoes[novo.name]={"estado":"comparado","mae_rgb":d["mae_rgb_0_255"],"pixels_diferentes_pct":d["pixels_diferentes_pct"]}
+        else:comparacoes[novo.name]={"estado":"dimensoes_diferentes_sem_redimensionar"}
+report["comparacoes_cis"]=comparacoes
+report["limite"]+=" Diferença entre temas não mede melhoria; aceite exige controles e revisão."
 write("auditoria.json",report)
 print("Capturas avaliadas:",len(report["telas"]),"Padrões:",dict(counts))

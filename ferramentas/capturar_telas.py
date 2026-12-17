@@ -20,7 +20,7 @@ def tk_capture(app):
     os.environ["FOTON_DADOS"]=str(OUT/"sandbox-dados"/app)
     events=[]
     def capture(win,name):
-        win.update_idletasks();win.update();time.sleep(.2)
+        win.update_idletasks();win.update();time.sleep(.2);win.update()
         x,y,w,h=win.winfo_rootx(),win.winfo_rooty(),win.winfo_width(),win.winfo_height()
         ImageGrab.grab(bbox=(x,y,x+w,y+h)).save(OUT/(name+".png"))
         rows=[]
@@ -62,6 +62,10 @@ def tk_capture(app):
             for c in win.winfo_children():
                 if isinstance(c,tk.Toplevel) and str(c) not in before:
                     c.geometry("+20+20");capture(c,app+"-"+suffix);c.destroy()
+        sample={"pesquisador":"Analisar técnicas cadastradas","criador":"Criar propostas textuais","publicador":"Validar intenção de distribuição","analista":"Calcular indicadores observados"}.get(app)
+        if sample:
+            b=button(win,sample)
+            if b is not None:b.invoke();capture(win,app+"-resultado")
         if app=="pesquisador":dialog("Nova missão","missao")
         if app=="analista":dialog("Laboratório A/B","ab")
         if app=="publicador":
@@ -78,7 +82,9 @@ def tk_capture(app):
             fixture=OUT/"fixture-foton.png";im=Image.new("RGB",(640,420),"#16304c");d=ImageDraw.Draw(im)
             d.rectangle((90,70,550,350),fill="#286b87");d.ellipse((215,95,425,305),fill="#eab65d");im.save(fixture)
             original=filedialog.askopenfilename;filedialog.askopenfilename=lambda **kw:str(fixture)
-            try:button(win,"Abrir imagem").invoke();capture(win,app+"-editor");dialog("Mesa de camadas","camadas")
+            try:
+                button(win,"Abrir imagem").invoke();capture(win,app+"-editor")
+                w,h=win.minsize();win.geometry(f"{w}x{h}+20+20");capture(win,app+"-editor-minimo");win.geometry(geometry);win.update();dialog("Mesa de camadas","camadas")
             finally:filedialog.askopenfilename=original
         write(app+"-layout.json",events);win.destroy()
     tk.Tk.mainloop=mainloop

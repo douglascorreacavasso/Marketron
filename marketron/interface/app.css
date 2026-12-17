@@ -448,3 +448,10 @@ pre { white-space: pre-wrap; background: rgba(7, 11, 30, .8); border: 1px solid 
 
 .auditoria-visual { padding:10px; border:1px solid var(--borda); border-radius:8px; margin:8px 0; overflow-wrap:anywhere; }
 .auditoria-visual p { margin:5px 0; }
+
+/* Central de especialistas: entradas contidas e foco visível. */
+#ponte-campos { grid-template-columns: repeat(auto-fit, minmax(min(100%,240px),1fr)); }
+#ponte-campos .campo { min-width:0; }
+#ponte-campos input[type=file] { min-width:0; width:100%; max-width:100%; overflow:hidden; }
+#ponte-campos input[type=file]::file-selector-button { background:#1B2B50; border:1px solid var(--borda); color:var(--texto); border-radius:6px; padding:6px 8px; margin-right:8px; cursor:pointer; font:inherit; }
+#ponte-campos input:focus-visible, #ponte-campos select:focus-visible { outline:2px solid var(--ciano); outline-offset:2px; }

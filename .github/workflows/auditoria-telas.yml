@@ -22,31 +22,31 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: douglascorreacavasso/Pesquisador-de-Marketing
-          ref: c33ae5866d69b98df02faf3d696e194df56ae59f
+          ref: d40286f3458f47c39c08239b9fdc60dd3d8ca01a
           path: pesquisador
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: douglascorreacavasso/Criador-de-Conte-do-de-Marketing
-          ref: e9d3a6bb0f4fb063fd1ae66807d66bb7b5a612cc
+          ref: a99c687d29c04564338949a404b60c870d5e84c4
           path: criador
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: douglascorreacavasso/Publicador-de-Marketing
-          ref: 5d380ec1231b9d8aa25938cee802b5f7328c7ee8
+          ref: 18c446bf885805dd13ab5dac65915e7061cfe075
           path: publicador
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: douglascorreacavasso/Analista-de-Marketing
-          ref: 093d28601f9a54609c369483adb70eb1bfbc4fba
+          ref: 5572d70a3e56748274ddbc96796907f27c4fc591
           path: analista
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: douglascorreacavasso/FOTON-Studio-Est-dio-de-Efeitos-e-Mimetismo-Fotogr-fico
-          ref: 928ee1d373b65356426fc3d40af8f46367eca18d
+          ref: 6b3a637afab175a980de0bb4c7b7591230d4ccf1
           path: foton
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -112,6 +112,13 @@ jobs:
           sparse-checkout: |
             src/core
           sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: evidencias/telas-49993999514
+          path: anterior
+          persist-credentials: false
+          sparse-checkout: |
+            documentos/capturas/rodada-visual
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
