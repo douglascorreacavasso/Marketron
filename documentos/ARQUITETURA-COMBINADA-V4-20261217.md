@@ -1,0 +1,4 @@
+# MARKETRON — arquitetura de integração V4 (17/12/2026)
+Aprovado pelo autor na revisão visual; preservar a UI, os 21 motores M01–M21 e funcionalidades existentes. Esta nota é documental.
+Documento mestre: https://github.com/douglascorreacavasso/DOCUMENTA-O-BASE/blob/main/planejamento/Marketron/ARQUITETURA-COMBINADA-V4-20261217.md
+Quatro especialistas e FOTON em reconstrução. O gerente coordena VA → Pesquisa → Criação/FOTON → aprovação → Publicador → CMP/New-API → Analista → feedback. Registry de capacidades, envelope de pacote versionado e estados reais serão integrados após revisão de arquitetura e testes isolados; nenhuma retirada de motor antes de paridade comprovada. Núcleo local, sem custo externo obrigatório e sem IA generativa obrigatória. Protocolo universal e PTSA governam homologação. Nenhuma alteração de código ou interface, integração externa, instalação ou publicação realizada nesta rodada.
