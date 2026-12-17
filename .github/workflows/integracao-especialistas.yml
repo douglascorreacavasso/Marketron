@@ -1,0 +1,57 @@
+name: Integracao local dos seis programas
+on:
+  push:
+    paths:
+      - 'marketron/core/fluxo_especialistas.py'
+      - 'ferramentas/testar_ecossistema.py'
+      - 'documentos/contratos/skill-experience-pack-v1.schema.json'
+      - '.github/workflows/integracao-especialistas.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  circuito:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gerente
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/Pesquisador-de-Marketing
+          ref: 28975c9b48f59b156d64a401f5bd32c87420bd75
+          path: pesquisador
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/Criador-de-Conte-do-de-Marketing
+          ref: 69ae13bb7e61b4665aa50ad5acc0cae6dd7438b0
+          path: criador
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/Publicador-de-Marketing
+          ref: 895e44bb0383618a2a9ef3bc9b115d0e3f222cd0
+          path: publicador
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/Analista-de-Marketing
+          ref: c508ab8680bcacd5fd6f5c6dc3648cf2a6e77c0d
+          path: analista
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/FOTON-Studio-Est-dio-de-Efeitos-e-Mimetismo-Fotogr-fico
+          ref: 53d0406c1277f7d13e4e3cb30e8eaf8f6a15a3e0
+          path: foton
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r foton/requirements.txt "jsonschema>=4.20,<5"
+      - run: python gerente/ferramentas/testar_ecossistema.py .
