@@ -11,6 +11,8 @@ from jsonschema import Draft202012Validator, FormatChecker
 from PIL import Image, ImageEnhance
 
 def run():
+    if hasattr(sys.stdout,"reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     root=Path(sys.argv[1]).resolve()
     with tempfile.TemporaryDirectory() as td:
         tmp=Path(td)

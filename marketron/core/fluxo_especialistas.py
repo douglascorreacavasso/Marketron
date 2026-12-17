@@ -88,6 +88,24 @@ def revisar_relatorio(creative,report):
             "receita_id":c.get("receita_id"),"receita_versao":c.get("receita_versao"),"relatorio":r,
             "aviso":"Resultados descritivos, não promoção automática de estratégia."}
 
+def preparar_pela_interface(dados):
+    """Mesmas verificações do CLI, sem ler caminhos do computador ou executar programas."""
+    if not isinstance(dados,dict):
+        raise ValueError("Solicitação inválida.")
+    if len(json.dumps(dados,ensure_ascii=False,allow_nan=False).encode("utf-8"))>24*1024*1024:
+        raise ValueError("Pacotes excedem o limite de 24 MiB.")
+    acao=dados.get("acao")
+    r,c=dados.get("research"),dados.get("creative")
+    if acao=="solicitar-criativo":
+        return solicitar_criativo(r,dados.get("receita"))
+    if acao=="revisar-criativo":
+        return revisar_criativo(r,c)
+    if acao=="solicitar-publicacao":
+        return solicitar_publicacao(r,c,dados.get("decisao"))
+    if acao=="revisar-relatorio":
+        return revisar_relatorio(c,dados.get("report"))
+    raise ValueError("Ação de integração inválida.")
+
 def main():
     import argparse
     p=argparse.ArgumentParser(description="Ponte de arquivos local do Marketron")

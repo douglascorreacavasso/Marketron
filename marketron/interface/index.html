@@ -342,6 +342,24 @@ Capa Azul;39,90;shopee.com.br/Capa-Azul-i.1.2"></textarea></div>
         <h3>O Marketron no meio da família</h3>
         <p class="sub">Ele não guarda o catálogo: pega o produto no Assistente de Vendas, monta o anúncio e entrega o pacote para quem publica.</p>
       </div>
+      <div class="cartao" style="margin-bottom:18px">
+        <h3>Central dos especialistas — troca de arquivos</h3>
+        <p class="sub">Importe os pacotes JSON produzidos pelos programas. Revise, prepare pedidos e baixe os resultados. Nenhum aplicativo externo é iniciado ou publicação enviada nesta central.</p>
+        <div class="campos" id="ponte-campos">
+          <div class="campo"><label for="ponte-research">1. ResearchPack (Pesquisador)</label><input id="ponte-research" type="file" accept=".json,application/json"></div>
+          <div class="campo"><label for="ponte-creative">2. CreativePack (Criador)</label><input id="ponte-creative" type="file" accept=".json,application/json"></div>
+          <div class="campo"><label for="ponte-report">3. AnalysisReport (Analista)</label><input id="ponte-report" type="file" accept=".json,application/json"></div>
+          <div class="campo"><label for="ponte-receita">Receita para criação</label><select id="ponte-receita"><option value="">Importe a pesquisa</option></select></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">
+          <button type="button" class="botao ciano" id="ponte-criar" disabled>Preparar pedido ao Criador</button>
+          <button type="button" class="botao" id="ponte-revisar" disabled>Revisar variantes e preparar distribuição</button>
+          <button type="button" class="botao" id="ponte-analisar" disabled>Conferir relatório</button>
+          <button type="button" class="botao" id="ponte-limpar">Limpar seleção</button>
+        </div>
+        <p class="sub" id="ponte-status" role="status" aria-live="polite">Nenhum pacote selecionado.</p>
+        <div id="ponte-resultado"></div>
+      </div>
       <div class="pecas" id="lista-integracoes"></div>
       <div class="cartao" style="margin-top:18px">
         <h3>Banco do Assistente de Vendas</h3>

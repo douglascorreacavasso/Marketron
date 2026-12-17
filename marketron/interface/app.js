@@ -2261,3 +2261,139 @@ document.getElementById("botao-importar-tabela")?.addEventListener("click", asyn
     await carregarProdutos();
   } catch (erro) { aviso(erro.message, "erro"); }
 });
+
+/* ---------------------------------------------------------------- ponte dos especialistas V0.4 */
+(() => {
+  const $ = id => document.getElementById("ponte-" + id);
+  if (!$("research")) return;
+  const pacotes = {research:null, creative:null, report:null};
+  const tipos = {research:"ResearchPack", creative:"CreativePack", report:"AnalysisReport"};
+  const revisoes = {research:0,creative:0,report:0};
+  let ocupado = false, geracao = 0;
+  const controles = ["research","creative","report","receita","limpar"];
+  function atualizar() {
+    for(const k of controles) $(k).disabled=ocupado;
+    $("criar").disabled=ocupado || !pacotes.research || !$("receita").value;
+    $("revisar").disabled=ocupado || !pacotes.research || !pacotes.creative;
+    $("analisar").disabled=ocupado || !pacotes.creative || !pacotes.report;
+  }
+  function invalidar() {
+    geracao++;
+    $("resultado").replaceChildren();
+  }
+  function receitas() {
+    const select=$("receita");
+    select.replaceChildren(new Option("Escolha uma receita",""));
+    if(!Array.isArray(pacotes.research?.receitas))return;
+    for(const r of pacotes.research.receitas) {
+      if(r && ["faq","demonstracao","educativo"].includes(r.id) && r.versao==="1" && r.estado==="hipotese")
+        select.add(new Option(String(r.tecnica||r.id),r.id));
+    }
+  }
+  for(const k of Object.keys(pacotes)) {
+    $(k).addEventListener("change",async () => {
+      const versao=++revisoes[k];
+      pacotes[k]=null;invalidar();if(k==="research")receitas();atualizar();
+      const arquivo=$(k).files[0];
+      if(!arquivo){$("status").textContent="Seleção removida.";return;}
+      try {
+        if(arquivo.size>8*1024*1024)throw new Error("Arquivo acima de 8 MiB.");
+        const dados=JSON.parse((await arquivo.text()).replace(/^\uFEFF/,""));
+        if(versao!==revisoes[k])return;
+        if(!dados || dados.tipo!==tipos[k] || dados.schema_version!=="1.0")
+          throw new Error("Tipo ou versão esperada: "+tipos[k]+" V1.");
+        pacotes[k]=dados;
+        if(k==="research")receitas();
+        $("status").textContent=tipos[k]+" selecionado; integridade será conferida na operação.";
+      } catch(e) {
+        if(versao!==revisoes[k])return;
+        $(k).value="";$("status").textContent=e.message;aviso(e.message,"erro");
+      } finally {atualizar();}
+    });
+  }
+  $("receita").addEventListener("change",()=>{invalidar();atualizar();});
+  $("limpar").addEventListener("click",()=>{
+    for(const k of Object.keys(pacotes)){revisoes[k]++;pacotes[k]=null;$(k).value="";}
+    receitas();invalidar();$("status").textContent="Nenhum pacote selecionado.";atualizar();
+  });
+  function salvarResultado(dados,nome,mensagem) {
+    const box=$("resultado");box.replaceChildren();
+    const p=document.createElement("p");p.textContent=mensagem;
+    const b=document.createElement("button");b.type="button";b.className="botao primario";b.textContent="Baixar "+nome;
+    b.addEventListener("click",()=>{
+      const url=URL.createObjectURL(new Blob([JSON.stringify(dados,null,2)+"\n"],{type:"application/json;charset=utf-8"}));
+      const a=document.createElement("a");a.href=url;a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+    box.append(p,b);
+  }
+  async function executar(acao,extras={}) {
+    if(ocupado)throw new Error("Operação em andamento.");
+    ocupado=true;atualizar();
+    try {
+      const r=await api("/api/integracoes/especialistas",{method:"POST",body:JSON.stringify({acao,...pacotes,...extras})});
+      if(!r.ok)throw new Error(r.erro||"Não foi possível validar.");
+      $("status").textContent=r.aviso_experiencia||"Operação validada localmente.";
+      return r.resultado;
+    } finally {ocupado=false;atualizar();}
+  }
+  async function operacao(fn) {
+    try {await fn();} catch(e){$("status").textContent=e.message;aviso(e.message,"erro");}
+  }
+  $("criar").addEventListener("click",()=>operacao(async()=>{
+    invalidar();
+    const r=await executar("solicitar-criativo",{receita:$("receita").value});
+    salvarResultado(r,"pedido-criador.json","Pedido pronto para importar no Criador. Não foi iniciado automaticamente.");
+  }));
+  $("analisar").addEventListener("click",()=>operacao(async()=>{
+    invalidar();
+    const r=await executar("revisar-relatorio");
+    salvarResultado(r,"retorno-analista.json","Relatório vinculado ao produto e variantes; resultados descritivos.");
+    const pre=document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.style.overflowWrap="anywhere";
+    pre.textContent=JSON.stringify(r.relatorio?.variantes||[],null,2);$("resultado").append(pre);
+  }));
+  $("revisar").addEventListener("click",()=>operacao(async()=>{
+    invalidar();
+    const versao=geracao;
+    const r=await executar("revisar-criativo");
+    if(versao!==geracao)return;
+    modal("Revisão de distribuição assistida",`<form id="ponte-aprovacao" class="campos">
+      <div class="campo" style="grid-column:1/-1"><label>Variante<select name="variante" required>${r.variantes.map((v,i)=>`<option value="${i}">Proposta ${i+1}</option>`).join("")}</select></label></div>
+      <div class="campo" style="grid-column:1/-1"><label>Conteúdo a revisar</label><p id="ponte-previa-titulo" style="font-weight:bold;overflow-wrap:anywhere"></p><p id="ponte-previa-texto" style="white-space:pre-wrap;overflow-wrap:anywhere"></p></div>
+      <div class="campo"><label>Campanha<input name="campanha" required maxlength="128"></label></div>
+      <div class="campo"><label>Identificador da intenção<input name="intencao" required maxlength="128" placeholder="Ex.: campanha-01-post-01"></label></div>
+      <div class="campo"><label>Destino<input name="destino" required maxlength="120" placeholder="Instagram"></label></div>
+      <div class="campo"><label>Referência da conta (sem credenciais)<input name="conta" required maxlength="128"></label></div>
+      <div class="campo" style="grid-column:1/-1"><label>Data, hora e fuso (ISO 8601)<input name="horario" required maxlength="64" placeholder="2026-12-20T10:00:00-03:00"></label></div>
+      <label style="grid-column:1/-1"><input type="checkbox" name="aprovado" required> Revisei fatos, texto e destino; aprovo esta variante para preparar um pedido local.</label>
+      <p class="sub" style="grid-column:1/-1">O pedido não publica nem autentica a conta. Será importado no Publicador.</p>
+      <button type="submit" class="botao primario">Preparar pedido aprovado</button>
+      </form>`,"820px");
+    const form=document.getElementById("ponte-aprovacao");
+    function previa() {
+      const v=r.variantes[Number(form.elements.variante.value)];
+      document.getElementById("ponte-previa-titulo").textContent=v.titulo;
+      document.getElementById("ponte-previa-texto").textContent=v.texto;
+      form.elements.aprovado.checked=false;
+    }
+    form.elements.variante.addEventListener("change",previa);
+    for(const k of ["campanha","intencao","destino","conta","horario"])
+      form.elements[k].addEventListener("input",()=>{form.elements.aprovado.checked=false;});
+    previa();
+    form.addEventListener("submit",e=>{
+      e.preventDefault();
+      operacao(async()=>{
+        if(versao!==geracao || !form.elements.aprovado.checked)throw new Error("Revisão não está mais válida.");
+        const v=r.variantes[Number(form.elements.variante.value)];
+        const b=form.querySelector("button[type=submit]");b.disabled=true;
+        try {
+          const pedido=await executar("solicitar-publicacao",{decisao:{variante_id:v.id,hash_aprovado:v.id,aprovado:true,
+            campanha:form.elements.campanha.value,intencao_id:form.elements.intencao.value,destino:form.elements.destino.value,
+            conta_ref:form.elements.conta.value,agendado_em:form.elements.horario.value}});
+          fecharModal();
+          salvarResultado(pedido,"pedido-publicador.json","Pedido preparado. Importe no Publicador; nenhuma publicação foi realizada.");
+        } finally {b.disabled=false;}
+      });
+    });
+  }));
+  atualizar();
+})();

@@ -917,6 +917,23 @@ class Aplicacao:
             pecas.append(item)
         return {"pecas": pecas, "va": va.resumo()}
 
+    def ponte_especialistas(self, dados: dict) -> dict:
+        from .fluxo_especialistas import preparar_pela_interface
+        try:
+            resultado = preparar_pela_interface(dados)
+        except (ValueError, TypeError, OverflowError, RecursionError) as erro:
+            return {"ok": False, "erro": str(erro)}
+        # A revisão é uma consulta; apenas a preparação de pedidos registra uso.
+        retorno = {"ok": True, "resultado": resultado}
+        if dados.get("acao") in ("solicitar-criativo", "solicitar-publicacao"):
+            try:
+                from .experiencia import rede_local
+                retorno["experiencia_id"] = rede_local().observar("ponte:"+dados["acao"],
+                    {"operacao": dados["acao"]}, resultado, origem="local")
+            except Exception:
+                retorno["aviso_experiencia"] = "Pedido preparado; memória indisponível."
+        return retorno
+
     # -------------------------------------------------------------- agenda
     def listar_estrategias(self) -> dict:
         return {"estrategias": db.consultar("SELECT * FROM estrategias ORDER BY pontuacao DESC")}
@@ -1020,6 +1037,7 @@ class Aplicacao:
             ("POST", r"/api/produtos/foto$", lambda m: self.salvar_foto(dados)),
             ("POST", r"/api/produtos/importar-va$", lambda m: self.importar_va(dados)),
             ("GET", r"/api/integracoes$", lambda m: self.integracoes()),
+            ("POST", r"/api/integracoes/especialistas$", lambda m: self.ponte_especialistas(dados)),
             ("GET", r"/api/campanhas$", lambda m: self.listar_campanhas()),
             ("POST", r"/api/campanhas$", lambda m: self.salvar_campanha(dados)),
             ("GET", r"/api/modelos-campanha$", lambda m: self.listar_modelos_campanha()),
