@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: douglascorreacavasso/Pesquisador-de-Marketing
-          ref: debee74e65fdffd9f1a5a02ce7c4856873934ace
+          ref: c33ae5866d69b98df02faf3d696e194df56ae59f
           path: pesquisador
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -45,13 +45,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: douglascorreacavasso/Analista-de-Marketing
-          ref: 8cb89e9823761ca21197e9c4f859895975c361d9
+          ref: 093d28601f9a54609c369483adb70eb1bfbc4fba
           path: analista
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: douglascorreacavasso/FOTON-Studio-Est-dio-de-Efeitos-e-Mimetismo-Fotogr-fico
-          ref: 52b42c78f0a5a3168db9544b80635249b7bb132f
+          ref: 928ee1d373b65356426fc3d40af8f46367eca18d
           path: foton
           persist-credentials: false
       - uses: actions/setup-python@v5
