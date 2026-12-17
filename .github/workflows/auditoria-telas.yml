@@ -1,0 +1,152 @@
+name: Capturas reais e auditoria das interfaces
+on:
+  push:
+    paths:
+      - '.github/workflows/auditoria-telas.yml'
+      - 'ferramentas/capturar_telas.py'
+      - 'ferramentas/auditar_telas.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capturar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gerente
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/Pesquisador-de-Marketing
+          ref: c33ae5866d69b98df02faf3d696e194df56ae59f
+          path: pesquisador
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/Criador-de-Conte-do-de-Marketing
+          ref: e9d3a6bb0f4fb063fd1ae66807d66bb7b5a612cc
+          path: criador
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/Publicador-de-Marketing
+          ref: 5d380ec1231b9d8aa25938cee802b5f7328c7ee8
+          path: publicador
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/Analista-de-Marketing
+          ref: 093d28601f9a54609c369483adb70eb1bfbc4fba
+          path: analista
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/FOTON-Studio-Est-dio-de-Efeitos-e-Mimetismo-Fotogr-fico
+          ref: 928ee1d373b65356426fc3d40af8f46367eca18d
+          path: foton
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/CIS
+          ref: c53bc178ff2477b098d4d4fa57c842d4038b1a05
+          path: cis
+          persist-credentials: false
+          sparse-checkout: |
+            comparar_capturas.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/OTA
+          ref: e475e8de2f81a96838c0ec73bff2e881d944606c
+          path: ota
+          persist-credentials: false
+          sparse-checkout: |
+            ota
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/OCROTA
+          ref: 6b55f04259908e7a26c31725f5ba052bb2ed43d9
+          path: ocrota
+          persist-credentials: false
+          sparse-checkout: |
+            programa/motores/contour_observation.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/VOTRA-Vis-o-ptica-Tridimensional-em-Rob-s-e-Ambientes
+          ref: d095dc1425d1552bec4c22dae509b02ecb2ebe3a
+          path: votra
+          persist-credentials: false
+          sparse-checkout: |
+            votra
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/MRC
+          ref: c184b972f5700b64f64b8d156218415ed0906e47
+          path: mrc
+          persist-credentials: false
+          sparse-checkout: |
+            programa/ferramentas/pattern_refinement.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/RIP---replica-imagem-programas
+          ref: 0c887a7bb3c3446d621ae245647defb79ef2be08
+          path: rip
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/RIP-STUDIO-Planejamento-da-arquitetura-unificada
+          ref: 6de483d25c148b04bed3f8b823b4f6025d018937
+          path: ripstudio
+          persist-credentials: false
+          sparse-checkout: |
+            src/core
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencias da captura
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth python3-tk
+          python -m pip install "Pillow>=10.4,<13" numpy opencv-python-headless playwright
+      - name: Capturas das interfaces reais
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" python gerente/ferramentas/capturar_telas.py .
+      - name: Auditoria multiprograma
+        if: always()
+        run: python gerente/ferramentas/auditar_telas.py .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-reais-e-auditoria
+          path: evidencia/
+          if-no-files-found: error
+  publicar:
+    needs: capturar
+    if: always() && needs.capturar.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: capturas-reais-e-auditoria
+          path: documentos/capturas/rodada-visual
+      - name: Publicar evidencias em ramo separado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f documentos/capturas/rodada-visual
+          git commit -m "evidence: capturas reais e auditoria visual"
+          git push origin HEAD:refs/heads/evidencias/telas-${GITHUB_RUN_ID}
