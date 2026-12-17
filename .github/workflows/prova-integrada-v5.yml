@@ -1,0 +1,56 @@
+name: Prova integrada V5 (offline)
+on:
+  push:
+    branches: ['revisao/prova-integrada-v5-20261217']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prova:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/Pesquisador-de-Marketing
+          ref: dbf64ed916506763aae4113abd6c6f22be2d479c
+          path: .v5/pesquisa
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/Criador-de-Conte-do-de-Marketing
+          ref: 192012a2a498049ed1a3cdd1c5fb45958d1e5b86
+          path: .v5/criacao
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/Publicador-de-Marketing
+          ref: eeb671e61faf3240297d6334f2eef7e698568c89
+          path: .v5/publicacao
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/Analista-de-Marketing
+          ref: 8a8153da5b454c4302c6bdd6a2e625e8d8816bf7
+          path: .v5/analise
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/FOTON-Studio-Est-dio-de-Efeitos-e-Mimetismo-Fotogr-fico
+          ref: 969e5a47c71eecfbd1c8456766c774291c631114
+          path: .v5/foton
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r .v5/pesquisa/requirements.txt -r .v5/criacao/requirements.txt -r .v5/analise/requirements.txt -r .v5/foton/requirements.txt
+      - run: python ferramentas/prova_integrada_v5.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prova-v5-${{ matrix.os }}
+          path: evidencias-v5/
