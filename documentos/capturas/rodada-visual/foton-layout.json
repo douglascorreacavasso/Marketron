@@ -1,0 +1,1687 @@
+[
+  {
+    "screen": "foton",
+    "size": [
+      1200,
+      820
+    ],
+    "widgets": [
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          14,
+          10,
+          1172,
+          41
+        ],
+        "requested": [
+          804,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "FOTON Studio",
+        "rect": [
+          26,
+          10,
+          247,
+          41
+        ],
+        "requested": [
+          247,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Abrir imagem",
+        "rect": [
+          289,
+          16,
+          108,
+          28
+        ],
+        "requested": [
+          108,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Mimetizar efeito",
+        "rect": [
+          405,
+          16,
+          125,
+          28
+        ],
+        "requested": [
+          125,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Biblioteca de receitas",
+        "rect": [
+          538,
+          16,
+          164,
+          28
+        ],
+        "requested": [
+          164,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exportar PNG",
+        "rect": [
+          710,
+          16,
+          104,
+          28
+        ],
+        "requested": [
+          104,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          14,
+          61,
+          1172,
+          716
+        ],
+        "requested": [
+          271,
+          324
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          1047,
+          61,
+          139,
+          716
+        ],
+        "requested": [
+          139,
+          324
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Brilho",
+        "rect": [
+          1095,
+          73,
+          43,
+          19
+        ],
+        "requested": [
+          43,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TScale",
+        "label": "",
+        "rect": [
+          1047,
+          92,
+          139,
+          19
+        ],
+        "requested": [
+          100,
+          19
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Contraste",
+        "rect": [
+          1081,
+          123,
+          70,
+          19
+        ],
+        "requested": [
+          70,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TScale",
+        "label": "",
+        "rect": [
+          1047,
+          142,
+          139,
+          19
+        ],
+        "requested": [
+          100,
+          19
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Saturacao",
+        "rect": [
+          1079,
+          173,
+          74,
+          19
+        ],
+        "requested": [
+          74,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TScale",
+        "label": "",
+        "rect": [
+          1047,
+          192,
+          139,
+          19
+        ],
+        "requested": [
+          100,
+          19
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Nitidez",
+        "rect": [
+          1091,
+          223,
+          50,
+          19
+        ],
+        "requested": [
+          50,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TScale",
+        "label": "",
+        "rect": [
+          1047,
+          242,
+          139,
+          19
+        ],
+        "requested": [
+          100,
+          19
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Aplicar ajustes",
+        "rect": [
+          1047,
+          273,
+          139,
+          28
+        ],
+        "requested": [
+          114,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Restaurar original",
+        "rect": [
+          1047,
+          313,
+          139,
+          28
+        ],
+        "requested": [
+          138,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Mesa de camadas",
+        "rect": [
+          1047,
+          349,
+          139,
+          28
+        ],
+        "requested": [
+          139,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          14,
+          61,
+          1021,
+          716
+        ],
+        "requested": [
+          120,
+          48
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "ORIGINAL",
+        "rect": [
+          239,
+          61,
+          69,
+          19
+        ],
+        "requested": [
+          69,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "PRÉVIA",
+        "rect": [
+          758,
+          61,
+          51,
+          19
+        ],
+        "requested": [
+          51,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "",
+        "rect": [
+          19,
+          85,
+          509,
+          687
+        ],
+        "requested": [
+          2,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "",
+        "rect": [
+          538,
+          85,
+          492,
+          687
+        ],
+        "requested": [
+          2,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Abra uma imagem para começar.",
+        "rect": [
+          14,
+          789,
+          1172,
+          19
+        ],
+        "requested": [
+          241,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  },
+  {
+    "screen": "foton-minimo",
+    "size": [
+      900,
+      650
+    ],
+    "widgets": [
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          14,
+          10,
+          872,
+          41
+        ],
+        "requested": [
+          804,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "FOTON Studio",
+        "rect": [
+          26,
+          10,
+          247,
+          41
+        ],
+        "requested": [
+          247,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Abrir imagem",
+        "rect": [
+          289,
+          16,
+          108,
+          28
+        ],
+        "requested": [
+          108,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Mimetizar efeito",
+        "rect": [
+          405,
+          16,
+          125,
+          28
+        ],
+        "requested": [
+          125,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Biblioteca de receitas",
+        "rect": [
+          538,
+          16,
+          164,
+          28
+        ],
+        "requested": [
+          164,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exportar PNG",
+        "rect": [
+          710,
+          16,
+          104,
+          28
+        ],
+        "requested": [
+          104,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          14,
+          61,
+          872,
+          546
+        ],
+        "requested": [
+          271,
+          324
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          747,
+          61,
+          139,
+          546
+        ],
+        "requested": [
+          139,
+          324
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Brilho",
+        "rect": [
+          795,
+          73,
+          43,
+          19
+        ],
+        "requested": [
+          43,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TScale",
+        "label": "",
+        "rect": [
+          747,
+          92,
+          139,
+          19
+        ],
+        "requested": [
+          100,
+          19
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Contraste",
+        "rect": [
+          781,
+          123,
+          70,
+          19
+        ],
+        "requested": [
+          70,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TScale",
+        "label": "",
+        "rect": [
+          747,
+          142,
+          139,
+          19
+        ],
+        "requested": [
+          100,
+          19
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Saturacao",
+        "rect": [
+          779,
+          173,
+          74,
+          19
+        ],
+        "requested": [
+          74,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TScale",
+        "label": "",
+        "rect": [
+          747,
+          192,
+          139,
+          19
+        ],
+        "requested": [
+          100,
+          19
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Nitidez",
+        "rect": [
+          791,
+          223,
+          50,
+          19
+        ],
+        "requested": [
+          50,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TScale",
+        "label": "",
+        "rect": [
+          747,
+          242,
+          139,
+          19
+        ],
+        "requested": [
+          100,
+          19
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Aplicar ajustes",
+        "rect": [
+          747,
+          273,
+          139,
+          28
+        ],
+        "requested": [
+          114,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Restaurar original",
+        "rect": [
+          747,
+          313,
+          139,
+          28
+        ],
+        "requested": [
+          138,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Mesa de camadas",
+        "rect": [
+          747,
+          349,
+          139,
+          28
+        ],
+        "requested": [
+          139,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          14,
+          61,
+          721,
+          546
+        ],
+        "requested": [
+          120,
+          48
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "ORIGINAL",
+        "rect": [
+          164,
+          61,
+          69,
+          19
+        ],
+        "requested": [
+          69,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "PRÉVIA",
+        "rect": [
+          533,
+          61,
+          51,
+          19
+        ],
+        "requested": [
+          51,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "",
+        "rect": [
+          19,
+          85,
+          359,
+          517
+        ],
+        "requested": [
+          2,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "",
+        "rect": [
+          388,
+          85,
+          342,
+          517
+        ],
+        "requested": [
+          2,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Abra uma imagem para começar.",
+        "rect": [
+          14,
+          619,
+          872,
+          19
+        ],
+        "requested": [
+          241,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  },
+  {
+    "screen": "foton-editor",
+    "size": [
+      1200,
+      820
+    ],
+    "widgets": [
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          14,
+          10,
+          1172,
+          41
+        ],
+        "requested": [
+          804,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "FOTON Studio",
+        "rect": [
+          26,
+          10,
+          247,
+          41
+        ],
+        "requested": [
+          247,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Abrir imagem",
+        "rect": [
+          289,
+          16,
+          108,
+          28
+        ],
+        "requested": [
+          108,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Mimetizar efeito",
+        "rect": [
+          405,
+          16,
+          125,
+          28
+        ],
+        "requested": [
+          125,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Biblioteca de receitas",
+        "rect": [
+          538,
+          16,
+          164,
+          28
+        ],
+        "requested": [
+          164,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exportar PNG",
+        "rect": [
+          710,
+          16,
+          104,
+          28
+        ],
+        "requested": [
+          104,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          14,
+          61,
+          1172,
+          716
+        ],
+        "requested": [
+          1035,
+          324
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          1047,
+          61,
+          139,
+          716
+        ],
+        "requested": [
+          139,
+          324
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Brilho",
+        "rect": [
+          1095,
+          73,
+          43,
+          19
+        ],
+        "requested": [
+          43,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TScale",
+        "label": "",
+        "rect": [
+          1047,
+          92,
+          139,
+          19
+        ],
+        "requested": [
+          100,
+          19
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Contraste",
+        "rect": [
+          1081,
+          123,
+          70,
+          19
+        ],
+        "requested": [
+          70,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TScale",
+        "label": "",
+        "rect": [
+          1047,
+          142,
+          139,
+          19
+        ],
+        "requested": [
+          100,
+          19
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Saturacao",
+        "rect": [
+          1079,
+          173,
+          74,
+          19
+        ],
+        "requested": [
+          74,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TScale",
+        "label": "",
+        "rect": [
+          1047,
+          192,
+          139,
+          19
+        ],
+        "requested": [
+          100,
+          19
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Nitidez",
+        "rect": [
+          1091,
+          223,
+          50,
+          19
+        ],
+        "requested": [
+          50,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TScale",
+        "label": "",
+        "rect": [
+          1047,
+          242,
+          139,
+          19
+        ],
+        "requested": [
+          100,
+          19
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Aplicar ajustes",
+        "rect": [
+          1047,
+          273,
+          139,
+          28
+        ],
+        "requested": [
+          114,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Restaurar original",
+        "rect": [
+          1047,
+          313,
+          139,
+          28
+        ],
+        "requested": [
+          138,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Mesa de camadas",
+        "rect": [
+          1047,
+          349,
+          139,
+          28
+        ],
+        "requested": [
+          139,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          14,
+          61,
+          1021,
+          716
+        ],
+        "requested": [
+          884,
+          313
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "ORIGINAL",
+        "rect": [
+          234,
+          61,
+          69,
+          19
+        ],
+        "requested": [
+          69,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "PRÉVIA",
+        "rect": [
+          754,
+          61,
+          51,
+          19
+        ],
+        "requested": [
+          51,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "",
+        "rect": [
+          19,
+          85,
+          500,
+          687
+        ],
+        "requested": [
+          432,
+          284
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "",
+        "rect": [
+          529,
+          85,
+          501,
+          687
+        ],
+        "requested": [
+          432,
+          284
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Imagem aberta. Original preservado.",
+        "rect": [
+          14,
+          789,
+          1172,
+          19
+        ],
+        "requested": [
+          264,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  },
+  {
+    "screen": "foton-camadas",
+    "size": [
+      1080,
+      740
+    ],
+    "widgets": [
+      {
+        "class": "TLabel",
+        "label": "Camadas raster — modo normal, originais preservados",
+        "rect": [
+          345,
+          10,
+          389,
+          19
+        ],
+        "requested": [
+          389,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          12,
+          39,
+          1056,
+          653
+        ],
+        "requested": [
+          970,
+          519
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "",
+        "rect": [
+          12,
+          39,
+          728,
+          653
+        ],
+        "requested": [
+          642,
+          422
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          740,
+          39,
+          328,
+          653
+        ],
+        "requested": [
+          328,
+          519
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Listbox",
+        "label": "",
+        "rect": [
+          740,
+          39,
+          328,
+          148
+        ],
+        "requested": [
+          328,
+          148
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "X",
+        "rect": [
+          740,
+          187,
+          12,
+          19
+        ],
+        "requested": [
+          12,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR5",
+        "rect": [
+          740,
+          206,
+          328,
+          23
+        ],
+        "requested": [
+          186,
+          23
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Y",
+        "rect": [
+          740,
+          229,
+          10,
+          19
+        ],
+        "requested": [
+          10,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR6",
+        "rect": [
+          740,
+          248,
+          328,
+          23
+        ],
+        "requested": [
+          186,
+          23
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Opacidade",
+        "rect": [
+          740,
+          271,
+          79,
+          19
+        ],
+        "requested": [
+          79,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR7",
+        "rect": [
+          740,
+          290,
+          328,
+          23
+        ],
+        "requested": [
+          186,
+          23
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Visível",
+        "rect": [
+          740,
+          313,
+          63,
+          21
+        ],
+        "requested": [
+          63,
+          21
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Aplicar propriedades",
+        "rect": [
+          740,
+          336,
+          328,
+          28
+        ],
+        "requested": [
+          158,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Adicionar camada",
+        "rect": [
+          740,
+          368,
+          328,
+          28
+        ],
+        "requested": [
+          139,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Subir",
+        "rect": [
+          740,
+          400,
+          328,
+          28
+        ],
+        "requested": [
+          92,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Descer",
+        "rect": [
+          740,
+          432,
+          328,
+          28
+        ],
+        "requested": [
+          92,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Importar máscara",
+        "rect": [
+          740,
+          464,
+          328,
+          28
+        ],
+        "requested": [
+          138,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Remover máscara",
+        "rect": [
+          740,
+          496,
+          328,
+          28
+        ],
+        "requested": [
+          141,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Remover camada",
+        "rect": [
+          740,
+          528,
+          328,
+          28
+        ],
+        "requested": [
+          137,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          12,
+          702,
+          1056,
+          28
+        ],
+        "requested": [
+          283,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exportar composição PNG",
+        "rect": [
+          12,
+          702,
+          191,
+          28
+        ],
+        "requested": [
+          191,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Fechar",
+        "rect": [
+          976,
+          702,
+          92,
+          28
+        ],
+        "requested": [
+          92,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  }
+]

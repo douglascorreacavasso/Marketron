@@ -1,0 +1,522 @@
+[
+  {
+    "screen": "publicador",
+    "size": [
+      950,
+      730
+    ],
+    "widgets": [
+      {
+        "class": "Label",
+        "label": "Publicador de Marketing",
+        "rect": [
+          261,
+          18,
+          428,
+          41
+        ],
+        "requested": [
+          428,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "JSON: campanha, revisao, destino, aprovado. Apenas pré-validação local.",
+        "rect": [
+          216,
+          77,
+          517,
+          21
+        ],
+        "requested": [
+          517,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          108,
+          906,
+          142
+        ],
+        "requested": [
+          646,
+          142
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          260,
+          906,
+          28
+        ],
+        "requested": [
+          613,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exemplo — Modo Aula",
+        "rect": [
+          22,
+          260,
+          166,
+          28
+        ],
+        "requested": [
+          166,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Validar intenção de distribuição",
+        "rect": [
+          196,
+          260,
+          234,
+          28
+        ],
+        "requested": [
+          234,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Modo Aula (sem histórico)",
+        "rect": [
+          438,
+          263,
+          197,
+          21
+        ],
+        "requested": [
+          197,
+          21
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          346,
+          906,
+          370
+        ],
+        "requested": [
+          646,
+          414
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          296,
+          906,
+          28
+        ],
+        "requested": [
+          211,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Abrir fila real de distribuição",
+        "rect": [
+          22,
+          296,
+          211,
+          28
+        ],
+        "requested": [
+          211,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  },
+  {
+    "screen": "publicador-minimo",
+    "size": [
+      680,
+      540
+    ],
+    "widgets": [
+      {
+        "class": "Label",
+        "label": "Publicador de Marketing",
+        "rect": [
+          126,
+          18,
+          428,
+          41
+        ],
+        "requested": [
+          428,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "JSON: campanha, revisao, destino, aprovado. Apenas pré-validação local.",
+        "rect": [
+          81,
+          77,
+          517,
+          21
+        ],
+        "requested": [
+          517,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          108,
+          636,
+          142
+        ],
+        "requested": [
+          646,
+          142
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          260,
+          636,
+          28
+        ],
+        "requested": [
+          613,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exemplo — Modo Aula",
+        "rect": [
+          22,
+          260,
+          166,
+          28
+        ],
+        "requested": [
+          166,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Validar intenção de distribuição",
+        "rect": [
+          196,
+          260,
+          234,
+          28
+        ],
+        "requested": [
+          234,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Modo Aula (sem histórico)",
+        "rect": [
+          438,
+          263,
+          197,
+          21
+        ],
+        "requested": [
+          197,
+          21
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          346,
+          636,
+          180
+        ],
+        "requested": [
+          646,
+          414
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          296,
+          636,
+          28
+        ],
+        "requested": [
+          211,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Abrir fila real de distribuição",
+        "rect": [
+          22,
+          296,
+          211,
+          28
+        ],
+        "requested": [
+          211,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  },
+  {
+    "screen": "publicador-fila",
+    "size": [
+      1000,
+      650
+    ],
+    "widgets": [
+      {
+        "class": "TLabel",
+        "label": "Distribuição assistida — nenhum envio remoto",
+        "rect": [
+          227,
+          12,
+          545,
+          27
+        ],
+        "requested": [
+          545,
+          27
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Treeview",
+        "label": "",
+        "rect": [
+          12,
+          59,
+          976,
+          373
+        ],
+        "requested": [
+          692,
+          221
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          12,
+          448,
+          976,
+          142
+        ],
+        "requested": [
+          646,
+          142
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          12,
+          610,
+          976,
+          28
+        ],
+        "requested": [
+          544,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Importar pedido",
+        "rect": [
+          16,
+          610,
+          124,
+          28
+        ],
+        "requested": [
+          124,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Atualizar",
+        "rect": [
+          148,
+          610,
+          92,
+          28
+        ],
+        "requested": [
+          92,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Cancelar job",
+        "rect": [
+          248,
+          610,
+          100,
+          28
+        ],
+        "requested": [
+          100,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exportar job",
+        "rect": [
+          356,
+          610,
+          96,
+          28
+        ],
+        "requested": [
+          96,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Fechar",
+        "rect": [
+          460,
+          610,
+          92,
+          28
+        ],
+        "requested": [
+          92,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  }
+]

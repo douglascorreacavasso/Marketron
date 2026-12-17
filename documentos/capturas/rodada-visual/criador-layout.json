@@ -1,0 +1,394 @@
+[
+  {
+    "screen": "criador",
+    "size": [
+      950,
+      730
+    ],
+    "widgets": [
+      {
+        "class": "Label",
+        "label": "Criador de Conteúdo de Marketing",
+        "rect": [
+          174,
+          18,
+          602,
+          41
+        ],
+        "requested": [
+          602,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "JSON: produto, fato confirmado e chamada (cta).",
+        "rect": [
+          303,
+          77,
+          344,
+          21
+        ],
+        "requested": [
+          344,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          108,
+          906,
+          142
+        ],
+        "requested": [
+          646,
+          142
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          260,
+          906,
+          28
+        ],
+        "requested": [
+          557,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exemplo — Modo Aula",
+        "rect": [
+          22,
+          260,
+          166,
+          28
+        ],
+        "requested": [
+          166,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Criar propostas textuais",
+        "rect": [
+          196,
+          260,
+          178,
+          28
+        ],
+        "requested": [
+          178,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Modo Aula (sem histórico)",
+        "rect": [
+          382,
+          263,
+          197,
+          21
+        ],
+        "requested": [
+          197,
+          21
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          338,
+          906,
+          378
+        ],
+        "requested": [
+          646,
+          414
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          288,
+          906,
+          28
+        ],
+        "requested": [
+          313,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Importar arquivo",
+        "rect": [
+          22,
+          288,
+          129,
+          28
+        ],
+        "requested": [
+          129,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exportar CreativePack",
+        "rect": [
+          159,
+          288,
+          168,
+          28
+        ],
+        "requested": [
+          168,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  },
+  {
+    "screen": "criador-minimo",
+    "size": [
+      680,
+      540
+    ],
+    "widgets": [
+      {
+        "class": "Label",
+        "label": "Criador de Conteúdo de Marketing",
+        "rect": [
+          39,
+          18,
+          602,
+          41
+        ],
+        "requested": [
+          602,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "JSON: produto, fato confirmado e chamada (cta).",
+        "rect": [
+          168,
+          77,
+          344,
+          21
+        ],
+        "requested": [
+          344,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          108,
+          636,
+          142
+        ],
+        "requested": [
+          646,
+          142
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          260,
+          636,
+          28
+        ],
+        "requested": [
+          557,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exemplo — Modo Aula",
+        "rect": [
+          22,
+          260,
+          166,
+          28
+        ],
+        "requested": [
+          166,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Criar propostas textuais",
+        "rect": [
+          196,
+          260,
+          178,
+          28
+        ],
+        "requested": [
+          178,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Modo Aula (sem histórico)",
+        "rect": [
+          382,
+          263,
+          197,
+          21
+        ],
+        "requested": [
+          197,
+          21
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          338,
+          636,
+          188
+        ],
+        "requested": [
+          646,
+          414
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          288,
+          636,
+          28
+        ],
+        "requested": [
+          313,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Importar arquivo",
+        "rect": [
+          22,
+          288,
+          129,
+          28
+        ],
+        "requested": [
+          129,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exportar CreativePack",
+        "rect": [
+          159,
+          288,
+          168,
+          28
+        ],
+        "requested": [
+          168,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  }
+]

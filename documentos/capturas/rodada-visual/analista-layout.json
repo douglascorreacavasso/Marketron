@@ -1,0 +1,862 @@
+[
+  {
+    "screen": "analista",
+    "size": [
+      950,
+      730
+    ],
+    "widgets": [
+      {
+        "class": "Label",
+        "label": "Analista de Marketing",
+        "rect": [
+          282,
+          18,
+          386,
+          41
+        ],
+        "requested": [
+          386,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "JSON: impressoes, cliques e conversoes (eventos únicos). Ausente não é zero.",
+        "rect": [
+          202,
+          77,
+          545,
+          21
+        ],
+        "requested": [
+          545,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          108,
+          906,
+          142
+        ],
+        "requested": [
+          646,
+          142
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          260,
+          906,
+          28
+        ],
+        "requested": [
+          619,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exemplo — Modo Aula",
+        "rect": [
+          22,
+          260,
+          166,
+          28
+        ],
+        "requested": [
+          166,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Calcular indicadores observados",
+        "rect": [
+          196,
+          260,
+          240,
+          28
+        ],
+        "requested": [
+          240,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Modo Aula (sem histórico)",
+        "rect": [
+          444,
+          263,
+          197,
+          21
+        ],
+        "requested": [
+          197,
+          21
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          338,
+          906,
+          378
+        ],
+        "requested": [
+          646,
+          414
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          288,
+          906,
+          28
+        ],
+        "requested": [
+          459,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Importar arquivo",
+        "rect": [
+          22,
+          288,
+          129,
+          28
+        ],
+        "requested": [
+          129,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exportar AnalysisReport",
+        "rect": [
+          159,
+          288,
+          179,
+          28
+        ],
+        "requested": [
+          179,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Laboratório A/B",
+        "rect": [
+          354,
+          288,
+          119,
+          28
+        ],
+        "requested": [
+          119,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  },
+  {
+    "screen": "analista-minimo",
+    "size": [
+      680,
+      540
+    ],
+    "widgets": [
+      {
+        "class": "Label",
+        "label": "Analista de Marketing",
+        "rect": [
+          147,
+          18,
+          386,
+          41
+        ],
+        "requested": [
+          386,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "JSON: impressoes, cliques e conversoes (eventos únicos). Ausente não é zero.",
+        "rect": [
+          67,
+          77,
+          545,
+          21
+        ],
+        "requested": [
+          545,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          108,
+          636,
+          142
+        ],
+        "requested": [
+          646,
+          142
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          260,
+          636,
+          28
+        ],
+        "requested": [
+          619,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exemplo — Modo Aula",
+        "rect": [
+          22,
+          260,
+          166,
+          28
+        ],
+        "requested": [
+          166,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Calcular indicadores observados",
+        "rect": [
+          196,
+          260,
+          240,
+          28
+        ],
+        "requested": [
+          240,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Modo Aula (sem histórico)",
+        "rect": [
+          444,
+          263,
+          197,
+          21
+        ],
+        "requested": [
+          197,
+          21
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          338,
+          636,
+          188
+        ],
+        "requested": [
+          646,
+          414
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          288,
+          636,
+          28
+        ],
+        "requested": [
+          459,
+          28
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Importar arquivo",
+        "rect": [
+          22,
+          288,
+          129,
+          28
+        ],
+        "requested": [
+          129,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exportar AnalysisReport",
+        "rect": [
+          159,
+          288,
+          179,
+          28
+        ],
+        "requested": [
+          179,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Laboratório A/B",
+        "rect": [
+          354,
+          288,
+          119,
+          28
+        ],
+        "requested": [
+          119,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  },
+  {
+    "screen": "analista-ab",
+    "size": [
+      700,
+      620
+    ],
+    "widgets": [
+      {
+        "class": "TLabel",
+        "label": "Comparação de dois grupos independentes — horizonte fixo",
+        "rect": [
+          138,
+          12,
+          424,
+          19
+        ],
+        "requested": [
+          424,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          18,
+          43,
+          664,
+          237
+        ],
+        "requested": [
+          336,
+          237
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Experimento",
+        "rect": [
+          18,
+          47,
+          92,
+          19
+        ],
+        "requested": [
+          92,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR1",
+        "rect": [
+          157,
+          45,
+          525,
+          23
+        ],
+        "requested": [
+          186,
+          23
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Grupo A",
+        "rect": [
+          18,
+          74,
+          58,
+          19
+        ],
+        "requested": [
+          58,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR2",
+        "rect": [
+          157,
+          72,
+          525,
+          23
+        ],
+        "requested": [
+          186,
+          23
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Expostos A",
+        "rect": [
+          18,
+          101,
+          76,
+          19
+        ],
+        "requested": [
+          76,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR3",
+        "rect": [
+          157,
+          99,
+          525,
+          23
+        ],
+        "requested": [
+          186,
+          23
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Eventos A",
+        "rect": [
+          18,
+          128,
+          70,
+          19
+        ],
+        "requested": [
+          70,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR4",
+        "rect": [
+          157,
+          126,
+          525,
+          23
+        ],
+        "requested": [
+          186,
+          23
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Grupo B",
+        "rect": [
+          18,
+          155,
+          59,
+          19
+        ],
+        "requested": [
+          59,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR5",
+        "rect": [
+          157,
+          153,
+          525,
+          23
+        ],
+        "requested": [
+          186,
+          23
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Expostos B",
+        "rect": [
+          18,
+          182,
+          77,
+          19
+        ],
+        "requested": [
+          77,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR6",
+        "rect": [
+          157,
+          180,
+          525,
+          23
+        ],
+        "requested": [
+          186,
+          23
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Eventos B",
+        "rect": [
+          18,
+          209,
+          71,
+          19
+        ],
+        "requested": [
+          71,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR7",
+        "rect": [
+          157,
+          207,
+          525,
+          23
+        ],
+        "requested": [
+          186,
+          23
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Efeito mínimo (p.p.)",
+        "rect": [
+          18,
+          236,
+          139,
+          19
+        ],
+        "requested": [
+          139,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR8",
+        "rect": [
+          157,
+          234,
+          525,
+          23
+        ],
+        "requested": [
+          186,
+          23
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Métrica primária",
+        "rect": [
+          18,
+          260,
+          120,
+          19
+        ],
+        "requested": [
+          120,
+          19
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCombobox",
+        "label": "PY_VAR9",
+        "rect": [
+          157,
+          259,
+          525,
+          21
+        ],
+        "requested": [
+          197,
+          21
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Alocação aleatória",
+        "rect": [
+          18,
+          283,
+          148,
+          21
+        ],
+        "requested": [
+          148,
+          21
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Grupos independentes, eventos únicos",
+        "rect": [
+          18,
+          310,
+          290,
+          21
+        ],
+        "requested": [
+          290,
+          21
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Horizonte fixado e coleta encerrada",
+        "rect": [
+          18,
+          337,
+          269,
+          21
+        ],
+        "requested": [
+          269,
+          21
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Métrica definida antes da coleta",
+        "rect": [
+          18,
+          364,
+          245,
+          21
+        ],
+        "requested": [
+          245,
+          21
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Avaliar grupos",
+        "rect": [
+          294,
+          400,
+          112,
+          28
+        ],
+        "requested": [
+          112,
+          28
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  }
+]

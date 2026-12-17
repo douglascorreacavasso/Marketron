@@ -1,0 +1,483 @@
+{
+  "schema": "rip-web-preview/1",
+  "cells": [
+    {
+      "x": 4.861111111111112,
+      "y": 2.393617021276596,
+      "w": 9.713541666666666,
+      "h": 2.2340425531914896,
+      "text": "h1",
+      "color": "#227cbd"
+    },
+    {
+      "x": 1.25,
+      "y": 8.72340425531915,
+      "w": 14.652777777777779,
+      "h": 3.5106382978723407,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 1.25,
+      "y": 12.446808510638299,
+      "w": 14.652777777777779,
+      "h": 3.5106382978723407,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 1.25,
+      "y": 16.170212765957448,
+      "w": 14.652777777777779,
+      "h": 3.5106382978723407,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 1.25,
+      "y": 19.893617021276597,
+      "w": 14.652777777777779,
+      "h": 3.5106382978723407,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 1.25,
+      "y": 23.617021276595747,
+      "w": 14.652777777777779,
+      "h": 3.5106382978723407,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 1.25,
+      "y": 27.340425531914892,
+      "w": 14.652777777777779,
+      "h": 3.5106382978723407,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 1.25,
+      "y": 31.06382978723404,
+      "w": 14.652777777777779,
+      "h": 3.5106382978723407,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 1.25,
+      "y": 34.78723404255319,
+      "w": 14.652777777777779,
+      "h": 3.5106382978723407,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 1.25,
+      "y": 38.51063829787234,
+      "w": 14.652777777777779,
+      "h": 3.5106382978723407,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 1.25,
+      "y": 42.23404255319149,
+      "w": 14.652777777777779,
+      "h": 3.5106382978723407,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 1.25,
+      "y": 45.95744680851064,
+      "w": 14.652777777777779,
+      "h": 3.5106382978723407,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 19.305555555555557,
+      "y": 2.7659574468085104,
+      "w": 28.454861111111114,
+      "h": 2.9787234042553195,
+      "text": "h2",
+      "color": "#227cbd"
+    },
+    {
+      "x": 80.72374131944444,
+      "y": 3.2446808510638294,
+      "w": 10.19314236111111,
+      "h": 4.042553191489362,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 91.611328125,
+      "y": 3.2446808510638294,
+      "w": 6.305338541666666,
+      "h": 4.042553191489362,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 20.76388888888889,
+      "y": 12.340425531914894,
+      "w": 75.69444444444444,
+      "h": 1.9148936170212765,
+      "text": "h3",
+      "color": "#227cbd"
+    },
+    {
+      "x": 20.76388888888889,
+      "y": 24.893617021276597,
+      "w": 75.69444444444444,
+      "h": 1.9148936170212765,
+      "text": "h3",
+      "color": "#227cbd"
+    },
+    {
+      "x": 20.76388888888889,
+      "y": 33.191489361702125,
+      "w": 18.194444444444443,
+      "h": 4.8936170212765955,
+      "text": "input",
+      "color": "#227cbd"
+    },
+    {
+      "x": 39.93055555555556,
+      "y": 33.191489361702125,
+      "w": 18.194444444444443,
+      "h": 4.8936170212765955,
+      "text": "input",
+      "color": "#227cbd"
+    },
+    {
+      "x": 59.09722222222222,
+      "y": 33.191489361702125,
+      "w": 18.194444444444443,
+      "h": 4.8936170212765955,
+      "text": "input",
+      "color": "#227cbd"
+    },
+    {
+      "x": 78.26388888888889,
+      "y": 33.191489361702125,
+      "w": 18.194444444444443,
+      "h": 4.361702127659575,
+      "text": "select",
+      "color": "#227cbd"
+    },
+    {
+      "x": 20.76388888888889,
+      "y": 39.57446808510638,
+      "w": 14.950086805555557,
+      "h": 4.042553191489362,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 36.26953125,
+      "y": 39.57446808510638,
+      "w": 21.220703125,
+      "h": 4.042553191489362,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 58.04578993055556,
+      "y": 39.57446808510638,
+      "w": 10.302734375,
+      "h": 4.042553191489362,
+      "text": "button",
+      "color": "#227cbd"
+    },
+    {
+      "x": 68.90407986111111,
+      "y": 39.57446808510638,
+      "w": 9.440104166666668,
+      "h": 4.042553191489362,
+      "text": "button",
+      "color": "#227cbd"
+    }
+  ],
+  "report": [
+    {
+      "id": "e1",
+      "tag": "h1",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 18,
+        "radius": 0
+      },
+      "cellIndex": 0
+    },
+    {
+      "id": "e2",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      },
+      "cellIndex": 1
+    },
+    {
+      "id": "e3",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      },
+      "cellIndex": 2
+    },
+    {
+      "id": "e4",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      },
+      "cellIndex": 3
+    },
+    {
+      "id": "e5",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      },
+      "cellIndex": 4
+    },
+    {
+      "id": "e6",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      },
+      "cellIndex": 5
+    },
+    {
+      "id": "e7",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      },
+      "cellIndex": 6
+    },
+    {
+      "id": "e8",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      },
+      "cellIndex": 7
+    },
+    {
+      "id": "e9",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      },
+      "cellIndex": 8
+    },
+    {
+      "id": "e10",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      },
+      "cellIndex": 9
+    },
+    {
+      "id": "e11",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      },
+      "cellIndex": 10
+    },
+    {
+      "id": "e12",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      },
+      "cellIndex": 11
+    },
+    {
+      "id": "e13",
+      "tag": "h2",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 24,
+        "radius": 0
+      },
+      "cellIndex": 12
+    },
+    {
+      "id": "e14",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 14,
+        "radius": 12
+      },
+      "cellIndex": 13
+    },
+    {
+      "id": "e15",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 14,
+        "radius": 12
+      },
+      "cellIndex": 14
+    },
+    {
+      "id": "e16",
+      "tag": "h3",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 16,
+        "radius": 0
+      },
+      "cellIndex": 15
+    },
+    {
+      "id": "e17",
+      "tag": "h3",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 16,
+        "radius": 0
+      },
+      "cellIndex": 16
+    },
+    {
+      "id": "e18",
+      "tag": "input",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 16,
+        "radius": 10
+      },
+      "cellIndex": 17
+    },
+    {
+      "id": "e19",
+      "tag": "input",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 16,
+        "radius": 10
+      },
+      "cellIndex": 18
+    },
+    {
+      "id": "e20",
+      "tag": "input",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 16,
+        "radius": 10
+      },
+      "cellIndex": 19
+    },
+    {
+      "id": "e21",
+      "tag": "select",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 16,
+        "radius": 10
+      },
+      "cellIndex": 20
+    },
+    {
+      "id": "e22",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 14,
+        "radius": 12
+      },
+      "cellIndex": 21
+    },
+    {
+      "id": "e23",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 14,
+        "radius": 12
+      },
+      "cellIndex": 22
+    },
+    {
+      "id": "e24",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 14,
+        "radius": 12
+      },
+      "cellIndex": 23
+    },
+    {
+      "id": "e25",
+      "tag": "button",
+      "parent": null,
+      "status": "célula proposta",
+      "style": {
+        "fontSize": 14,
+        "radius": 12
+      },
+      "cellIndex": 24
+    }
+  ],
+  "skipped": 0
+}
