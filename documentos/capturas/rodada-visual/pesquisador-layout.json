@@ -1,0 +1,1228 @@
+[
+  {
+    "screen": "pesquisador",
+    "size": [
+      950,
+      730
+    ],
+    "widgets": [
+      {
+        "class": "Label",
+        "label": "Pesquisador de Marketing",
+        "rect": [
+          246,
+          18,
+          457,
+          41
+        ],
+        "requested": [
+          457,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "Fundação V0.5 — aprendizado por experiências, operação local",
+        "rect": [
+          249,
+          67,
+          451,
+          21
+        ],
+        "requested": [
+          451,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "Referências por linha ou JSON pesquisa_estrategica. Importe arquivo e execute em modo real para exportar ResearchPack.",
+        "rect": [
+          180,
+          98,
+          589,
+          38
+        ],
+        "requested": [
+          589,
+          38
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "01  ·  Entrada e referências",
+        "rect": [
+          22,
+          146,
+          236,
+          23
+        ],
+        "requested": [
+          236,
+          23
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          173,
+          906,
+          123
+        ],
+        "requested": [
+          644,
+          123
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          454,
+          906,
+          254
+        ],
+        "requested": [
+          644,
+          412
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          306,
+          906,
+          66
+        ],
+        "requested": [
+          430,
+          66
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exemplo — Modo Aula",
+        "rect": [
+          22,
+          306,
+          179,
+          35
+        ],
+        "requested": [
+          179,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Analisar técnicas cadastradas",
+        "rect": [
+          209,
+          306,
+          235,
+          35
+        ],
+        "requested": [
+          235,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Modo Aula — sem gravação de experiência",
+        "rect": [
+          22,
+          345,
+          329,
+          27
+        ],
+        "requested": [
+          329,
+          27
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          382,
+          906,
+          35
+        ],
+        "requested": [
+          485,
+          35
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Importar arquivo",
+        "rect": [
+          22,
+          382,
+          142,
+          35
+        ],
+        "requested": [
+          142,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exportar ResearchPack",
+        "rect": [
+          172,
+          382,
+          188,
+          35
+        ],
+        "requested": [
+          188,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Nova missão",
+        "rect": [
+          376,
+          382,
+          123,
+          35
+        ],
+        "requested": [
+          123,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "02  ·  Resultado e receitas",
+        "rect": [
+          22,
+          427,
+          225,
+          23
+        ],
+        "requested": [
+          225,
+          23
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  },
+  {
+    "screen": "pesquisador-minimo",
+    "size": [
+      680,
+      600
+    ],
+    "widgets": [
+      {
+        "class": "Label",
+        "label": "Pesquisador de Marketing",
+        "rect": [
+          111,
+          18,
+          457,
+          41
+        ],
+        "requested": [
+          457,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "Fundação V0.5 — aprendizado por experiências, operação local",
+        "rect": [
+          114,
+          67,
+          451,
+          21
+        ],
+        "requested": [
+          451,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "Referências por linha ou JSON pesquisa_estrategica. Importe arquivo e execute em modo real para exportar ResearchPack.",
+        "rect": [
+          45,
+          98,
+          589,
+          38
+        ],
+        "requested": [
+          589,
+          38
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "01  ·  Entrada e referências",
+        "rect": [
+          22,
+          146,
+          236,
+          23
+        ],
+        "requested": [
+          236,
+          23
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          173,
+          636,
+          123
+        ],
+        "requested": [
+          644,
+          123
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          454,
+          636,
+          124
+        ],
+        "requested": [
+          644,
+          412
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          306,
+          636,
+          66
+        ],
+        "requested": [
+          430,
+          66
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exemplo — Modo Aula",
+        "rect": [
+          22,
+          306,
+          179,
+          35
+        ],
+        "requested": [
+          179,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Analisar técnicas cadastradas",
+        "rect": [
+          209,
+          306,
+          235,
+          35
+        ],
+        "requested": [
+          235,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Modo Aula — sem gravação de experiência",
+        "rect": [
+          22,
+          345,
+          329,
+          27
+        ],
+        "requested": [
+          329,
+          27
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          382,
+          636,
+          35
+        ],
+        "requested": [
+          485,
+          35
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Importar arquivo",
+        "rect": [
+          22,
+          382,
+          142,
+          35
+        ],
+        "requested": [
+          142,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exportar ResearchPack",
+        "rect": [
+          172,
+          382,
+          188,
+          35
+        ],
+        "requested": [
+          188,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Nova missão",
+        "rect": [
+          376,
+          382,
+          123,
+          35
+        ],
+        "requested": [
+          123,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "02  ·  Resultado e receitas",
+        "rect": [
+          22,
+          427,
+          225,
+          23
+        ],
+        "requested": [
+          225,
+          23
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  },
+  {
+    "screen": "pesquisador-resultado",
+    "size": [
+      950,
+      730
+    ],
+    "widgets": [
+      {
+        "class": "Label",
+        "label": "Pesquisador de Marketing",
+        "rect": [
+          246,
+          18,
+          457,
+          41
+        ],
+        "requested": [
+          457,
+          41
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "Fundação V0.5 — aprendizado por experiências, operação local",
+        "rect": [
+          249,
+          67,
+          451,
+          21
+        ],
+        "requested": [
+          451,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Label",
+        "label": "Referências por linha ou JSON pesquisa_estrategica. Importe arquivo e execute em modo real para exportar ResearchPack.",
+        "rect": [
+          180,
+          98,
+          589,
+          38
+        ],
+        "requested": [
+          589,
+          38
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "01  ·  Entrada e referências",
+        "rect": [
+          22,
+          146,
+          236,
+          23
+        ],
+        "requested": [
+          236,
+          23
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          173,
+          906,
+          123
+        ],
+        "requested": [
+          644,
+          123
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          22,
+          454,
+          906,
+          254
+        ],
+        "requested": [
+          644,
+          412
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          306,
+          906,
+          66
+        ],
+        "requested": [
+          430,
+          66
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exemplo — Modo Aula",
+        "rect": [
+          22,
+          306,
+          179,
+          35
+        ],
+        "requested": [
+          179,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Analisar técnicas cadastradas",
+        "rect": [
+          209,
+          306,
+          235,
+          35
+        ],
+        "requested": [
+          235,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "Modo Aula — sem gravação de experiência",
+        "rect": [
+          22,
+          345,
+          329,
+          27
+        ],
+        "requested": [
+          329,
+          27
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          22,
+          382,
+          906,
+          35
+        ],
+        "requested": [
+          485,
+          35
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Importar arquivo",
+        "rect": [
+          22,
+          382,
+          142,
+          35
+        ],
+        "requested": [
+          142,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Exportar ResearchPack",
+        "rect": [
+          172,
+          382,
+          188,
+          35
+        ],
+        "requested": [
+          188,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Nova missão",
+        "rect": [
+          376,
+          382,
+          123,
+          35
+        ],
+        "requested": [
+          123,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "02  ·  Resultado e receitas",
+        "rect": [
+          22,
+          427,
+          225,
+          23
+        ],
+        "requested": [
+          225,
+          23
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  },
+  {
+    "screen": "pesquisador-missao",
+    "size": [
+      900,
+      760
+    ],
+    "widgets": [
+      {
+        "class": "TLabel",
+        "label": "Pesquisa de técnicas — evidências anotadas",
+        "rect": [
+          169,
+          10,
+          562,
+          31
+        ],
+        "requested": [
+          562,
+          31
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Cadastre fatos próprios e referências que você verificou. O programa não busca páginas nesta bancada.",
+        "rect": [
+          115,
+          55,
+          670,
+          38
+        ],
+        "requested": [
+          670,
+          38
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          18,
+          105,
+          864,
+          198
+        ],
+        "requested": [
+          879,
+          198
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Identificador do produto",
+        "rect": [
+          18,
+          109,
+          172,
+          21
+        ],
+        "requested": [
+          172,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR1",
+        "rect": [
+          253,
+          105,
+          629,
+          29
+        ],
+        "requested": [
+          192,
+          29
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Revisão do produto",
+        "rect": [
+          18,
+          138,
+          138,
+          21
+        ],
+        "requested": [
+          138,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR2",
+        "rect": [
+          253,
+          134,
+          629,
+          29
+        ],
+        "requested": [
+          192,
+          29
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Nome",
+        "rect": [
+          18,
+          167,
+          45,
+          21
+        ],
+        "requested": [
+          45,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR3",
+        "rect": [
+          253,
+          163,
+          629,
+          29
+        ],
+        "requested": [
+          192,
+          29
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Chamada para ação",
+        "rect": [
+          18,
+          196,
+          148,
+          21
+        ],
+        "requested": [
+          148,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR4",
+        "rect": [
+          253,
+          192,
+          629,
+          29
+        ],
+        "requested": [
+          192,
+          29
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Fatos confirmados (um por linha)",
+        "rect": [
+          18,
+          226,
+          235,
+          21
+        ],
+        "requested": [
+          235,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Text",
+        "label": "",
+        "rect": [
+          253,
+          226,
+          629,
+          72
+        ],
+        "requested": [
+          644,
+          72
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabelframe",
+        "label": "Adicionar evidência anotada",
+        "rect": [
+          18,
+          317,
+          864,
+          163
+        ],
+        "requested": [
+          498,
+          163
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "URL da referência",
+        "rect": [
+          28,
+          340,
+          132,
+          21
+        ],
+        "requested": [
+          132,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TEntry",
+        "label": "PY_VAR5",
+        "rect": [
+          28,
+          365,
+          844,
+          29
+        ],
+        "requested": [
+          192,
+          29
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TFrame",
+        "label": "",
+        "rect": [
+          28,
+          403,
+          844,
+          27
+        ],
+        "requested": [
+          478,
+          27
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "demonstração",
+        "rect": [
+          31,
+          403,
+          126,
+          27
+        ],
+        "requested": [
+          126,
+          27
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "faq",
+        "rect": [
+          163,
+          403,
+          48,
+          27
+        ],
+        "requested": [
+          48,
+          27
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "oferta",
+        "rect": [
+          217,
+          403,
+          67,
+          27
+        ],
+        "requested": [
+          67,
+          27
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "educativo",
+        "rect": [
+          290,
+          403,
+          94,
+          27
+        ],
+        "requested": [
+          94,
+          27
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TCheckbutton",
+        "label": "comparação",
+        "rect": [
+          390,
+          403,
+          113,
+          27
+        ],
+        "requested": [
+          113,
+          27
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TButton",
+        "label": "Adicionar / reunir técnicas",
+        "rect": [
+          28,
+          439,
+          209,
+          35
+        ],
+        "requested": [
+          209,
+          35
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "Treeview",
+        "label": "",
+        "rect": [
+          18,
+          494,
+          864,
+          224
+        ],
+        "requested": [
+          734,
+          224
+        ],
+        "interactive": true,
+        "clipped": false,
+        "compressed": false
+      },
+      {
+        "class": "TLabel",
+        "label": "Nenhuma evidência.",
+        "rect": [
+          18,
+          726,
+          150,
+          21
+        ],
+        "requested": [
+          150,
+          21
+        ],
+        "interactive": false,
+        "clipped": false,
+        "compressed": false
+      }
+    ]
+  }
+]

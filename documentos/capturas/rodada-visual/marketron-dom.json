@@ -1,0 +1,384 @@
+{
+  "schema": "rip-web-group/1",
+  "viewport": {
+    "width": 1440,
+    "height": 940
+  },
+  "elements": [
+    {
+      "id": "e1",
+      "parent": null,
+      "tag": "h1",
+      "rect": {
+        "x": 70,
+        "y": 22.5,
+        "width": 139.875,
+        "height": 21
+      },
+      "style": {
+        "fontSize": 18,
+        "radius": 0
+      }
+    },
+    {
+      "id": "e2",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 18,
+        "y": 82,
+        "width": 211,
+        "height": 33
+      },
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e3",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 18,
+        "y": 117,
+        "width": 211,
+        "height": 33
+      },
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e4",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 18,
+        "y": 152,
+        "width": 211,
+        "height": 33
+      },
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e5",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 18,
+        "y": 187,
+        "width": 211,
+        "height": 33
+      },
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e6",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 18,
+        "y": 222,
+        "width": 211,
+        "height": 33
+      },
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e7",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 18,
+        "y": 257,
+        "width": 211,
+        "height": 33
+      },
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e8",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 18,
+        "y": 292,
+        "width": 211,
+        "height": 33
+      },
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e9",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 18,
+        "y": 327,
+        "width": 211,
+        "height": 33
+      },
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e10",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 18,
+        "y": 362,
+        "width": 211,
+        "height": 33
+      },
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e11",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 18,
+        "y": 397,
+        "width": 211,
+        "height": 33
+      },
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e12",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 18,
+        "y": 432,
+        "width": 211,
+        "height": 33
+      },
+      "style": {
+        "fontSize": 13.5,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e13",
+      "parent": null,
+      "tag": "h2",
+      "rect": {
+        "x": 278,
+        "y": 26,
+        "width": 409.75,
+        "height": 28
+      },
+      "style": {
+        "fontSize": 24,
+        "radius": 0
+      }
+    },
+    {
+      "id": "e14",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 1162.421875,
+        "y": 30.5,
+        "width": 146.78125,
+        "height": 38
+      },
+      "style": {
+        "fontSize": 14,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e15",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 1319.203125,
+        "y": 30.5,
+        "width": 90.796875,
+        "height": 38
+      },
+      "style": {
+        "fontSize": 14,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e16",
+      "parent": null,
+      "tag": "h3",
+      "rect": {
+        "x": 299,
+        "y": 116,
+        "width": 1090,
+        "height": 18
+      },
+      "style": {
+        "fontSize": 16,
+        "radius": 0
+      }
+    },
+    {
+      "id": "e17",
+      "parent": null,
+      "tag": "h3",
+      "rect": {
+        "x": 299,
+        "y": 234,
+        "width": 1090,
+        "height": 18
+      },
+      "style": {
+        "fontSize": 16,
+        "radius": 0
+      }
+    },
+    {
+      "id": "e18",
+      "parent": null,
+      "tag": "input",
+      "rect": {
+        "x": 299,
+        "y": 312,
+        "width": 262,
+        "height": 54
+      },
+      "style": {
+        "fontSize": 16,
+        "radius": 10
+      }
+    },
+    {
+      "id": "e19",
+      "parent": null,
+      "tag": "input",
+      "rect": {
+        "x": 575,
+        "y": 312,
+        "width": 262,
+        "height": 54
+      },
+      "style": {
+        "fontSize": 16,
+        "radius": 10
+      }
+    },
+    {
+      "id": "e20",
+      "parent": null,
+      "tag": "input",
+      "rect": {
+        "x": 851,
+        "y": 312,
+        "width": 262,
+        "height": 54
+      },
+      "style": {
+        "fontSize": 16,
+        "radius": 10
+      }
+    },
+    {
+      "id": "e21",
+      "parent": null,
+      "tag": "select",
+      "rect": {
+        "x": 1127,
+        "y": 312,
+        "width": 262,
+        "height": 41
+      },
+      "style": {
+        "fontSize": 16,
+        "radius": 10
+      }
+    },
+    {
+      "id": "e22",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 299,
+        "y": 380,
+        "width": 215.28125,
+        "height": 38
+      },
+      "style": {
+        "fontSize": 14,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e23",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 522.28125,
+        "y": 380,
+        "width": 305.578125,
+        "height": 38
+      },
+      "style": {
+        "fontSize": 14,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e24",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 835.859375,
+        "y": 380,
+        "width": 148.359375,
+        "height": 38
+      },
+      "style": {
+        "fontSize": 14,
+        "radius": 12
+      }
+    },
+    {
+      "id": "e25",
+      "parent": null,
+      "tag": "button",
+      "rect": {
+        "x": 992.21875,
+        "y": 380,
+        "width": 135.9375,
+        "height": 38
+      },
+      "style": {
+        "fontSize": 14,
+        "radius": 12
+      }
+    }
+  ]
+}
