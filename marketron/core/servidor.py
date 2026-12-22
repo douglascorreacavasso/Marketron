@@ -703,6 +703,31 @@ class Aplicacao:
                     "SELECT a.*, c.titulo FROM aprovacoes a LEFT JOIN conteudos c ON c.id = a.conteudo_id "
                     "ORDER BY a.id DESC LIMIT 12")}
 
+    def aprendizado_layout(self, dados: dict) -> dict:
+        """Explicit local evaluation, never sends, schedules or approves drafts."""
+        from .experiencia import rede_local
+        from .layout_learning import LayoutLearning, auditar, contexto
+        from ..motores.m05_designer import aplicar_briefing, montar_anuncio
+        if dados.get("medir") is not True:
+            return {"erro": "Confirme somente as três renderizações técnicas locais com medir=true."}
+        produto_id = _numero(dados.get("produto_id"))
+        produto = db.um("SELECT * FROM produtos WHERE id = ?", (produto_id,))
+        formato = dados.get("formato") or "feed"
+        if not produto or not isinstance(formato,str) or formato not in config.FORMATOS_ANUNCIO:
+            return {"erro": "Produto ou formato inválido."}
+        produto["fotos_lista"] = _lista(produto.get("fotos"))
+        try:
+            produto=aplicar_briefing(produto,dados)
+            store=LayoutLearning(rede_local())
+            ctx=contexto(produto,formato)
+            advice=store.recommend(produto_id,ctx,produto["composicao"])
+            result=auditar(produto,formato,montar_anuncio)
+            event=store.record(produto_id,ctx,result)
+            return {"ok":True,"auditoria":result,"sugestao_previa":advice,"experiencia_id":event,
+                    "politica":"somente_auditoria_tecnica_local","enviado":False}
+        except ValueError as exc:
+            return {"erro":str(exc)}
+
     def previa_anuncio(self, dados: dict) -> dict:
         """Renderiza em memória, sem inserir rascunhos ou criar fila."""
         from ..motores.m05_designer import aplicar_briefing, montar_anuncio
@@ -1063,6 +1088,7 @@ class Aplicacao:
             ("GET", r"/api/loja/captura$", lambda m: self.estado_captura()),
             ("GET", r"/api/aprendizado$", lambda m: self.aprendizado()),
             ("POST", r"/api/estudio$", lambda m: self.estudio(dados)),
+            ("POST", r"/api/estudio/aprender-layout$", lambda m: self.aprendizado_layout(dados)),
             ("POST", r"/api/estudio/previa$", lambda m: self.previa_anuncio(dados)),
             ("POST", r"/api/estudio/previa-video$", lambda m: self.previa_roteiro_video(dados)),
             ("GET", r"/api/concorrentes$", lambda m: self.listar_concorrentes()),
@@ -1142,6 +1168,15 @@ class Manipulador(BaseHTTPRequestHandler):
 
     def do_POST(self):  # noqa: N802
         caminho = urllib.parse.urlparse(self.path).path
+        if caminho == "/api/estudio/aprender-layout":
+            port = self.server.server_port
+            hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+            origin = self.headers.get("Origin")
+            if (self.headers.get("Host") not in hosts or
+                (origin is not None and origin not in {"http://"+h for h in hosts})):
+                return self._json(403, {"erro":"Origem local necessária."})
+            if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
+                return self._json(415, {"erro":"Use application/json na auditoria local."})
         try:
             tamanho = int(self.headers.get("Content-Length") or 0)
         except ValueError:

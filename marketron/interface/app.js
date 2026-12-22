@@ -903,7 +903,7 @@ document.getElementById("botao-previa-anuncio").addEventListener("click", () => 
   const briefing = {produto_id: formulario.get("produto_id"), comparar: true,
     variantes: Number(formulario.get("variantes") || 1), ...briefingAnuncio(formulario)};
   const opcoes = formatos.map(f => `<option value="${texto(f)}">${texto(estado.config?.formatos?.[f]?.nome || f)}</option>`).join("");
-  modal("Comparação — sem salvar", `<div class="campo"><label for="formato-comparacao">Formato</label><select id="formato-comparacao">${opcoes}</select></div><p class="sub">Compare os cartões antes de gerar. O carrossel tem três cartões; os outros formatos respeitam a quantidade escolhida.</p><div id="painel-comparacao" class="comparacao-anuncios" aria-live="polite"></div><p class="sub">Nenhum material será cadastrado ou enviado nesta prévia.</p>`, "1100px");
+  modal("Comparação — sem salvar", `<div class="campo"><label for="formato-comparacao">Formato</label><select id="formato-comparacao">${opcoes}</select></div><p class="sub">Compare os cartões antes de gerar. O carrossel tem três cartões; os outros formatos respeitam a quantidade escolhida.</p><div id="painel-comparacao" class="comparacao-anuncios" aria-live="polite"></div><button id="medir-layout-tecnico" type="button">Medir 3 composições e guardar auditoria local</button><p id="resultado-layout-tecnico" role="status"></p><p class="sub">Nenhum material será cadastrado ou enviado nesta prévia.</p>`, "1100px");
   const seletor = document.getElementById("formato-comparacao");
   const painel = document.getElementById("painel-comparacao");
   let pedido = 0;
@@ -929,6 +929,21 @@ document.getElementById("botao-previa-anuncio").addEventListener("click", () => 
       if (atual === pedido) { seletor.disabled = false; bloquearEstudio(false); }
     }
   }
+  const medir = document.getElementById("medir-layout-tecnico");
+  const auditoria = document.getElementById("resultado-layout-tecnico");
+  medir.addEventListener("click", async()=>{
+    const formato = seletor.value;
+    medir.disabled = true;
+    auditoria.textContent = "Executando três auditorias técnicas locais, sem envio…";
+    try{
+      const r=await api("/api/estudio/aprender-layout",{method:"POST",body:JSON.stringify({...briefing,formato,medir:true})});
+      if(r.erro) throw new Error(r.erro);
+      const d=r.sugestao_previa;
+      auditoria.textContent = formato+": "+Object.entries(r.auditoria).map(([k,v])=>k+" "+(v?"ok":"revisar")).join(" · ")+
+        ". "+(d.estado==="sugestao_tecnica"?"Sugestão técnica anterior: "+d.composicao+".":"Sem mudança de composição.")+
+        " Nenhuma aprovação ou publicação foi feita.";
+    }catch(e){auditoria.textContent=e.message;}finally{medir.disabled=false;}
+  });
   seletor.addEventListener("change", mostrar);
   mostrar();
 });
