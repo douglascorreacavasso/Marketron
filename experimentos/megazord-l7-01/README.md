@@ -1,0 +1,10 @@
+# Megazord L7-01 Loja Automática — prova local sintética
+A integração reproduz VA Banco/mídia, Marketron M04/M05/M06/M09, CCS motor.js e New API LocalServer. Produto autoral ilustrativo criado pelo próprio script; catálogo, fila e recibos são sintéticos. Não usa banco de produção, não acessa redes externas, não vende, não envia mensagens, não publica e não cobra.
+
+## Reprodução
+python shop_gate.py --stage PASTA_VAZIA --va CAMINHO_VA/PROGRAMA_V1 --marketron CAMINHO_MARKETRON_BASELINE --ccs CAMINHO_CCS/PROGRAMA_V1 --newapi CAMINHO_NEW_API_PILOTO
+A opção Marketron baseline precisa apontar para o checkout anterior ao fix de status VA (testado HEAD 61d226fc66d0b6fd6ee61a16cc91acc2822bf66f). O script primeiro reproduz falha de parâmetros, depois aplica candidato em memória e compara. Esta branch também contém o fix real src de produtos.py. Se usar checkout corrigido, o teste de reprodução da falha deve usar o baseline anterior.
+
+A/B: faltava va_status na SQL, fazendo INSERT 15 placeholders vs 16 parâmetros. A correção cria va_status via migração e preserva status em INSERT e UPDATE. M04 usa frases comerciais genéricas não confirmadas; candidato injeta banco de frases somente com fatos sintéticos, título e corpo explicitamente preliminares, rejeita baseline antes de fila. M05/M06 geram 1 arte e 1 vídeo, M09 gera pacote local. A aprovação nativa repetida produz duplicação; candidato serial/atômico com índice único e hash do texto/arquivo/formatos/canal impede novo envio e exige aprovação fixture. CCS usa resposta confirmada do VA para FAQ e se abstém quando VA não tem dado. New API expõe apenas a operação local de leitura de recibo e fecha servidor após a prova; 401, 403, 404 e 422 reais.
+
+Limites: integração dedicada Estúdio Mídia não localizada; biblioteca mídia VA e M05/M06 são reais. Gate não liga backend de publicação, não escreve VA real nem promete produção. O teste de dedupe destina-se à fila SQLite local sintética; promoção, multi-processo, aprovação humana real e contas externas são fora do escopo.
