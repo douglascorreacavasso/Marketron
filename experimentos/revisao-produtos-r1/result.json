@@ -1,0 +1,17 @@
+{
+  "inputs": 285,
+  "selectedImages": 4,
+  "candidates": 3,
+  "unreviewed": 281,
+  "drafts": 18,
+  "formats": 6,
+  "videos": 1,
+  "video": {
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "duration": 8.366667
+  },
+  "publications": 0,
+  "scope": "private output; only selected images; no raw data in repo; no production VA modifications"
+}
