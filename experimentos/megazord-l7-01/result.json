@@ -1,0 +1,100 @@
+{
+  "fixture": "L7-FIXTURE-001",
+  "synthetic": true,
+  "va_sync": {
+    "baseline_error": "Incorrect number of bindings supplied. The current statement uses 15, and there are 16 supplied.",
+    "candidate_status_preserved": "ativo",
+    "first": {
+      "criados": 1,
+      "atualizados": 0,
+      "total": 1
+    },
+    "second": {
+      "criados": 0,
+      "atualizados": 1,
+      "total": 1
+    },
+    "photos_sha_match": true,
+    "va_unchanged": true
+  },
+  "M04": {
+    "baseline_unsupported_claims": [
+      "nota fiscal",
+      "nota",
+      "rastrei"
+    ],
+    "candidate_unsupported_claims": [],
+    "baseline_rejected_no_queue": true
+  },
+  "M05": {
+    "images": 1,
+    "dimensions": [
+      1080,
+      1080
+    ]
+  },
+  "M06": {
+    "video": true,
+    "probe": {
+      "codec": "h264",
+      "width": 1080,
+      "height": 1920,
+      "duration_seconds": 8.366667
+    }
+  },
+  "approval": {
+    "native_duplicate_rows": 2,
+    "candidate_rows_per_content": 1,
+    "deny_missing_approval": true,
+    "deny_tampered_hash": true,
+    "deny_unknown_channel": true,
+    "dedupe": true
+  },
+  "M09": {
+    "local_packages": 2,
+    "published": 0
+  },
+  "CCS": {
+    "known": true,
+    "unknown_abstention": {
+      "status": "abstain",
+      "reason": "VA source has no verified field",
+      "ccs_native_unknown_safe": true
+    }
+  },
+  "NewAPI": {
+    "receipts": [
+      {
+        "ready_local_only": true,
+        "receipt_hash": "16a7b405af781d1746bcd32df387ec82713157c778f6e501f21461c4105507b2",
+        "entry": {
+          "content_id": 2,
+          "channel": "Instagram",
+          "hash": "c1d591e3c38b4720982cf04ea38200af5159c4606b84a3258af6d26f64c8320d"
+        },
+        "sent": false,
+        "charged": false
+      },
+      {
+        "ready_local_only": true,
+        "receipt_hash": "911c814670e78ac747a2090e550c686ece91a6b7e766de6653a3f8f2a0600874",
+        "entry": {
+          "content_id": 3,
+          "channel": "TikTok",
+          "hash": "67c97396bde3b093c814c3ec635d38160b81c8f1b69aee7f0d585f0ba0e70d41"
+        },
+        "sent": false,
+        "charged": false
+      }
+    ],
+    "unauthorized401": true,
+    "scope403": true,
+    "unknown404": true,
+    "unexpected_field422": true,
+    "loopback_closed": true
+  },
+  "limitations": {
+    "EstudioMidia": "dedicated repo not found; actual VA media save + M05/M06 used",
+    "production": "not touched; all approvals synthetic; no ads, contact, charging or real order"
+  }
+}
