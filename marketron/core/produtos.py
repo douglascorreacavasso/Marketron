@@ -17,6 +17,7 @@ CAMPOS_MARKETING = ("slogan", "cta", "publico", "beneficios", "objetivo",
 
 COLUNAS_NOVAS = {
     "va_id": "INTEGER",
+    "va_status": "TEXT",
     "sku": "TEXT",
     "slogan": "TEXT",
     "cta": "TEXT",
@@ -65,7 +66,7 @@ def sincronizar() -> dict:
         if existente:
             db.atualizar(
                 "UPDATE produtos SET sku=?, nome=?, tipo=?, categoria=?, marca=?, descricao=?, "
-                "preco=?, preco_promocional=?, estoque=?, link_compra=?, sites=?, fotos=?, "
+                "preco=?, preco_promocional=?, estoque=?, link_compra=?, sites=?, fotos=?, va_status=?, "
                 "origem='va', atualizado_em=? WHERE id=?",
                 valores + (db.agora(), existente["id"]),
             )
@@ -73,8 +74,8 @@ def sincronizar() -> dict:
         else:
             db.inserir(
                 "INSERT INTO produtos (sku, nome, tipo, categoria, marca, descricao, preco, "
-                "preco_promocional, estoque, link_compra, sites, fotos, origem, va_id, criado_em, atualizado_em)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'va', ?, ?, ?)",
+                "preco_promocional, estoque, link_compra, sites, fotos, va_status, origem, va_id, criado_em, atualizado_em)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'va', ?, ?, ?)",
                 valores + (remoto["va_id"], db.agora(), db.agora()),
             )
             criados += 1
