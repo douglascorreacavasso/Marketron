@@ -1,0 +1,25 @@
+{
+  "baseline_media_files": 0,
+  "candidate_assets": [
+    {
+      "publication_id": 1,
+      "media_sha256": "6ca78054384254b027b0a5299226e1b50573f8939b05a9a3c5ca66e784f5f358",
+      "manifest_sha256": "0e09bc369e85b232dcc906f225880687a146ab6584a32e3adb0da4d1c55cb9bd",
+      "kind": ".jpg",
+      "bytes": 84572
+    },
+    {
+      "publication_id": 2,
+      "media_sha256": "ecc5603f5543ff2811fb567d5cf385e2cd1f2b6fbe30418bd273fcaa9132f9c7",
+      "manifest_sha256": "80aa8243f89b4c150f9f10321ac5ea1927686a20368a20a6e1af070aa687633f",
+      "kind": ".mp4",
+      "bytes": 137002
+    }
+  ],
+  "portable_packages": 2,
+  "negative_outside_path_blocked": true,
+  "real_api_portable_receipts": 2,
+  "tampered_manifest_rejected": true,
+  "published": 0,
+  "charged": 0
+}
