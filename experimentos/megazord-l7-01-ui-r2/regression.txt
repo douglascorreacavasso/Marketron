@@ -1,0 +1,6 @@
+Marketron candidato R2; Windows; Python -B; TEMP/TMP em E:; VA sintético; fallback VA desativado; conexões de socket Python não-loopback recusadas; suite unittest discover('testes').
+Ran 40 tests in 25.404s
+OK
+REGRESSION 40 0 0
+DISABLED (200, {'enabled': False}) (404, {'erro': 'Candidato desativado'})
+A suíte inclui criação de texto e imagem, configuração, regras, guardas de gasto, VA importação, rotas, catálogo com mocks de serviços externos, e os 21 motores.

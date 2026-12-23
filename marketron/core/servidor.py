@@ -17,6 +17,7 @@ from typing import Any
 
 from .. import config
 from ..core import aprovacao as modulo_aprovacao
+from . import l7_controller
 import time
 
 from ..core import db, regras
@@ -68,7 +69,7 @@ class Aplicacao:
     """Regras de negócio atrás da API; cada rota é uma função curta."""
 
     def __init__(self) -> None:
-        db.inicializar()
+        db.inicializar(com_exemplo=not l7_controller.active())
 
     # ---------------------------------------------------------------- painel
     def inicio(self) -> dict:
@@ -832,6 +833,10 @@ class Aplicacao:
 
     # ------------------------------------------------------------- despacho
     def despachar(self, metodo: str, caminho: str, dados: dict) -> tuple[int, dict]:
+        if caminho.startswith("/api/l7-local/"):
+            return l7_controller.route(metodo,caminho,dados)
+        if l7_controller.active() and metodo != "GET":
+            return 403, {"erro":"Perfil L7-01: somente corredor sintético autorizado"}
         ident = r"(?P<id>\d+)"
         rotas = [
             ("GET", r"/api/inicio$", lambda m: self.inicio()),
@@ -937,6 +942,10 @@ class Manipulador(BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802
         caminho = urllib.parse.urlparse(self.path).path
         tamanho = int(self.headers.get("Content-Length") or 0)
+        if caminho.startswith("/api/l7-local/"):
+            expected="http://127.0.0.1:"+str(self.server.server_port)
+            if self.headers.get("Origin")!=expected or self.headers.get("X-L7-Local-UI")!="1" or self.headers.get("Content-Type")!="application/json" or tamanho<1 or tamanho>4096:
+                return self._json(403,{"erro":"Origem ou contrato local inválido"})
         bruto = self.rfile.read(tamanho) if tamanho else b"{}"
         try:
             dados = json.loads(bruto or b"{}")
