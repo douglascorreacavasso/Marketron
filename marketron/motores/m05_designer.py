@@ -10,7 +10,7 @@ from __future__ import annotations
 import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
 
 from .. import config
 
@@ -191,6 +191,7 @@ def montar_anuncio(produto: dict, formato: str, semente: int, variante: int = 0)
             [0, 0, encaixada.width - 1, encaixada.height - 1],
             radius=int(min(encaixada.size) * 0.05), fill=255,
         )
+        mascara = ImageChops.multiply(mascara, encaixada.getchannel("A"))
         imagem.paste(encaixada, (area_foto[0], area_foto[1]), mascara)
         desenho = ImageDraw.Draw(imagem)
 
