@@ -1,0 +1,4 @@
+# Marketron — revisão privada R1
+Runner isolado do catálogo real. Informe source, repo, stage vazio e arquivo JSON de seleção explicitamente revisado. O schema de seleção contém id, name, provenance (photo ou AI), confidence, details, caption, files (caminhos relativos), e official opcional. O runner não classifica automaticamente imagens não revisadas e não abre vídeos de entrada. A base real de produção/VA permanece intocada; M05 desenha os formatos, M06 cria o vídeo em SQLite temporário. Não há publicação, atendimento, ações financeiras ou treinamento automático. O portal é local e exporta pareceres sem alterar a fila.
+
+Exemplo de seleção sintética (não inclui ativos): [{"id":"fixture","name":"Amostra","provenance":"photo","confidence":"fixture","details":"teste","caption":"rascunho","files":["fixture.jpg"]}]
