@@ -1,0 +1,29 @@
+            imagem = publicacao["arquivo"]
+            asset = None
+            if imagem:
+                original = Path(imagem).resolve()
+                try:
+                    original.relative_to(db.config.DIR_SAIDAS.resolve())
+                except ValueError:
+                    db.atualizar("UPDATE publicacoes SET status='bloqueado', resultado=? WHERE id=?",("Arquivo fora da saida local permitida", publicacao["id"]))
+                    continue
+                if not original.is_file():
+                    db.atualizar("UPDATE publicacoes SET status='bloqueado', resultado=? WHERE id=?",("Arquivo de conteudo inexistente", publicacao["id"]))
+                    continue
+                if original.suffix.lower() in {".png", ".jpg", ".jpeg", ".mp4", ".gif", ".webp"}:
+                    alvo = pasta / ("media" + original.suffix.lower())
+                    shutil.copyfile(original, alvo)
+                    digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+                    h = digest(original)
+                    if digest(alvo) != h:
+                        db.atualizar("UPDATE publicacoes SET status='bloqueado', resultado=? WHERE id=?",("Falha integridade media", publicacao["id"]))
+                        continue
+                    asset = {"file": alvo.name, "sha256": h, "bytes": alvo.stat().st_size}
+                elif publicacao["tipo"] == "video" or original.suffix.lower() not in {".txt"}:
+                    db.atualizar("UPDATE publicacoes SET status='bloqueado', resultado=? WHERE id=?",("Formato de midia nao suportado", publicacao["id"]))
+                    continue
+            elif publicacao["tipo"] == "video":
+                db.atualizar("UPDATE publicacoes SET status='bloqueado', resultado=? WHERE id=?",("Video ausente", publicacao["id"]))
+                continue
+            manifest = {"schema":"marketron-local-package-v1","publication_id": publicacao["id"],"content_id":publicacao["conteudo_id"],"channel":publicacao["canal"],"asset":asset,"text_sha256":hashlib.sha256((pasta/"texto.txt").read_bytes()).hexdigest(),"local_only":True,"sent":False}
+            (pasta/"manifest.json").write_text(json.dumps(manifest,sort_keys=True,ensure_ascii=False),encoding="utf-8")
