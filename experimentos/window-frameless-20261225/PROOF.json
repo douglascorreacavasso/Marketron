@@ -1,0 +1,151 @@
+{
+  "full_build_rejected": {
+    "oldExe": "4fcc15910c2cc2535fe3a4910956ced2c5ec2d3018d40ccc67846c5887bb44cd",
+    "newExe": "a27979bc95dff171510b1c39b88cecd6e88c234c5d3ba7ad7a1f825c64dc1722",
+    "outer_equal": 134,
+    "outer_changed": [
+      [
+        "base_library.zip",
+        1394480,
+        1394480
+      ],
+      [
+        "marketron\\interface\\app.js",
+        57044,
+        58926
+      ],
+      [
+        "marketron\\interface\\index.html",
+        21730,
+        21850
+      ]
+    ],
+    "outer_removed": [],
+    "outer_added": [
+      "api-ms-win-core-console-l1-1-0.dll",
+      "api-ms-win-core-datetime-l1-1-0.dll",
+      "api-ms-win-core-debug-l1-1-0.dll",
+      "api-ms-win-core-errorhandling-l1-1-0.dll",
+      "api-ms-win-core-fibers-l1-1-0.dll",
+      "api-ms-win-core-fibers-l1-1-1.dll",
+      "api-ms-win-core-file-l1-1-0.dll",
+      "api-ms-win-core-file-l1-2-0.dll",
+      "api-ms-win-core-file-l2-1-0.dll",
+      "api-ms-win-core-handle-l1-1-0.dll",
+      "api-ms-win-core-heap-l1-1-0.dll",
+      "api-ms-win-core-interlocked-l1-1-0.dll",
+      "api-ms-win-core-kernel32-legacy-l1-1-1.dll",
+      "api-ms-win-core-libraryloader-l1-1-0.dll",
+      "api-ms-win-core-localization-l1-2-0.dll",
+      "api-ms-win-core-memory-l1-1-0.dll",
+      "api-ms-win-core-namedpipe-l1-1-0.dll",
+      "api-ms-win-core-processenvironment-l1-1-0.dll",
+      "api-ms-win-core-processthreads-l1-1-0.dll",
+      "api-ms-win-core-processthreads-l1-1-1.dll",
+      "api-ms-win-core-profile-l1-1-0.dll",
+      "api-ms-win-core-rtlsupport-l1-1-0.dll",
+      "api-ms-win-core-string-l1-1-0.dll",
+      "api-ms-win-core-synch-l1-1-0.dll",
+      "api-ms-win-core-synch-l1-2-0.dll",
+      "api-ms-win-core-sysinfo-l1-1-0.dll",
+      "api-ms-win-core-sysinfo-l1-2-0.dll",
+      "api-ms-win-core-timezone-l1-1-0.dll",
+      "api-ms-win-core-util-l1-1-0.dll",
+      "api-ms-win-crt-conio-l1-1-0.dll",
+      "api-ms-win-crt-convert-l1-1-0.dll",
+      "api-ms-win-crt-environment-l1-1-0.dll",
+      "api-ms-win-crt-filesystem-l1-1-0.dll",
+      "api-ms-win-crt-heap-l1-1-0.dll",
+      "api-ms-win-crt-locale-l1-1-0.dll",
+      "api-ms-win-crt-math-l1-1-0.dll",
+      "api-ms-win-crt-process-l1-1-0.dll",
+      "api-ms-win-crt-runtime-l1-1-0.dll",
+      "api-ms-win-crt-stdio-l1-1-0.dll",
+      "api-ms-win-crt-string-l1-1-0.dll",
+      "api-ms-win-crt-time-l1-1-0.dll",
+      "api-ms-win-crt-utility-l1-1-0.dll",
+      "ucrtbase.dll"
+    ],
+    "pyz_equal": 717,
+    "pyz_changed": [
+      "marketron.core.servidor",
+      "marketron.integracoes.catalogo"
+    ],
+    "pyz_removed": [],
+    "pyz_added": [
+      "qa_shell",
+      "shell_window"
+    ],
+    "old_script_matches": true,
+    "new_script_matches": true
+  },
+  "narrow_archive": {
+    "original_sha": "4fcc15910c2cc2535fe3a4910956ced2c5ec2d3018d40ccc67846c5887bb44cd",
+    "candidate_sha": "20135c0b5a9678e9122e63a851b199d496be067e86a184b971c50a82178ba3a7",
+    "launcher_source_matches_original": true,
+    "python_cookie": 314,
+    "existing_archive_payload_and_PE_prefix_exact": true,
+    "other_entries_exact": 138,
+    "other_toc_entries_exact": true,
+    "all_options_exact": true,
+    "pyz_raw_equal": true,
+    "launcher_replaced_only": true,
+    "original_launcher_bytes_retained_unreferenced": true,
+    "new_script_sha": "9f913d968d5325b7ded9334b464e54195e3da8f8f9df41e18d2d36cc945367e8",
+    "new_script_source_sha": "8989b41930f283d015358877a188bf0e601b49b2e40f2d48a43250218a8892c3",
+    "old_entry": [
+      26362,
+      7068,
+      14401,
+      1,
+      "s"
+    ],
+    "new_entry": [
+      27827329,
+      11692,
+      26562,
+      1,
+      "s"
+    ]
+  },
+  "candidate": {
+    "dom": true,
+    "aria": true,
+    "dragBinding": true,
+    "frameless": true,
+    "round": true,
+    "resizeEdges": true,
+    "resizeBounds": true,
+    "max": true,
+    "workarea": true,
+    "restore": true,
+    "keyboard": true,
+    "min": true
+  },
+  "installed": {
+    "dom": true,
+    "aria": true,
+    "dragBinding": true,
+    "frameless": true,
+    "round": true,
+    "resizeEdges": true,
+    "resizeBounds": true,
+    "max": true,
+    "workarea": true,
+    "restore": true,
+    "keyboard": true,
+    "min": true
+  },
+  "local": {
+    "full_build_rejected": true,
+    "patch_launcher_only": true,
+    "target_shortcut_unchanged": true,
+    "before": "4fcc15910c2cc2535fe3a4910956ced2c5ec2d3018d40ccc67846c5887bb44cd",
+    "backup_exact": true,
+    "campaign_or_credentials_touched": false,
+    "rollback_rehearsal": true,
+    "dist_original_unchanged": true,
+    "after": "20135c0b5a9678e9122e63a851b199d496be067e86a184b971c50a82178ba3a7"
+  },
+  "screenshot": "b93b71690020b0393e5a41f5e198a4de86703aa4a772e0c8e35a521b210afe9c"
+}
