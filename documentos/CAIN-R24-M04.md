@@ -1,0 +1,8 @@
+# Marketron 1.2.1 - CAIN R24 no M04
+Quando o redator factual da main atual esgota cinco tentativas com similaridade Jaccard >= 0.8, consulta o planner CAIN R24 real. O adaptador transforma campos cadastrados (nome, descricao, marca, categoria, SKU e precos finitos) em acoes tipadas e resolve uma estrutura de ficha, perguntas/respostas ou cartoes a partir dos dados, nao reutiliza frases promocionais antigas. Replay independente, todos os campos exatos, mesmo limiar de similaridade, limite de comprimento. Sem resultado valido, o bloqueio permanece. Rascunho salvo pela rotina M04 original; nenhuma publicacao, envio, contato, compra ou acesso externo.
+
+33 arquivos upstream pinados, grafo R17 real em dados/cain24/experience.sqlite, separado do marketron.db; apos salvar rascunho verificado registra evidencia estrutural e usa ranking de formatos em consultas posteriores. Nao e resultado de campanha nem prova de eficacia; nao treina rede neural nem ativa pulsos. Node 22+ local necessario, fallback preservado se indisponivel.
+
+Fonte main 0cbf0494 atual remota, diferente do checkout local. EXE portatil tem patch cirurgico de janela e rebuild antigo reprovado por divergencias; nao sobrescrever sem equivalencia de arquivo congelado. Candidato fonte e provas locais, nenhuma campanha real lida.
+
+3/3 testes CAIN, 1/1 regressao factual (20 variantes), API HTTP M04 real em fixture: 7/7 campos, similaridade 0.454545 < 0.8, persistencia grafo CAIN, zero publicacoes novas, servidor reaberto. EXE original 20135c0b... preservado byte a byte. Cuidar da advertencia preexistente de conexao SQLite do host em Python 3.14; nenhuma mudanca de DB host neste candidato.
