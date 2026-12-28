@@ -13,6 +13,7 @@ from pathlib import Path
 
 from ..core import aprovacao as aprendizado
 from ..core import db
+from ..core import cain24_drafts
 from ..core.util import similaridade, slug
 from .base import Motor
 
@@ -155,9 +156,12 @@ class Redator(Motor):
                     variacao += 10
                     material = self._gerar(produto, tipo, variacao)
                     tentativas += 1
-                if tentativas == 5:
-                    bloqueados.append(tipo)
-                    continue
+                if any(similaridade(material["corpo"], antigo) >= 0.8 for antigo in anteriores):
+                    # Only if the normal generator exhausted its candidates; independent CAIN.
+                    material = cain24_drafts.propor(produto, tipo, anteriores)
+                    if material is None:
+                        bloqueados.append(tipo)
+                        continue
                 identificador = db.inserir(
                     "INSERT INTO conteudos (campanha_id, produto_id, tipo, formato, titulo, corpo,"
                     " canal, status, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, 'rascunho', ?)",
@@ -170,7 +174,11 @@ class Redator(Motor):
                 arquivo = pasta / f"{identificador:04d}_{slug(material['titulo'])}.txt"
                 arquivo.write_text(material["corpo"], encoding="utf-8")
                 db.atualizar("UPDATE conteudos SET arquivo = ? WHERE id = ?", (str(arquivo), identificador))
-                criados.append({"id": identificador, "tipo": tipo, "titulo": material["titulo"]})
+                item = {"id": identificador, "tipo": tipo, "titulo": material["titulo"]}
+                if "cain24" in material:
+                    item["cain24"] = {k: material["cain24"][k] for k in ("engine","style","max_similarity","used","proof")}
+                    item["cain24"]["graph_recorded"] = cain24_drafts.registrar(material, identificador)
+                criados.append(item)
 
         resumo = f"{len(criados)} textos criados para {produto['nome']}"
         if bloqueados:

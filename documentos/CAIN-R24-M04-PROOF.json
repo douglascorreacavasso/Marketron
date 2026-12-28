@@ -1,0 +1,19 @@
+{
+  "scope": "isolated real M04 HTTP entrypoint, no authenticated connector or campaign",
+  "candidate_version": "1.2.1",
+  "base": "0cbf0494b9c835fff1f264fbe4eea5eb83202e17",
+  "local_tests": {
+    "CAIN": 3,
+    "factual_baseline": 1
+  },
+  "native_endpoint": true,
+  "native_repeated_baseline_exhausted": true,
+  "verified_cain_corpus_similarity": 0.45454545454545453,
+  "limit": 0.8,
+  "fields_preserved": 7,
+  "graph_saved": true,
+  "restart_server": true,
+  "publicacoes_delta": 0,
+  "original_exe_sha": "20135c0b5a9678e9122e63a851b199d496be067e86a184b971c50a82178ba3a7",
+  "installation": "preserved_original_frozen_not_equivalent"
+}

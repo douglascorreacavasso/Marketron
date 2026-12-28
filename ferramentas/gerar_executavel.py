@@ -49,6 +49,7 @@ def empacotar(python: Path) -> Path:
         "--name", "Marketron",
         "--icon", str(RAIZ / "identidade_visual" / "marketron.ico"),
         "--add-data", f"{RAIZ / 'marketron' / 'interface'}{separador}marketron/interface",
+        "--add-data", f"{RAIZ / 'marketron' / 'cain24'}{separador}marketron/cain24",
         "--add-data", f"{RAIZ / 'biblioteca'}{separador}biblioteca",
         "--add-data", f"{RAIZ / 'identidade_visual'}{separador}identidade_visual",
         "--hidden-import", "clr",

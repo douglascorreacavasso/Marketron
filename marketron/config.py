@@ -18,7 +18,7 @@ APP_NOME = "Marketron"
 APP_SLOGAN = "Sua marca em movimento"
 APP_DESCRICAO = "Marketing automatizado por múltiplos motores"
 APP_PAPEL = "Auxiliar de marketing do Assistente de Vendas"
-VERSAO = "1.2.0"
+VERSAO = "1.2.1"
 APP_ID_WINDOWS = "DouglasCorrea.Marketron.1"
 
 # Quando empacotado (PyInstaller), os recursos ficam na pasta temporária do

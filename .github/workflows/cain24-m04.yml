@@ -1,0 +1,27 @@
+name: CAIN R24 M04 local draft validation
+on:
+  push:
+    branches: ['candidate/marketron-cain-r24-*']
+permissions:
+  contents: read
+jobs:
+  local:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install pillow
+      - name: Upstream CAIN hashes
+        run: python -c "import json,hashlib,pathlib; p=pathlib.Path('marketron/cain24'); m=json.loads((p/'MANIFEST.json').read_text(encoding='utf-8')); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m.items()); print(len(m))"
+      - run: python -m unittest testes.test_cain24_m04 -v
+      - run: python -m unittest testes.test_conteudo_seguro.TesteConteudoSeguro.test_redator_nao_inventa_beneficios -v
+
