@@ -1,0 +1,7 @@
+# Aprendizado P17 — direção local de comerciais
+
+O caderno pede mesa interna, portanto o destino é o Estúdio Marketron existente, não outro aplicativo. M05/M06 já fornecem composição, roteiro em décimos, preview e render. A lacuna demonstrada é o vínculo de revisão ao snapshot do catálogo e ao SHA do ativo. Brief e roteiro devem usar afirmação de campo identificado, CTA declarado, versão do preço/produto e autorização de mídia. Mudança de catálogo/asset invalida o plano. A auditoria da prévia confere tempo, proporção, ausência de áudio e critérios nativos M05; pendência de quadro bloqueia a aprovação. Uma revisão local explícita não representa assinatura de identidade, publicação, autorização de campanha ou treinamento.
+
+Prova sintética: 22/22 testes reais de rotas/contratos em fixture do host fixado, painel nativo renderizado em contexto limpo, três quadros, decisão local explícita, M06 render MP4 vertical 1080×1920/6,4 s, uma stream de vídeo e nenhuma de áudio, rascunho interno na fixture. Sem rede externa, campanha ou fonte privada. As dez etapas da direção são estados do painel, não dez submesas completas. Modelo 3D, PBR/UV, câmera física, SCAN3D, FOTON, VID&A, Analista e Publicador não foram integrados nesta prova.
+
+Base pública verificada: tree `0cbf0494b9c835fff1f264fbe4eea5eb83202e17`; M05 blob `74c4a70397fdaecde8710d14747b9be201b2c205`; M06 blob `b57ef58771c3a6b265e5645897ccdcc3eb4ccb61`. Nota técnica apenas, sem código, dados, ativos, vídeo ou recibos privados publicados.
